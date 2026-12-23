@@ -94,7 +94,7 @@ Edit the template to match the real config and behavior. Do not leave placeholde
 
 ## Card patterns
 
-- Use a unique custom element name and keep it stable so existing dashboards do not break. Add `getStubConfig()` and `getConfigForm()` for the visual editor. Implement `getGridOptions()` with a numeric `rows` value to allow height resizing in the sections view.
+- Use a unique custom element name and keep it stable so existing dashboards do not break. Add `getStubConfig()` and `getConfigForm()` for the visual editor. Every form field needs a `selector` or `type` so Home Assistant renders it. Implement `getGridOptions()` with a numeric `rows` value to allow height resizing in the sections view.
 - Render inside `ha-card` with Home Assistant CSS variables. Cards normally render edge to edge with no duplicate title heading.
 - Preserve in-progress input values across `hass` updates. Capture values before replacing `innerHTML` and restore them after.
 - Expand and collapse panels in place. A submit success should collapse the panel and emit a `hass-notification` toast. Show inline errors and stay open on failure.

@@ -39,7 +39,7 @@ This repository is Lando1n's collection of Home Assistant dashboard cards, shipp
 
 - Each card is a module in `src/cards/<card-name>.js` that imports or defines the helpers it needs. Import it from `src/index.js`.
 - Define a custom element with a unique tag name and attach a shadow root. Render inside `ha-card` using Home Assistant CSS variables. Do not add a title heading unless the card design calls for one.
-- Implement `setConfig` with required config validation, plus `static getStubConfig()` and `static getConfigForm()` so the visual editor works. Keep config keys minimal and document every one in the card's doc page.
+- Implement `setConfig` with required config validation, plus `static getStubConfig()` and `static getConfigForm()` so the visual editor works. Keep config keys minimal and document every one in the card's doc page. Every config form field needs a `selector` or `type`; a bare `{ name, label }` entry does not render.
 - Implement `getGridOptions()` with numeric `rows` and `min_rows` so the sections view lets users resize height. `rows: "auto"` locks the height to the content. Fill the host and `ha-card` height so resized cards use the whole grid cell.
 - Handle the `hass` setter without losing in-progress input values. Capture values before replacing `innerHTML` and restore them after.
 - Timers and listeners start in `connectedCallback`, clean up in `disconnectedCallback`, and guard against duplicate intervals when `hass` updates. Persist local state in `localStorage` under keys namespaced by card type and entity or device ID.

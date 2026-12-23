@@ -90,6 +90,13 @@ function throws(fn) {
     ) && form.schema.find((field) => field.name === "entity").required === true,
     JSON.stringify(formFields)
   );
+  const nameField = form.schema.find((field) => field.name === "name");
+  check(
+    "soil moisture config form has name text field",
+    nameField?.selector?.text !== undefined &&
+      form.schema.every((field) => field.selector !== undefined),
+    JSON.stringify(form.schema)
+  );
 
   const soilConfig = {
     entity: "sensor.shed_garden_soil_moisture",

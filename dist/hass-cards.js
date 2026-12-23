@@ -52,7 +52,7 @@
             required: true,
             selector: { entity: { domain: "sensor" } }
           },
-          { name: "name", label: "Name (optional)" },
+          { name: "name", label: "Name (optional)", selector: { text: {} } },
           { name: "icon", label: "Icon (optional)", selector: { icon: {} } },
           {
             name: "min",
