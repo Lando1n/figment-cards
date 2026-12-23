@@ -556,6 +556,25 @@ function throws(fn) {
       nhlPreRoot.querySelector("img.opponent-bg").getAttribute("src") === nhlOpponentLogoSrc,
     `${nhlTeamLogoSrc.slice(0, 40)} / ${nhlOpponentLogoSrc.slice(0, 40)}`
   );
+  const nflPreCard = await makeTrackerCard(
+    { ...trackerConfig, show_league: true },
+    trackerState("PRE", {
+      team_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/ari.png",
+      opponent_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/sea.png",
+    })
+  );
+  const nflPreRoot = nflPreCard.shadowRoot;
+  const nflTeamLogoSrc = nflPreRoot.querySelector(".left-clickable img.logo").getAttribute("src");
+  const nflOpponentLogoSrc = nflPreRoot.querySelector(".right-clickable img.logo").getAttribute("src");
+  check(
+    "teamtracker PRE bundles NFL team logos",
+    nflTeamLogoSrc.startsWith("data:image/png;base64,") &&
+      nflOpponentLogoSrc.startsWith("data:image/png;base64,") &&
+      nflTeamLogoSrc !== nflOpponentLogoSrc &&
+      nflPreRoot.querySelector("img.team-bg").getAttribute("src") === nflTeamLogoSrc &&
+      nflPreRoot.querySelector("img.opponent-bg").getAttribute("src") === nflOpponentLogoSrc,
+    `${nflTeamLogoSrc.slice(0, 40)} / ${nflOpponentLogoSrc.slice(0, 40)}`
+  );
   check(
     "teamtracker PRE links and game rows",
     preRoot.querySelector(".left-clickable").getAttribute("href") === "https://example.com/home" &&
@@ -816,8 +835,9 @@ function throws(fn) {
       notFoundRoot.querySelector(".notFoundLeague").textContent === "NFL" &&
       notFoundRoot.querySelector(".notFound1").textContent === "HOME" &&
       notFoundRoot.querySelector(".notFound2").textContent === "NOT_FOUND" &&
-      notFoundRoot.querySelector("img.logo").getAttribute("src") ===
-        "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+      notFoundRoot.querySelector("img.logo").getAttribute("src").startsWith("data:image/png;base64,") &&
+        notFoundRoot.querySelector("img.logo").getAttribute("src") ===
+          notFoundRoot.querySelector("img.team-bg").getAttribute("src"),
     notFoundRoot.innerHTML
   );
 
