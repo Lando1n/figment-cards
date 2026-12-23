@@ -1,0 +1,22 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Testing
+coverage/
+.coverage
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+secrets.json

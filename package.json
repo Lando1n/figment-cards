@@ -1,0 +1,18 @@
+{
+  "name": "hass-cards",
+  "private": true,
+  "type": "module",
+  "description": "A collection of Home Assistant dashboard cards",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "pretest:cards": "npm run build",
+    "test:cards": "node tests-js/cards.test.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0"
+  }
+}
