@@ -77,6 +77,7 @@ class HassCardsExampleCard extends HTMLElement {
 
 customElements.define("hass-cards-example-card", HassCardsExampleCard);
 
+window.customCards = window.customCards || [];
 window.customCards.push({
   type: "hass-cards-example-card",
   name: "Hass Cards Example",

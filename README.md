@@ -6,7 +6,11 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 
 ## Cards
 
-The collection is being set up. Cards will be listed here and in [`docs/`](docs/) as they are added.
+| Card | What it does |
+| --- | --- |
+| [Soil Moisture](docs/soil-moisture-card.md) | Shows a soil moisture sensor as a one-row tile with threshold-based background colours. |
+
+The bundle installs as one Dashboard plugin. Cards appear in the picker and work without a backing integration when you point them at entities from your own sensors or helpers.
 
 ## Installation
 
