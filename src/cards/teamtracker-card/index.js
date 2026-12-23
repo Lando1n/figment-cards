@@ -1,22 +1,22 @@
 // Teamtracker card: displays real-time sports scores from a ha-teamtracker
 // sensor. Ported from ha-offline-teamtracker-card (GPL-3.0).
 import { LitElement } from "lit";
-import { VERSION } from "./teamtracker/const.js";
-import { renderBye } from "./teamtracker/render_bye.js";
+import { VERSION } from "./const.js";
+import { renderBye } from "./render_bye.js";
 import {
   renderMissingConfig,
   renderMissingObj,
   renderStateInvalid,
   renderStateUnavailable,
-} from "./teamtracker/render_error.js";
-import { renderIn } from "./teamtracker/render_in.js";
-import { renderNotFound } from "./teamtracker/render_not_found.js";
-import { renderPost } from "./teamtracker/render_post.js";
-import { renderPre } from "./teamtracker/render_pre.js";
-import { initCardData, setCardFormat, setDefaults, setStartInfo } from "./teamtracker/set_defaults.js";
-import { setSportData } from "./teamtracker/set_sports.js";
-import { cardStyles } from "./teamtracker/styles.js";
-import { Translator } from "./teamtracker/translator.js";
+} from "./render_error.js";
+import { renderIn } from "./render_in.js";
+import { renderNotFound } from "./render_not_found.js";
+import { renderPost } from "./render_post.js";
+import { renderPre } from "./render_pre.js";
+import { initCardData, setCardFormat, setDefaults, setStartInfo } from "./set_defaults.js";
+import { setSportData } from "./set_sports.js";
+import { cardStyles } from "./styles.js";
+import { Translator } from "./translator.js";
 
 export class TeamTrackerCard extends LitElement {
   static get properties() {

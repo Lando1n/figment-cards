@@ -7,7 +7,7 @@ description: Building, changing, testing, or documenting dashboard cards in this
 
 ## Bundle anatomy
 
-- `src/index.js` is the entry point for the single IIFE bundle. Import every card module from `src/cards/` here.
+- `src/index.js` is the entry point for the single IIFE bundle. Import every card entry from `src/cards/<card-name>/index.js` here.
 - `npm run build` runs `scripts/build.cjs`, which calls esbuild and writes `dist/hass-cards.js`. Commit the rebuilt file with the source change.
 - `dist/hass-cards.js` is the HACS plugin file. HACS requires a JS file matching the repository name, `hass-cards.js`, in `dist/` or the repo root.
 - `src/index.js` ensures `window.customCards` is an array. Each card module pushes one entry with `type`, `name`, `description`, and `preview: true`, and defines the matching custom element.
@@ -15,7 +15,7 @@ description: Building, changing, testing, or documenting dashboard cards in this
 
 ## Card module template
 
-Use this shape for a new card in `src/cards/<card-name>.js`, then import it from `src/index.js`:
+Use this shape for a new card in `src/cards/<card-name>/index.js`, then import it from `src/index.js`:
 
 ```js
 class ExampleCard extends HTMLElement {
