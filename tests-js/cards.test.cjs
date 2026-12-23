@@ -534,6 +534,28 @@ function throws(fn) {
         "/local/teamlogos/nfl/500/away.png",
     preRoot.innerHTML
   );
+  const nhlPreCard = await makeTrackerCard(
+    { ...trackerConfig, show_league: true },
+    trackerState("PRE", {
+      sport: "hockey",
+      league: "NHL",
+      league_logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png",
+      team_logo: "https://a.espncdn.com/i/teamlogos/nhl/500/tor.png",
+      opponent_logo: "https://a.espncdn.com/i/teamlogos/nhl/500/mtl.png",
+    })
+  );
+  const nhlPreRoot = nhlPreCard.shadowRoot;
+  const nhlTeamLogoSrc = nhlPreRoot.querySelector(".left-clickable img.logo").getAttribute("src");
+  const nhlOpponentLogoSrc = nhlPreRoot.querySelector(".right-clickable img.logo").getAttribute("src");
+  check(
+    "teamtracker PRE bundles NHL team logos",
+    nhlTeamLogoSrc.startsWith("data:image/png;base64,") &&
+      nhlOpponentLogoSrc.startsWith("data:image/png;base64,") &&
+      nhlTeamLogoSrc !== nhlOpponentLogoSrc &&
+      nhlPreRoot.querySelector("img.team-bg").getAttribute("src") === nhlTeamLogoSrc &&
+      nhlPreRoot.querySelector("img.opponent-bg").getAttribute("src") === nhlOpponentLogoSrc,
+    `${nhlTeamLogoSrc.slice(0, 40)} / ${nhlOpponentLogoSrc.slice(0, 40)}`
+  );
   check(
     "teamtracker PRE links and game rows",
     preRoot.querySelector(".left-clickable").getAttribute("href") === "https://example.com/home" &&
@@ -797,6 +819,25 @@ function throws(fn) {
       notFoundRoot.querySelector("img.logo").getAttribute("src") ===
         "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
     notFoundRoot.innerHTML
+  );
+
+  const nhlNotFoundCard = await makeTrackerCard(
+    { ...trackerConfig, show_league: true },
+    trackerState("NOT_FOUND", {
+      sport: "hockey",
+      league: "NHL",
+      league_logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png",
+      api_message: "",
+      team_abbr: "TOR",
+    })
+  );
+  const nhlNotFoundRoot = nhlNotFoundCard.shadowRoot;
+  check(
+    "teamtracker NOT_FOUND bundles NHL league logo",
+    nhlNotFoundRoot.querySelector("img.logo").getAttribute("src").startsWith("data:image/png;base64,") &&
+      nhlNotFoundRoot.querySelector("img.logo").getAttribute("src") ===
+        nhlNotFoundRoot.querySelector("img.team-bg").getAttribute("src"),
+    nhlNotFoundRoot.innerHTML
   );
 
   const invalidCard = await makeTrackerCard(trackerConfig, trackerState("LIVE"));

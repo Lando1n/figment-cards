@@ -15,7 +15,7 @@ outline: true
 outline_color: "#ffe500"
 ```
 
-Team and opponent logo URLs from the sensor are rewritten to `/local/<filename>` by removing everything through `/i/` from the URL. Copy those logo files into your Home Assistant `config/www` folder at the matching path so they load locally. League logos, player headshots for golf, MMA, racing, and tennis, and fallback images keep their remote URLs.
+Team and opponent logo URLs from the sensor are rewritten to `/local/<filename>` by removing everything through `/i/` from the URL. NHL team and league logos are bundled with the card so they work offline. For other leagues, copy those logo files into your Home Assistant `config/www` folder at the matching path so they load locally. Player headshots for golf, MMA, racing, and tennis, and fallback images keep their remote URLs.
 
 ## Options
 

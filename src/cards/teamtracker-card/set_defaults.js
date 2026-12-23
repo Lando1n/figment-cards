@@ -1,4 +1,5 @@
 import { ERROR_HEADSHOT_URL } from "./const.js";
+import { bundledLogo } from "./team_logos.js";
 
 //
 //  Initialize card data
@@ -77,6 +78,10 @@ export function setDefaults(t, lang, stateObj, c, o, sport, team, oppo) {
     const makeLogoLocal = (teamLogo) => {
         if (!teamLogo) {
             return "";
+        }
+        const bundled = bundledLogo(teamLogo);
+        if (bundled) {
+            return bundled;
         }
         const fileName = String(teamLogo).split('/i/').pop();
         return `/local/${fileName}`;
@@ -221,7 +226,7 @@ export function setDefaults(t, lang, stateObj, c, o, sport, team, oppo) {
 
     // Situation specific data
 
-    c.notFoundLogo = stateObj.attributes.league_logo;
+    c.notFoundLogo = bundledLogo(stateObj.attributes.league_logo) || stateObj.attributes.league_logo;
     c.notFoundLogoBG = c.notFoundLogo;
     c.notFoundLeague = null;
 
