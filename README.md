@@ -9,6 +9,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 | Card | What it does |
 | --- | --- |
 | [Soil Moisture](docs/soil-moisture-card.md) | Shows a soil moisture sensor as a one-row tile with threshold-based background colours. |
+| [Team Tracker](docs/teamtracker-card.md) | Shows live sports scores and game states from a `ha-teamtracker` sensor. |
 
 The bundle installs as one Dashboard plugin. Cards appear in the picker and work without a backing integration when you point them at entities from your own sensors or helpers.
 
@@ -32,4 +33,4 @@ Sources live in `src/`. The build writes `dist/hass-cards.js`, which is committe
 
 ## License
 
-MIT
+GPL-3.0. The Team Tracker card is ported from [ha-offline-teamtracker-card](https://github.com/Lando1n/ha-offline-teamtracker-card), based on [ha-teamtracker-card](https://github.com/vasqued2/ha-teamtracker-card) by vasqued2 and contributors, which in turn was based on [ha-nfl-card](https://github.com/D34DC3N73R/ha-nfl-card) by D34DC3N73R.

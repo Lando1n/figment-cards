@@ -7,8 +7,9 @@ This repository is Lando1n's collection of Home Assistant dashboard cards, shipp
 - Never guess Home Assistant service names, entity attributes, integration behavior, or backend values. Verify them against the backing integration or library before wiring a card to them.
 - Keep card configs minimal. Add only options the card uses; no speculative convenience options or attributes.
 - One bundle. Edit sources in `src/`, build with `npm run build`, and commit the regenerated `dist/hass-cards.js`. Never edit `dist/` by hand.
-- No runtime dependencies. Cards use browser APIs and the `hass` object. `esbuild` and `jsdom` stay devDependencies unless the user approves a runtime dependency.
-- Put one card per module in `src/cards/` and import every card from `src/index.js`.
+- No external runtime dependencies. `package.json` keeps `dependencies` empty; `lit`, `esbuild`, and `jsdom` stay in `devDependencies`. Lit is bundled into `dist/hass-cards.js` by esbuild.
+- Put one card per module in `src/cards/` and import every card from `src/index.js`. Supporting helpers live in a subdirectory named for the card (`src/cards/teamtracker/`).
+- The repository is GPL-3.0. Keep the Team Tracker attribution and license notes when editing ported card files.
 - Work in branches with one task per PR. The assisting agent merges after the required checks pass, unless the user says otherwise for a specific change.
 - Ask the user before making a decision that has real alternatives or trade-offs. Small implementation details inside an approved design do not need a consultation round.
 
@@ -22,6 +23,8 @@ This repository is Lando1n's collection of Home Assistant dashboard cards, shipp
 | `tests-js/cards.test.cjs` | jsdom harness that runs against the built bundle with mock `hass` objects. |
 | `docs/` | Per-card documentation pages. Screenshots live in `docs/images/`. |
 | `src/cards/soil-moisture-card.js` | Soil Moisture card: sensor-driven tile with threshold colour bands. |
+| `src/cards/teamtracker-card.js` | Team Tracker card: ha-teamtracker scoreboard card and picker registration. |
+| `src/cards/teamtracker/` | Team Tracker rendering, sport layouts, styles, and translations. |
 | `scripts/build.cjs` | esbuild wrapper that writes the bundle. |
 | `hacs.json` | HACS plugin metadata. `filename` must stay `hass-cards.js` to match the repo name and `dist/`. |
 | `.github/workflows/` | Tests and HACS validation. See the release-ci skill. |
@@ -30,15 +33,15 @@ This repository is Lando1n's collection of Home Assistant dashboard cards, shipp
 ## How the bundle works
 
 1. `src/index.js` is the entry point. Import each card from `src/cards/`.
-2. `npm run build` runs esbuild and writes the single IIFE bundle to `dist/hass-cards.js`.
-3. Each card module defines one custom element and pushes a `window.customCards` entry with `type`, `name`, `description`, and `preview: true` so the card appears in the picker.
+2. `npm run build` runs esbuild and writes the single IIFE bundle (including Lit) to `dist/hass-cards.js`.
+3. Each card module defines one custom element named `<card-name>-card` without a `hass-cards-` prefix and pushes a matching `window.customCards` entry with `type`, `name`, `description`, and `preview: true` so the card appears in the picker.
 4. HACS installs `dist/hass-cards.js` as a Dashboard plugin. The file name matches the repository name, which HACS requires for plugin repositories.
 5. Cards run in the browser and read state and call services through the `hass` object. This repository has no backend code.
 
 ## Card patterns
 
 - Each card is a module in `src/cards/<card-name>.js` that imports or defines the helpers it needs. Import it from `src/index.js`.
-- Define a custom element with a unique tag name and attach a shadow root. Render inside `ha-card` using Home Assistant CSS variables. Do not add a title heading unless the card design calls for one.
+- Define a custom element named `<card-name>-card` (for example `soil-moisture-card` or `teamtracker-card`) with a shadow root. Render inside `ha-card` using Home Assistant CSS variables. Do not add a title heading unless the card design calls for one.
 - Implement `setConfig` with required config validation, plus `static getStubConfig()` and `static getConfigForm()` so the visual editor works. Keep config keys minimal and document every one in the card's doc page. Every config form field needs a `selector` or `type`; a bare `{ name, label }` entry does not render.
 - Implement `getGridOptions()` with numeric `rows` and `min_rows` so the sections view lets users resize height. `rows: "auto"` locks the height to the content. Fill the host and `ha-card` height so resized cards use the whole grid cell.
 - Handle the `hass` setter without losing in-progress input values. Capture values before replacing `innerHTML` and restore them after.

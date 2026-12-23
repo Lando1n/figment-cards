@@ -8,10 +8,10 @@ In the sections view, the card starts one grid row high and 12 columns wide. Use
 
 The screenshot shows readings of 21% (low), 45% (safe), and 80% (high) with the default boundaries.
 
-Add the card from the dashboard card picker as **Hass Cards Soil Moisture**, or paste YAML:
+Add the card from the dashboard card picker as **Soil Moisture**, or paste YAML:
 
 ```yaml
-type: custom:hass-cards-soil-moisture-card
+type: custom:soil-moisture-card
 entity: sensor.shed_garden_soil_moisture
 name: Shed Garden
 icon: mdi:watering-can

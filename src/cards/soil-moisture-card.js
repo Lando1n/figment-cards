@@ -37,7 +37,7 @@ function readNumber(value, fallback, name) {
   return number;
 }
 
-class HassCardsSoilMoistureCard extends HTMLElement {
+class SoilMoistureCard extends HTMLElement {
   static getStubConfig() {
     return {
       entity: "",
@@ -302,12 +302,12 @@ class HassCardsSoilMoistureCard extends HTMLElement {
   }
 }
 
-customElements.define("hass-cards-soil-moisture-card", HassCardsSoilMoistureCard);
+customElements.define("soil-moisture-card", SoilMoistureCard);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "hass-cards-soil-moisture-card",
-  name: "Hass Cards Soil Moisture",
+  type: "soil-moisture-card",
+  name: "Soil Moisture",
   description: "Show a soil moisture reading with threshold colour bands.",
   preview: true,
 });

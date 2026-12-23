@@ -11,14 +11,14 @@ description: Building, changing, testing, or documenting dashboard cards in this
 - `npm run build` runs `scripts/build.cjs`, which calls esbuild and writes `dist/hass-cards.js`. Commit the rebuilt file with the source change.
 - `dist/hass-cards.js` is the HACS plugin file. HACS requires a JS file matching the repository name, `hass-cards.js`, in `dist/` or the repo root.
 - `src/index.js` ensures `window.customCards` is an array. Each card module pushes one entry with `type`, `name`, `description`, and `preview: true`, and defines the matching custom element.
-- There are no runtime dependencies. The browser and the `hass` object provide everything the cards use.
+- Cards define custom elements named `<card-name>-card` without a `hass-cards-` prefix (for example `soil-moisture-card` and `teamtracker-card`). `package.json` has no runtime dependencies; Lit is bundled into `dist/hass-cards.js` by esbuild and stays in `devDependencies`.
 
 ## Card module template
 
 Use this shape for a new card in `src/cards/<card-name>.js`, then import it from `src/index.js`:
 
 ```js
-class HassCardsExampleCard extends HTMLElement {
+class ExampleCard extends HTMLElement {
   static getStubConfig() {
     return { entity: "" };
   }
@@ -79,12 +79,12 @@ class HassCardsExampleCard extends HTMLElement {
   }
 }
 
-customElements.define("hass-cards-example-card", HassCardsExampleCard);
+customElements.define("example-card", ExampleCard);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "hass-cards-example-card",
-  name: "Hass Cards Example",
+  type: "example-card",
+  name: "Example",
   description: "Short sentence for the card picker.",
   preview: true,
 });
@@ -94,7 +94,7 @@ Edit the template to match the real config and behavior. Do not leave placeholde
 
 ## Card patterns
 
-- Use a unique custom element name and keep it stable so existing dashboards do not break. Add `getStubConfig()` and `getConfigForm()` for the visual editor. Every form field needs a `selector` or `type` so Home Assistant renders it. Implement `getGridOptions()` with a numeric `rows` value to allow height resizing in the sections view.
+- Use a `<card-name>-card` custom element name without a repository prefix, and keep it stable so existing dashboards do not break. Push a `window.customCards` entry whose `type` matches the element name. Add `getStubConfig()` and `getConfigForm()` for the visual editor. Every form field needs a `selector` or `type` so Home Assistant renders it. Implement `getGridOptions()` with a numeric `rows` value to allow height resizing in the sections view.
 - Render inside `ha-card` with Home Assistant CSS variables. Cards normally render edge to edge with no duplicate title heading.
 - Preserve in-progress input values across `hass` updates. Capture values before replacing `innerHTML` and restore them after.
 - Expand and collapse panels in place. A submit success should collapse the panel and emit a `hass-notification` toast. Show inline errors and stay open on failure.

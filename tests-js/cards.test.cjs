@@ -59,14 +59,14 @@ function throws(fn) {
   }
 
   // ---- Soil moisture card ----
-  const SoilCard = window.customElements.get("hass-cards-soil-moisture-card");
+  const SoilCard = window.customElements.get("soil-moisture-card");
   check("soil moisture element registered", !!SoilCard);
   check(
     "soil moisture customCards entry",
     (window.customCards || []).some(
       (card) =>
-        card.type === "hass-cards-soil-moisture-card" &&
-        card.name === "Hass Cards Soil Moisture" &&
+        card.type === "soil-moisture-card" &&
+        card.name === "Soil Moisture" &&
         card.preview === true
     )
   );
@@ -113,7 +113,7 @@ function throws(fn) {
   });
 
   function makeSoilCard(config, hass) {
-    const el = document.createElement("hass-cards-soil-moisture-card");
+    const el = document.createElement("soil-moisture-card");
     el.setConfig(config);
     document.body.appendChild(el);
     if (hass) {
@@ -299,12 +299,12 @@ function throws(fn) {
 
   check(
     "soil moisture requires entity",
-    throws(() => document.createElement("hass-cards-soil-moisture-card").setConfig({}))
+    throws(() => document.createElement("soil-moisture-card").setConfig({}))
   );
   check(
     "soil moisture rejects invalid range",
     throws(() =>
-      document.createElement("hass-cards-soil-moisture-card").setConfig({
+      document.createElement("soil-moisture-card").setConfig({
         entity: "sensor.shed_garden_soil_moisture",
         min: 60,
         max: 30,
@@ -314,7 +314,7 @@ function throws(fn) {
   check(
     "soil moisture rejects max above 100",
     throws(() =>
-      document.createElement("hass-cards-soil-moisture-card").setConfig({
+      document.createElement("soil-moisture-card").setConfig({
         entity: "sensor.shed_garden_soil_moisture",
         max: 101,
       })
@@ -323,7 +323,7 @@ function throws(fn) {
   check(
     "soil moisture rejects overlapping buffer",
     throws(() =>
-      document.createElement("hass-cards-soil-moisture-card").setConfig({
+      document.createElement("soil-moisture-card").setConfig({
         entity: "sensor.shed_garden_soil_moisture",
         min: 30,
         max: 60,
@@ -334,11 +334,626 @@ function throws(fn) {
   check(
     "soil moisture rejects non-numeric min",
     throws(() =>
-      document.createElement("hass-cards-soil-moisture-card").setConfig({
+      document.createElement("soil-moisture-card").setConfig({
         entity: "sensor.shed_garden_soil_moisture",
         min: "abc",
       })
     )
+  );
+
+
+  // ---- Teamtracker card ----
+  const TeamCard = window.customElements.get("teamtracker-card");
+  check("teamtracker element registered", !!TeamCard);
+  check(
+    "teamtracker customCards entry",
+    (window.customCards || []).some(
+      (card) =>
+        card.type === "teamtracker-card" &&
+        card.name === "Team Tracker" &&
+        card.description.includes("ha-teamtracker") &&
+        card.preview === true
+    )
+  );
+
+  const teamStub = TeamCard.getStubConfig();
+  check("teamtracker stub config", teamStub.entity === "", JSON.stringify(teamStub));
+  const teamForm = TeamCard.getConfigForm();
+  const teamFieldNames = teamForm.schema.map((field) => field.name);
+  const expectedTeamFields = [
+    "entity",
+    "card_title",
+    "home_side",
+    "show_league",
+    "show_rank",
+    "show_timeouts",
+    "outline",
+    "outline_color",
+    "team_url",
+    "opponent_url",
+    "bottom_url",
+    "debug",
+  ];
+  check(
+    "teamtracker config form fields",
+    expectedTeamFields.every((name) => teamFieldNames.includes(name)) &&
+      teamForm.schema.find((field) => field.name === "entity").required === true,
+    JSON.stringify(teamFieldNames)
+  );
+  check(
+    "teamtracker config form fields have selectors",
+    teamForm.schema.every((field) => field.selector !== undefined),
+    JSON.stringify(teamForm.schema)
+  );
+  const homeSideField = teamForm.schema.find((field) => field.name === "home_side");
+  check(
+    "teamtracker home_side select options",
+    JSON.stringify(homeSideField?.selector?.select?.options?.map((option) => option.value)) ===
+      JSON.stringify(["", "left", "right"]),
+    JSON.stringify(homeSideField)
+  );
+  check(
+    "teamtracker broad boolean and text selectors",
+    teamForm.schema.find((field) => field.name === "show_league").selector.boolean !== undefined &&
+      teamForm.schema.find((field) => field.name === "debug").selector.boolean !== undefined &&
+      teamForm.schema.find((field) => field.name === "outline_color").selector.text !== undefined
+  );
+  check(
+    "teamtracker requires entity",
+    throws(() => document.createElement("teamtracker-card").setConfig({})) &&
+      throws(() => document.createElement("teamtracker-card").setConfig({ entity: "  " })) &&
+      throws(() => document.createElement("teamtracker-card").setConfig(null))
+  );
+
+  function trackerAttrs(overrides = {}) {
+    return {
+      sport: "football",
+      league: "NFL",
+      league_logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+      team_id: "1",
+      team_name: "Home Team",
+      team_abbr: "HOME",
+      team_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/home.png",
+      team_score: "0",
+      team_colors: ["#111111", "#222222"],
+      team_rank: "#1",
+      team_record: "10-2",
+      team_winner: false,
+      team_homeaway: "home",
+      team_url: "https://example.com/home",
+      opponent_id: "2",
+      opponent_name: "Away Team",
+      opponent_abbr: "AWAY",
+      opponent_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/away.png",
+      opponent_score: "0",
+      opponent_colors: ["#333333", "#444444"],
+      opponent_rank: "#2",
+      opponent_record: "8-4",
+      opponent_winner: false,
+      opponent_homeaway: "away",
+      opponent_url: "https://example.com/away",
+      clock: "3:00",
+      date: "2030-05-01T18:00:00Z",
+      kickoff_in: "in 2 days",
+      venue: "Test Stadium",
+      location: "Test City",
+      odds: "HOME -3.5",
+      overunder: 47.5,
+      tv_network: "TEST",
+      possession: null,
+      team_win_probability: 0.62,
+      opponent_win_probability: 0.38,
+      team_timeouts: 2,
+      opponent_timeouts: 1,
+      down_distance_text: "1st & 10",
+      last_play: "Home runs for a touchdown",
+      event_name: "Test Bowl",
+      series_summary: "Home leads series 1-0",
+      last_update: "2026-12-23T17:05:09Z",
+      api_message: "",
+      event_url: "https://example.com/event",
+      ...overrides,
+    };
+  }
+
+  function trackerState(state, overrides = {}) {
+    return {
+      state,
+      attributes: trackerAttrs(overrides),
+    };
+  }
+
+  function trackerHass(stateObj, entity = "sensor.team_tracker", overrides = {}) {
+    const {
+      states: extraStates,
+      locale: localeOverrides,
+      config: configOverrides,
+      themes: themeOverrides,
+      ...rest
+    } = overrides;
+    const states = { ...(extraStates || {}) };
+    if (stateObj) {
+      states[entity] = stateObj;
+    }
+    return {
+      states,
+      locale: { time_format: "24", time_zone: "server", ...(localeOverrides || {}) },
+      config: { time_zone: "UTC", ...(configOverrides || {}) },
+      themes: { darkMode: true, ...(themeOverrides || {}) },
+      language: "en",
+      ...rest,
+    };
+  }
+
+  async function settleTracker(el) {
+    if (el.updateComplete) {
+      await el.updateComplete;
+    }
+    await tick();
+  }
+
+  async function makeTrackerCard(config, stateObj, overrides = {}, entity = "sensor.team_tracker") {
+    const el = document.createElement("teamtracker-card");
+    el.setConfig(config);
+    document.body.appendChild(el);
+    el.hass = trackerHass(stateObj, entity, overrides);
+    await settleTracker(el);
+    return el;
+  }
+
+  const trackerConfig = { entity: "sensor.team_tracker" };
+  const preCard = await makeTrackerCard(
+    { ...trackerConfig, show_league: true },
+    trackerState("PRE")
+  );
+  let preRoot = preCard.shadowRoot;
+  check("teamtracker PRE renders ha-card", !!preRoot.querySelector("ha-card"));
+  check(
+    "teamtracker PRE league title and team info",
+    preRoot.querySelector(".title").textContent === "NFL" &&
+      preRoot.querySelector(".left-clickable .name").textContent.includes("Home Team") &&
+      preRoot.querySelector(".right-clickable .name").textContent.includes("Away Team") &&
+      preRoot.querySelector(".left-clickable .record").textContent === "10-2" &&
+      preRoot.querySelector(".right-clickable .record").textContent === "8-4",
+    preRoot.textContent
+  );
+  check(
+    "teamtracker PRE ranks rendered",
+    preRoot.querySelector(".left-clickable .rank").textContent === "#1" &&
+      preRoot.querySelector(".right-clickable .rank").textContent === "#2"
+  );
+  check(
+    "teamtracker PRE logos mapped to /local",
+    preRoot.querySelector(".left-clickable img.logo").getAttribute("src") ===
+      "/local/teamlogos/nfl/500/home.png" &&
+      preRoot.querySelector(".right-clickable img.logo").getAttribute("src") ===
+      "/local/teamlogos/nfl/500/away.png" &&
+      preRoot.querySelector("img.team-bg").getAttribute("src") ===
+        "/local/teamlogos/nfl/500/home.png" &&
+      preRoot.querySelector("img.opponent-bg").getAttribute("src") ===
+        "/local/teamlogos/nfl/500/away.png",
+    preRoot.innerHTML
+  );
+  check(
+    "teamtracker PRE links and game rows",
+    preRoot.querySelector(".left-clickable").getAttribute("href") === "https://example.com/home" &&
+      preRoot.querySelector(".right-clickable").getAttribute("href") === "https://example.com/away" &&
+      preRoot.querySelector(".bottom-clickable").getAttribute("href") === "https://example.com/event" &&
+      preRoot.querySelector(".date").textContent.includes("Kickoff in 2 days") &&
+      preRoot.querySelector(".odds").textContent === "HOME -3.5" &&
+      preRoot.querySelector(".venue").textContent === "Test Stadium" &&
+      preRoot.querySelector(".overunder").textContent.trim() === "O/U: 47.5" &&
+      preRoot.querySelector(".location").textContent === "Test City" &&
+      preRoot.querySelector(".network").textContent === "TEST" &&
+      preRoot.querySelector(".gamedate").textContent === "May 01" &&
+      preRoot.querySelector(".gametime").textContent === "18:00" &&
+      preRoot.querySelector(".pre-series-info").textContent === "Home leads series 1-0",
+    preRoot.textContent
+  );
+  check(
+    "teamtracker PRE series summary visible",
+    preRoot.querySelector(".pre-series-info").getAttribute("style").includes("--series-summary-display:block")
+  );
+  check(
+    "teamtracker grid options numeric and follow card size",
+    preCard.getCardSize() === 7 &&
+      preCard.getGridOptions().columns === 12 &&
+      preCard.getGridOptions().rows === 7 &&
+      preCard.getGridOptions().min_rows === 3 &&
+      preCard.getGridOptions().max_rows === undefined,
+    JSON.stringify(preCard.getGridOptions())
+  );
+
+  let lastAction = null;
+  const actionListener = (event) => {
+    lastAction = event.detail;
+  };
+  preCard.addEventListener("hass-action", actionListener);
+  preRoot.querySelector("ha-card").dispatchEvent(
+    new window.MouseEvent("dblclick", { bubbles: true, composed: true })
+  );
+  check(
+    "teamtracker double click emits more-info action",
+    lastAction?.action === "double_tap" &&
+      lastAction?.config?.entity === "sensor.team_tracker" &&
+      lastAction?.config?.double_tap_action?.action === "more-info",
+    JSON.stringify(lastAction)
+  );
+  preCard.removeEventListener("hass-action", actionListener);
+
+  const swappedCard = await makeTrackerCard(
+    { ...trackerConfig, home_side: "right", show_rank: false },
+    trackerState("PRE")
+  );
+  const swappedRoot = swappedCard.shadowRoot;
+  check(
+    "teamtracker home_side right swaps teams",
+    swappedRoot.querySelector(".left-clickable .name").textContent.includes("Away Team") &&
+      swappedRoot.querySelector(".right-clickable .name").textContent.includes("Home Team")
+  );
+  check(
+    "teamtracker show_rank false hides ranks",
+    swappedRoot.querySelector(".left-clickable .rank").getAttribute("style").includes("--rank-display:none") &&
+      swappedRoot.querySelector(".right-clickable .rank").getAttribute("style").includes("--rank-display:none")
+  );
+
+  const urlCard = await makeTrackerCard(
+    {
+      ...trackerConfig,
+      card_title: "My Match",
+      team_url: "more-info",
+      opponent_url: "https://example.com/override",
+      bottom_url: "more-info",
+    },
+    trackerState("PRE")
+  );
+  const urlRoot = urlCard.shadowRoot;
+  check(
+    "teamtracker card_title overrides league title",
+    urlRoot.querySelector(".title").textContent === "My Match"
+  );
+  check(
+    "teamtracker url overrides and more-info disable links",
+    urlRoot.querySelector(".left-clickable").classList.contains("disabled") &&
+      urlRoot.querySelector(".left-clickable").getAttribute("href") === "#" &&
+      urlRoot.querySelector(".right-clickable").getAttribute("href") ===
+        "https://example.com/override" &&
+      urlRoot.querySelector(".bottom-clickable").classList.contains("disabled"),
+    urlRoot.innerHTML
+  );
+
+  const inCard = await makeTrackerCard(
+    {
+      ...trackerConfig,
+      card_title: "Game Day",
+      outline: true,
+      outline_color: "#ffe500",
+    },
+    trackerState("IN", {
+      team_score: "21",
+      opponent_score: "14",
+      clock: "Q2 05:30",
+      possession: "1",
+      team_timeouts: 2,
+      opponent_timeouts: 1,
+      team_win_probability: 0.65,
+      opponent_win_probability: 0.35,
+    })
+  );
+  const inRoot = inCard.shadowRoot;
+  const inScores = inRoot.querySelectorAll(".score");
+  check(
+    "teamtracker IN scores and clock",
+    inScores.length === 2 &&
+      inScores[0].textContent === "21" &&
+      inScores[1].textContent === "14" &&
+      inRoot.querySelector(".play-clock").textContent === "Q2 05:30",
+    inRoot.textContent
+  );
+  check(
+    "teamtracker IN play detail rows",
+    inRoot.querySelector(".in-row1 .down-distance").textContent === "1st & 10" &&
+      inRoot.querySelector(".in-row2 .network").textContent === "TEST" &&
+      inRoot.querySelector(".last-play p").textContent === "Home runs for a touchdown" &&
+      inRoot.querySelector(".last-play").getAttribute("style").includes("--last-play-speed:18s"),
+    inRoot.textContent
+  );
+  const leftBar = inRoot.querySelector(".bar-left");
+  const rightBar = inRoot.querySelector(".bar-right");
+  check(
+    "teamtracker IN win probability bars and outline",
+    leftBar.getAttribute("style").includes("--bar-length:65%") &&
+      leftBar.getAttribute("style").includes("--bar-color:#111111") &&
+      leftBar.getAttribute("style").includes("--bar-border:1px") &&
+      leftBar.getAttribute("style").includes("--bar-border-color:#ffe500") &&
+      rightBar.getAttribute("style").includes("--bar-length:35%") &&
+      rightBar.getAttribute("style").includes("--bar-color:#444444") &&
+      inRoot.querySelector(".bar1-label").textContent === "65%" &&
+      inRoot.querySelector(".bar2-label").textContent === "35%",
+    `${leftBar.getAttribute("style")} / ${rightBar.getAttribute("style")}`
+  );
+  const possessionDots = inRoot.querySelectorAll(".possession");
+  check(
+    "teamtracker IN possession markers",
+    possessionDots.length === 2 &&
+      possessionDots[0].getAttribute("style").includes("--possession-opacity:1") &&
+      possessionDots[1].getAttribute("style").includes("--possession-opacity:0"),
+    `${possessionDots[0]?.getAttribute("style")} / ${possessionDots[1]?.getAttribute("style")}`
+  );
+  const timeouts = inRoot.querySelectorAll(".timeout");
+  check(
+    "teamtracker IN timeouts",
+    timeouts.length === 6 &&
+      timeouts[0].getAttribute("style").includes("--timeout-opacity:1") &&
+      timeouts[1].getAttribute("style").includes("--timeout-opacity:1") &&
+      timeouts[2].getAttribute("style").includes("--timeout-opacity:0.2") &&
+      timeouts[3].getAttribute("style").includes("--timeout-opacity:1") &&
+      timeouts[4].getAttribute("style").includes("--timeout-opacity:0.2") &&
+      timeouts[0].getAttribute("style").includes("--timeout-border:1px") &&
+      timeouts[0].getAttribute("style").includes("--timeout-border-color:#ffe500") &&
+      inRoot.querySelector(".timeouts-wrapper").getAttribute("style").includes("--timeouts-display:inline"),
+    inRoot.innerHTML
+  );
+  check("teamtracker IN grid rows", inCard.getCardSize() === 10 && inCard.getGridOptions().rows === 10);
+
+  const noTimeoutsCard = await makeTrackerCard(
+    { ...trackerConfig, show_timeouts: false },
+    trackerState("IN", { team_score: "7", opponent_score: "0" })
+  );
+  check(
+    "teamtracker show_timeouts false hides timeouts",
+    noTimeoutsCard.shadowRoot
+      .querySelector(".timeouts-wrapper")
+      .getAttribute("style")
+      .includes("--timeouts-display:none")
+  );
+
+  const baseballCard = await makeTrackerCard(
+    trackerConfig,
+    trackerState("IN", {
+      sport: "baseball",
+      team_score: "3",
+      opponent_score: "2",
+      balls: 3,
+      strikes: 2,
+      outs: 1,
+      on_first: true,
+      on_second: false,
+      on_third: true,
+      down_distance_text: "",
+      tv_network: "",
+    })
+  );
+  const baseballRoot = baseballCard.shadowRoot;
+  const baseRows = baseballRoot.querySelectorAll(".bases");
+  check(
+    "teamtracker baseball stats and bases",
+    baseballRoot.querySelector(".down-distance").textContent === "Balls 3" &&
+      baseballRoot.querySelector(".in-row2 .network").textContent === "Strikes 2" &&
+      baseballRoot.querySelector(".outs").textContent === "1 Outs" &&
+      baseballRoot.querySelector(".outs").getAttribute("style").includes("--outs-display:inherit") &&
+      baseRows.length === 2 &&
+      baseRows[0].getAttribute("style").includes("--bases-display:inherit") &&
+      baseRows[0].querySelector(".on-base").getAttribute("style").includes("--on-base-opacity:0.2") &&
+      baseRows[1].querySelectorAll(".on-base")[0].getAttribute("style").includes("--on-base-opacity:1") &&
+      baseRows[1].querySelectorAll(".on-base")[1].getAttribute("style").includes("--on-base-opacity:1") &&
+      baseballRoot.querySelector(".timeouts-wrapper").getAttribute("style").includes("--timeouts-display:none"),
+    baseballRoot.innerHTML
+  );
+
+  const postCard = await makeTrackerCard(
+    { ...trackerConfig, show_league: true },
+    trackerState("POST", {
+      date: "2026-04-21T18:00:00Z",
+      clock: "Final",
+      team_score: "24",
+      opponent_score: "17",
+      team_winner: true,
+    })
+  );
+  const postRoot = postCard.shadowRoot;
+  const postScores = postRoot.querySelectorAll(".score");
+  check(
+    "teamtracker POST score and winner opacity",
+    postScores.length === 2 &&
+      postScores[0].textContent === "24" &&
+      postScores[1].textContent === "17" &&
+      postScores[0].getAttribute("style").includes("--score_opacity:1") &&
+      postScores[1].getAttribute("style").includes("--score_opacity:0.6"),
+    `${postScores[0]?.getAttribute("style")} / ${postScores[1]?.getAttribute("style")}`
+  );
+  check(
+    "teamtracker POST final and series summary",
+    postRoot.querySelector(".post-row1").textContent === "Final - Apr 21" &&
+      postRoot.querySelector(".post-series-info").textContent === "Home leads series 1-0" &&
+      postRoot.querySelector(".post-series-info").getAttribute("style").includes("--series-summary-display:block")
+  );
+
+  const byeCard = await makeTrackerCard(trackerConfig, trackerState("BYE"));
+  const byeRoot = byeCard.shadowRoot;
+  check(
+    "teamtracker BYE renders tracked team and bye label",
+    byeRoot.querySelector(".team .name").textContent === "Home Team" &&
+      byeRoot.querySelector(".bye").textContent === "BYE" &&
+      byeRoot.querySelector("img.logo").getAttribute("src") === "/local/teamlogos/nfl/500/home.png" &&
+      byeRoot.querySelector("img.team-bg").getAttribute("src") === "/local/teamlogos/nfl/500/home.png",
+    byeRoot.innerHTML
+  );
+
+  const notFoundCard = await makeTrackerCard(
+    { ...trackerConfig, show_league: true },
+    trackerState("NOT_FOUND", {
+      api_message: "",
+      team_abbr: "HOME",
+    })
+  );
+  const notFoundRoot = notFoundCard.shadowRoot;
+  check(
+    "teamtracker NOT_FOUND renders league and team",
+    notFoundRoot.querySelector(".title").textContent === "NFL" &&
+      notFoundRoot.querySelector(".notFoundLeague").textContent === "NFL" &&
+      notFoundRoot.querySelector(".notFound1").textContent === "HOME" &&
+      notFoundRoot.querySelector(".notFound2").textContent === "NOT_FOUND" &&
+      notFoundRoot.querySelector("img.logo").getAttribute("src") ===
+        "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+    notFoundRoot.innerHTML
+  );
+
+  const invalidCard = await makeTrackerCard(trackerConfig, trackerState("LIVE"));
+  check(
+    "teamtracker invalid state renders state",
+    invalidCard.shadowRoot.textContent.includes("State Invalid: LIVE"),
+    invalidCard.shadowRoot.textContent
+  );
+  const trackerUnavailableCard = await makeTrackerCard(
+    trackerConfig,
+    trackerState("unavailable", {})
+  );
+  check(
+    "teamtracker unavailable state renders message",
+    trackerUnavailableCard.shadowRoot.textContent.includes("Sensor unavailable: sensor.team_tracker")
+  );
+  const missingCard = document.createElement("teamtracker-card");
+  missingCard.setConfig({ entity: "sensor.missing" });
+  document.body.appendChild(missingCard);
+  missingCard.hass = trackerHass(null, "sensor.missing");
+  await settleTracker(missingCard);
+  check(
+    "teamtracker missing entity renders message",
+    missingCard.shadowRoot.textContent.includes("Unknown entity: sensor.missing")
+  );
+  const unconfiguredCard = document.createElement("teamtracker-card");
+  document.body.appendChild(unconfiguredCard);
+  unconfiguredCard.hass = trackerHass(trackerState("PRE"));
+  await settleTracker(unconfiguredCard);
+  check(
+    "teamtracker missing config renders empty card",
+    !unconfiguredCard.shadowRoot.querySelector("ha-card") &&
+      unconfiguredCard.shadowRoot.textContent.trim() === ""
+  );
+
+  const debugCard = await makeTrackerCard(
+    { ...trackerConfig, card_title: "Match", debug: true },
+    trackerState("IN", { clock: "Q1 12:00" })
+  );
+  check(
+    "teamtracker debug title includes entity and version",
+    debugCard.shadowRoot.querySelector(".title").textContent.includes("sensor.team_tracker") &&
+      debugCard.shadowRoot.querySelector(".title").textContent.includes("Match") &&
+      debugCard.shadowRoot.querySelector(".title").textContent.includes("v0.14.15") &&
+      debugCard.shadowRoot.querySelector(".title").textContent.includes("05:05:09 PM"),
+    debugCard.shadowRoot.querySelector(".title").textContent
+  );
+
+  const frCard = await makeTrackerCard(
+    { ...trackerConfig, card_title: "Match" },
+    trackerState("PRE", { sport: "soccer" }),
+    { language: "fr" }
+  );
+  check(
+    "teamtracker localizes start term",
+    frCard.shadowRoot.querySelector(".date").textContent.includes("Coup d'envoi"),
+    frCard.shadowRoot.textContent
+  );
+
+  const sportFixtures = {
+    football: {},
+    "australian-football": {},
+    baseball: { balls: 1, strikes: 1, outs: 1, on_first: true },
+    basketball: {},
+    cricket: { team_score: "200 (30.1)", opponent_score: "180 (28.4)", odds: "1.5", quarter: "Innings" },
+    golf: {
+      team_score: "-5",
+      opponent_score: "-3",
+      team_total_shots: 68,
+      team_shots_on_target: 12,
+      opponent_total_shots: 70,
+      opponent_shots_on_target: 11,
+    },
+    hockey: {
+      team_score: "2",
+      opponent_score: "1",
+      team_shots_on_target: 24,
+      opponent_shots_on_target: 18,
+    },
+    mma: { team_score: "0", opponent_score: "0" },
+    racing: {
+      team_score: "1",
+      opponent_score: "2",
+      team_total_shots: 40,
+      opponent_total_shots: 40,
+      quarter: "Race",
+    },
+    soccer: {
+      team_score: "1",
+      opponent_score: "0",
+      team_total_shots: 10,
+      opponent_total_shots: 8,
+      team_shots_on_target: 4,
+      opponent_shots_on_target: 2,
+    },
+    tennis: {
+      team_score: "1",
+      opponent_score: "0",
+      team_sets_won: 1,
+      opponent_sets_won: 0,
+    },
+    volleyball: {
+      team_score: "25",
+      opponent_score: "20",
+      team_sets_won: 1,
+      opponent_sets_won: 0,
+    },
+  };
+  for (const [sport, extra] of Object.entries(sportFixtures)) {
+    const card = await makeTrackerCard(
+      trackerConfig,
+      trackerState("IN", { sport, ...extra })
+    );
+    check(
+      `teamtracker sport layout renders: ${sport}`,
+      !!card.shadowRoot.querySelector("ha-card") &&
+        card.shadowRoot.querySelectorAll(".score").length === 2,
+      card.shadowRoot.textContent
+    );
+  }
+  const golfCard = await makeTrackerCard(
+    trackerConfig,
+    trackerState("IN", {
+      sport: "golf",
+      team_score: "-5",
+      opponent_score: "-3",
+      team_total_shots: 68,
+      team_shots_on_target: 12,
+      opponent_total_shots: 70,
+      opponent_shots_on_target: 11,
+    })
+  );
+  check(
+    "teamtracker golf uses event title and headshots",
+    golfCard.shadowRoot.querySelector(".title").textContent === "Test Bowl" &&
+      golfCard.shadowRoot.querySelector(".left-clickable img.logo").getAttribute("src") ===
+        "https://a.espncdn.com/i/headshots/golf/players/full/1.png" &&
+      golfCard.shadowRoot.querySelector(".bar-text").textContent === "Shots (Thru)",
+    golfCard.shadowRoot.innerHTML
+  );
+  const cricketCard = await makeTrackerCard(
+    trackerConfig,
+    trackerState("IN", {
+      sport: "cricket",
+      team_score: "200 (30.1)",
+      opponent_score: "180 (28.4)",
+      odds: "1.5",
+      quarter: "Innings",
+    })
+  );
+  check(
+    "teamtracker cricket splits subscores",
+    cricketCard.shadowRoot.querySelectorAll(".score")[0].textContent.trim() === "200" &&
+      cricketCard.shadowRoot.querySelectorAll(".score")[1].textContent.trim() === "180" &&
+      cricketCard.shadowRoot.querySelector(".left-clickable .record").textContent === "(30.1)" &&
+      cricketCard.shadowRoot.querySelector(".right-clickable .record").textContent === "(28.4)",
+    cricketCard.shadowRoot.innerHTML
   );
 
   console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);

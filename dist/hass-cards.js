@@ -32,7 +32,7 @@
     }
     return number;
   }
-  var HassCardsSoilMoistureCard = class extends HTMLElement {
+  var SoilMoistureCard = class extends HTMLElement {
     static getStubConfig() {
       return {
         entity: "",
@@ -271,15 +271,3555 @@
     `;
     }
   };
-  customElements.define("hass-cards-soil-moisture-card", HassCardsSoilMoistureCard);
+  customElements.define("soil-moisture-card", SoilMoistureCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "hass-cards-soil-moisture-card",
-    name: "Hass Cards Soil Moisture",
+    type: "soil-moisture-card",
+    name: "Soil Moisture",
     description: "Show a soil moisture reading with threshold colour bands.",
+    preview: true
+  });
+
+  // node_modules/@lit/reactive-element/css-tag.js
+  var t = globalThis;
+  var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype;
+  var s = /* @__PURE__ */ Symbol();
+  var o = /* @__PURE__ */ new WeakMap();
+  var n = class {
+    constructor(t4, e5, o6) {
+      if (this._$cssResult$ = true, o6 !== s) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
+      this.cssText = t4, this.t = e5;
+    }
+    get styleSheet() {
+      let t4 = this.o;
+      const s4 = this.t;
+      if (e && void 0 === t4) {
+        const e5 = void 0 !== s4 && 1 === s4.length;
+        e5 && (t4 = o.get(s4)), void 0 === t4 && ((this.o = t4 = new CSSStyleSheet()).replaceSync(this.cssText), e5 && o.set(s4, t4));
+      }
+      return t4;
+    }
+    toString() {
+      return this.cssText;
+    }
+  };
+  var r = (t4) => new n("string" == typeof t4 ? t4 : t4 + "", void 0, s);
+  var i = (t4, ...e5) => {
+    const o6 = 1 === t4.length ? t4[0] : e5.reduce((e6, s4, o7) => e6 + ((t5) => {
+      if (true === t5._$cssResult$) return t5.cssText;
+      if ("number" == typeof t5) return t5;
+      throw Error("Value passed to 'css' function must be a 'css' function result: " + t5 + ". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.");
+    })(s4) + t4[o7 + 1], t4[0]);
+    return new n(o6, t4, s);
+  };
+  var S = (s4, o6) => {
+    if (e) s4.adoptedStyleSheets = o6.map((t4) => t4 instanceof CSSStyleSheet ? t4 : t4.styleSheet);
+    else for (const e5 of o6) {
+      const o7 = document.createElement("style"), n5 = t.litNonce;
+      void 0 !== n5 && o7.setAttribute("nonce", n5), o7.textContent = e5.cssText, s4.appendChild(o7);
+    }
+  };
+  var c = e ? (t4) => t4 : (t4) => t4 instanceof CSSStyleSheet ? ((t5) => {
+    let e5 = "";
+    for (const s4 of t5.cssRules) e5 += s4.cssText;
+    return r(e5);
+  })(t4) : t4;
+
+  // node_modules/@lit/reactive-element/reactive-element.js
+  var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
+  var a = globalThis;
+  var c2 = a.trustedTypes;
+  var l = c2 ? c2.emptyScript : "";
+  var p = a.reactiveElementPolyfillSupport;
+  var d = (t4, s4) => t4;
+  var u = { toAttribute(t4, s4) {
+    switch (s4) {
+      case Boolean:
+        t4 = t4 ? l : null;
+        break;
+      case Object:
+      case Array:
+        t4 = null == t4 ? t4 : JSON.stringify(t4);
+    }
+    return t4;
+  }, fromAttribute(t4, s4) {
+    let i7 = t4;
+    switch (s4) {
+      case Boolean:
+        i7 = null !== t4;
+        break;
+      case Number:
+        i7 = null === t4 ? null : Number(t4);
+        break;
+      case Object:
+      case Array:
+        try {
+          i7 = JSON.parse(t4);
+        } catch (t5) {
+          i7 = null;
+        }
+    }
+    return i7;
+  } };
+  var f = (t4, s4) => !i2(t4, s4);
+  var b = { attribute: true, type: String, converter: u, reflect: false, useDefault: false, hasChanged: f };
+  Symbol.metadata ??= /* @__PURE__ */ Symbol("metadata"), a.litPropertyMetadata ??= /* @__PURE__ */ new WeakMap();
+  var y = class extends HTMLElement {
+    static addInitializer(t4) {
+      this._$Ei(), (this.l ??= []).push(t4);
+    }
+    static get observedAttributes() {
+      return this.finalize(), this._$Eh && [...this._$Eh.keys()];
+    }
+    static createProperty(t4, s4 = b) {
+      if (s4.state && (s4.attribute = false), this._$Ei(), this.prototype.hasOwnProperty(t4) && ((s4 = Object.create(s4)).wrapped = true), this.elementProperties.set(t4, s4), !s4.noAccessor) {
+        const i7 = /* @__PURE__ */ Symbol(), h3 = this.getPropertyDescriptor(t4, i7, s4);
+        void 0 !== h3 && e2(this.prototype, t4, h3);
+      }
+    }
+    static getPropertyDescriptor(t4, s4, i7) {
+      const { get: e5, set: r4 } = h(this.prototype, t4) ?? { get() {
+        return this[s4];
+      }, set(t5) {
+        this[s4] = t5;
+      } };
+      return { get: e5, set(s5) {
+        const h3 = e5?.call(this);
+        r4?.call(this, s5), this.requestUpdate(t4, h3, i7);
+      }, configurable: true, enumerable: true };
+    }
+    static getPropertyOptions(t4) {
+      return this.elementProperties.get(t4) ?? b;
+    }
+    static _$Ei() {
+      if (this.hasOwnProperty(d("elementProperties"))) return;
+      const t4 = n2(this);
+      t4.finalize(), void 0 !== t4.l && (this.l = [...t4.l]), this.elementProperties = new Map(t4.elementProperties);
+    }
+    static finalize() {
+      if (this.hasOwnProperty(d("finalized"))) return;
+      if (this.finalized = true, this._$Ei(), this.hasOwnProperty(d("properties"))) {
+        const t5 = this.properties, s4 = [...r2(t5), ...o2(t5)];
+        for (const i7 of s4) this.createProperty(i7, t5[i7]);
+      }
+      const t4 = this[Symbol.metadata];
+      if (null !== t4) {
+        const s4 = litPropertyMetadata.get(t4);
+        if (void 0 !== s4) for (const [t5, i7] of s4) this.elementProperties.set(t5, i7);
+      }
+      this._$Eh = /* @__PURE__ */ new Map();
+      for (const [t5, s4] of this.elementProperties) {
+        const i7 = this._$Eu(t5, s4);
+        void 0 !== i7 && this._$Eh.set(i7, t5);
+      }
+      this.elementStyles = this.finalizeStyles(this.styles);
+    }
+    static finalizeStyles(s4) {
+      const i7 = [];
+      if (Array.isArray(s4)) {
+        const e5 = new Set(s4.flat(1 / 0).reverse());
+        for (const s5 of e5) i7.unshift(c(s5));
+      } else void 0 !== s4 && i7.push(c(s4));
+      return i7;
+    }
+    static _$Eu(t4, s4) {
+      const i7 = s4.attribute;
+      return false === i7 ? void 0 : "string" == typeof i7 ? i7 : "string" == typeof t4 ? t4.toLowerCase() : void 0;
+    }
+    constructor() {
+      super(), this._$Ep = void 0, this.isUpdatePending = false, this.hasUpdated = false, this._$Em = null, this._$Ev();
+    }
+    _$Ev() {
+      this._$ES = new Promise((t4) => this.enableUpdating = t4), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), this.constructor.l?.forEach((t4) => t4(this));
+    }
+    addController(t4) {
+      (this._$EO ??= /* @__PURE__ */ new Set()).add(t4), void 0 !== this.renderRoot && this.isConnected && t4.hostConnected?.();
+    }
+    removeController(t4) {
+      this._$EO?.delete(t4);
+    }
+    _$E_() {
+      const t4 = /* @__PURE__ */ new Map(), s4 = this.constructor.elementProperties;
+      for (const i7 of s4.keys()) this.hasOwnProperty(i7) && (t4.set(i7, this[i7]), delete this[i7]);
+      t4.size > 0 && (this._$Ep = t4);
+    }
+    createRenderRoot() {
+      const t4 = this.shadowRoot ?? this.attachShadow(this.constructor.shadowRootOptions);
+      return S(t4, this.constructor.elementStyles), t4;
+    }
+    connectedCallback() {
+      this.renderRoot ??= this.createRenderRoot(), this.enableUpdating(true), this._$EO?.forEach((t4) => t4.hostConnected?.());
+    }
+    enableUpdating(t4) {
+    }
+    disconnectedCallback() {
+      this._$EO?.forEach((t4) => t4.hostDisconnected?.());
+    }
+    attributeChangedCallback(t4, s4, i7) {
+      this._$AK(t4, i7);
+    }
+    _$ET(t4, s4) {
+      const i7 = this.constructor.elementProperties.get(t4), e5 = this.constructor._$Eu(t4, i7);
+      if (void 0 !== e5 && true === i7.reflect) {
+        const h3 = (void 0 !== i7.converter?.toAttribute ? i7.converter : u).toAttribute(s4, i7.type);
+        this._$Em = t4, null == h3 ? this.removeAttribute(e5) : this.setAttribute(e5, h3), this._$Em = null;
+      }
+    }
+    _$AK(t4, s4) {
+      const i7 = this.constructor, e5 = i7._$Eh.get(t4);
+      if (void 0 !== e5 && this._$Em !== e5) {
+        const t5 = i7.getPropertyOptions(e5), h3 = "function" == typeof t5.converter ? { fromAttribute: t5.converter } : void 0 !== t5.converter?.fromAttribute ? t5.converter : u;
+        this._$Em = e5;
+        const r4 = h3.fromAttribute(s4, t5.type);
+        this[e5] = r4 ?? this._$Ej?.get(e5) ?? r4, this._$Em = null;
+      }
+    }
+    requestUpdate(t4, s4, i7, e5 = false, h3) {
+      if (void 0 !== t4) {
+        const r4 = this.constructor;
+        if (false === e5 && (h3 = this[t4]), i7 ??= r4.getPropertyOptions(t4), !((i7.hasChanged ?? f)(h3, s4) || i7.useDefault && i7.reflect && h3 === this._$Ej?.get(t4) && !this.hasAttribute(r4._$Eu(t4, i7)))) return;
+        this.C(t4, s4, i7);
+      }
+      false === this.isUpdatePending && (this._$ES = this._$EP());
+    }
+    C(t4, s4, { useDefault: i7, reflect: e5, wrapped: h3 }, r4) {
+      i7 && !(this._$Ej ??= /* @__PURE__ */ new Map()).has(t4) && (this._$Ej.set(t4, r4 ?? s4 ?? this[t4]), true !== h3 || void 0 !== r4) || (this._$AL.has(t4) || (this.hasUpdated || i7 || (s4 = void 0), this._$AL.set(t4, s4)), true === e5 && this._$Em !== t4 && (this._$Eq ??= /* @__PURE__ */ new Set()).add(t4));
+    }
+    async _$EP() {
+      this.isUpdatePending = true;
+      try {
+        await this._$ES;
+      } catch (t5) {
+        Promise.reject(t5);
+      }
+      const t4 = this.scheduleUpdate();
+      return null != t4 && await t4, !this.isUpdatePending;
+    }
+    scheduleUpdate() {
+      return this.performUpdate();
+    }
+    performUpdate() {
+      if (!this.isUpdatePending) return;
+      if (!this.hasUpdated) {
+        if (this.renderRoot ??= this.createRenderRoot(), this._$Ep) {
+          for (const [t6, s5] of this._$Ep) this[t6] = s5;
+          this._$Ep = void 0;
+        }
+        const t5 = this.constructor.elementProperties;
+        if (t5.size > 0) for (const [s5, i7] of t5) {
+          const { wrapped: t6 } = i7, e5 = this[s5];
+          true !== t6 || this._$AL.has(s5) || void 0 === e5 || this.C(s5, void 0, i7, e5);
+        }
+      }
+      let t4 = false;
+      const s4 = this._$AL;
+      try {
+        t4 = this.shouldUpdate(s4), t4 ? (this.willUpdate(s4), this._$EO?.forEach((t5) => t5.hostUpdate?.()), this.update(s4)) : this._$EM();
+      } catch (s5) {
+        throw t4 = false, this._$EM(), s5;
+      }
+      t4 && this._$AE(s4);
+    }
+    willUpdate(t4) {
+    }
+    _$AE(t4) {
+      this._$EO?.forEach((t5) => t5.hostUpdated?.()), this.hasUpdated || (this.hasUpdated = true, this.firstUpdated(t4)), this.updated(t4);
+    }
+    _$EM() {
+      this._$AL = /* @__PURE__ */ new Map(), this.isUpdatePending = false;
+    }
+    get updateComplete() {
+      return this.getUpdateComplete();
+    }
+    getUpdateComplete() {
+      return this._$ES;
+    }
+    shouldUpdate(t4) {
+      return true;
+    }
+    update(t4) {
+      this._$Eq &&= this._$Eq.forEach((t5) => this._$ET(t5, this[t5])), this._$EM();
+    }
+    updated(t4) {
+    }
+    firstUpdated(t4) {
+    }
+  };
+  y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p?.({ ReactiveElement: y }), (a.reactiveElementVersions ??= []).push("2.1.2");
+
+  // node_modules/lit-html/lit-html.js
+  var t2 = globalThis;
+  var i3 = (t4) => t4;
+  var s2 = t2.trustedTypes;
+  var e3 = s2 ? s2.createPolicy("lit-html", { createHTML: (t4) => t4 }) : void 0;
+  var h2 = "$lit$";
+  var o3 = `lit$${Math.random().toFixed(9).slice(2)}$`;
+  var n3 = "?" + o3;
+  var r3 = `<${n3}>`;
+  var l2 = document;
+  var c3 = () => l2.createComment("");
+  var a2 = (t4) => null === t4 || "object" != typeof t4 && "function" != typeof t4;
+  var u2 = Array.isArray;
+  var d2 = (t4) => u2(t4) || "function" == typeof t4?.[Symbol.iterator];
+  var f2 = "[ 	\n\f\r]";
+  var v = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g;
+  var _ = /-->/g;
+  var m = />/g;
+  var p2 = RegExp(`>|${f2}(?:([^\\s"'>=/]+)(${f2}*=${f2}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`, "g");
+  var g = /'/g;
+  var $ = /"/g;
+  var y2 = /^(?:script|style|textarea|title)$/i;
+  var x = (t4) => (i7, ...s4) => ({ _$litType$: t4, strings: i7, values: s4 });
+  var b2 = x(1);
+  var w = x(2);
+  var T = x(3);
+  var E = /* @__PURE__ */ Symbol.for("lit-noChange");
+  var A = /* @__PURE__ */ Symbol.for("lit-nothing");
+  var C = /* @__PURE__ */ new WeakMap();
+  var P = l2.createTreeWalker(l2, 129);
+  function V(t4, i7) {
+    if (!u2(t4) || !t4.hasOwnProperty("raw")) throw Error("invalid template strings array");
+    return void 0 !== e3 ? e3.createHTML(i7) : i7;
+  }
+  var N = (t4, i7) => {
+    const s4 = t4.length - 1, e5 = [];
+    let n5, l3 = 2 === i7 ? "<svg>" : 3 === i7 ? "<math>" : "", c4 = v;
+    for (let i8 = 0; i8 < s4; i8++) {
+      const s5 = t4[i8];
+      let a3, u3, d3 = -1, f3 = 0;
+      for (; f3 < s5.length && (c4.lastIndex = f3, u3 = c4.exec(s5), null !== u3); ) f3 = c4.lastIndex, c4 === v ? "!--" === u3[1] ? c4 = _ : void 0 !== u3[1] ? c4 = m : void 0 !== u3[2] ? (y2.test(u3[2]) && (n5 = RegExp("</" + u3[2], "g")), c4 = p2) : void 0 !== u3[3] && (c4 = p2) : c4 === p2 ? ">" === u3[0] ? (c4 = n5 ?? v, d3 = -1) : void 0 === u3[1] ? d3 = -2 : (d3 = c4.lastIndex - u3[2].length, a3 = u3[1], c4 = void 0 === u3[3] ? p2 : '"' === u3[3] ? $ : g) : c4 === $ || c4 === g ? c4 = p2 : c4 === _ || c4 === m ? c4 = v : (c4 = p2, n5 = void 0);
+      const x2 = c4 === p2 && t4[i8 + 1].startsWith("/>") ? " " : "";
+      l3 += c4 === v ? s5 + r3 : d3 >= 0 ? (e5.push(a3), s5.slice(0, d3) + h2 + s5.slice(d3) + o3 + x2) : s5 + o3 + (-2 === d3 ? i8 : x2);
+    }
+    return [V(t4, l3 + (t4[s4] || "<?>") + (2 === i7 ? "</svg>" : 3 === i7 ? "</math>" : "")), e5];
+  };
+  var S2 = class _S {
+    constructor({ strings: t4, _$litType$: i7 }, e5) {
+      let r4;
+      this.parts = [];
+      let l3 = 0, a3 = 0;
+      const u3 = t4.length - 1, d3 = this.parts, [f3, v2] = N(t4, i7);
+      if (this.el = _S.createElement(f3, e5), P.currentNode = this.el.content, 2 === i7 || 3 === i7) {
+        const t5 = this.el.content.firstChild;
+        t5.replaceWith(...t5.childNodes);
+      }
+      for (; null !== (r4 = P.nextNode()) && d3.length < u3; ) {
+        if (1 === r4.nodeType) {
+          if (r4.hasAttributes()) for (const t5 of r4.getAttributeNames()) if (t5.endsWith(h2)) {
+            const i8 = v2[a3++], s4 = r4.getAttribute(t5).split(o3), e6 = /([.?@])?(.*)/.exec(i8);
+            d3.push({ type: 1, index: l3, name: e6[2], strings: s4, ctor: "." === e6[1] ? I : "?" === e6[1] ? L : "@" === e6[1] ? z : H }), r4.removeAttribute(t5);
+          } else t5.startsWith(o3) && (d3.push({ type: 6, index: l3 }), r4.removeAttribute(t5));
+          if (y2.test(r4.tagName)) {
+            const t5 = r4.textContent.split(o3), i8 = t5.length - 1;
+            if (i8 > 0) {
+              r4.textContent = s2 ? s2.emptyScript : "";
+              for (let s4 = 0; s4 < i8; s4++) r4.append(t5[s4], c3()), P.nextNode(), d3.push({ type: 2, index: ++l3 });
+              r4.append(t5[i8], c3());
+            }
+          }
+        } else if (8 === r4.nodeType) if (r4.data === n3) d3.push({ type: 2, index: l3 });
+        else {
+          let t5 = -1;
+          for (; -1 !== (t5 = r4.data.indexOf(o3, t5 + 1)); ) d3.push({ type: 7, index: l3 }), t5 += o3.length - 1;
+        }
+        l3++;
+      }
+    }
+    static createElement(t4, i7) {
+      const s4 = l2.createElement("template");
+      return s4.innerHTML = t4, s4;
+    }
+  };
+  function M(t4, i7, s4 = t4, e5) {
+    if (i7 === E) return i7;
+    let h3 = void 0 !== e5 ? s4._$Co?.[e5] : s4._$Cl;
+    const o6 = a2(i7) ? void 0 : i7._$litDirective$;
+    return h3?.constructor !== o6 && (h3?._$AO?.(false), void 0 === o6 ? h3 = void 0 : (h3 = new o6(t4), h3._$AT(t4, s4, e5)), void 0 !== e5 ? (s4._$Co ??= [])[e5] = h3 : s4._$Cl = h3), void 0 !== h3 && (i7 = M(t4, h3._$AS(t4, i7.values), h3, e5)), i7;
+  }
+  var R = class {
+    constructor(t4, i7) {
+      this._$AV = [], this._$AN = void 0, this._$AD = t4, this._$AM = i7;
+    }
+    get parentNode() {
+      return this._$AM.parentNode;
+    }
+    get _$AU() {
+      return this._$AM._$AU;
+    }
+    u(t4) {
+      const { el: { content: i7 }, parts: s4 } = this._$AD, e5 = (t4?.creationScope ?? l2).importNode(i7, true);
+      P.currentNode = e5;
+      let h3 = P.nextNode(), o6 = 0, n5 = 0, r4 = s4[0];
+      for (; void 0 !== r4; ) {
+        if (o6 === r4.index) {
+          let i8;
+          2 === r4.type ? i8 = new k(h3, h3.nextSibling, this, t4) : 1 === r4.type ? i8 = new r4.ctor(h3, r4.name, r4.strings, this, t4) : 6 === r4.type && (i8 = new Z(h3, this, t4)), this._$AV.push(i8), r4 = s4[++n5];
+        }
+        o6 !== r4?.index && (h3 = P.nextNode(), o6++);
+      }
+      return P.currentNode = l2, e5;
+    }
+    p(t4) {
+      let i7 = 0;
+      for (const s4 of this._$AV) void 0 !== s4 && (void 0 !== s4.strings ? (s4._$AI(t4, s4, i7), i7 += s4.strings.length - 2) : s4._$AI(t4[i7])), i7++;
+    }
+  };
+  var k = class _k {
+    get _$AU() {
+      return this._$AM?._$AU ?? this._$Cv;
+    }
+    constructor(t4, i7, s4, e5) {
+      this.type = 2, this._$AH = A, this._$AN = void 0, this._$AA = t4, this._$AB = i7, this._$AM = s4, this.options = e5, this._$Cv = e5?.isConnected ?? true;
+    }
+    get parentNode() {
+      let t4 = this._$AA.parentNode;
+      const i7 = this._$AM;
+      return void 0 !== i7 && 11 === t4?.nodeType && (t4 = i7.parentNode), t4;
+    }
+    get startNode() {
+      return this._$AA;
+    }
+    get endNode() {
+      return this._$AB;
+    }
+    _$AI(t4, i7 = this) {
+      t4 = M(this, t4, i7), a2(t4) ? t4 === A || null == t4 || "" === t4 ? (this._$AH !== A && this._$AR(), this._$AH = A) : t4 !== this._$AH && t4 !== E && this._(t4) : void 0 !== t4._$litType$ ? this.$(t4) : void 0 !== t4.nodeType ? this.T(t4) : d2(t4) ? this.k(t4) : this._(t4);
+    }
+    O(t4) {
+      return this._$AA.parentNode.insertBefore(t4, this._$AB);
+    }
+    T(t4) {
+      this._$AH !== t4 && (this._$AR(), this._$AH = this.O(t4));
+    }
+    _(t4) {
+      this._$AH !== A && a2(this._$AH) ? this._$AA.nextSibling.data = t4 : this.T(l2.createTextNode(t4)), this._$AH = t4;
+    }
+    $(t4) {
+      const { values: i7, _$litType$: s4 } = t4, e5 = "number" == typeof s4 ? this._$AC(t4) : (void 0 === s4.el && (s4.el = S2.createElement(V(s4.h, s4.h[0]), this.options)), s4);
+      if (this._$AH?._$AD === e5) this._$AH.p(i7);
+      else {
+        const t5 = new R(e5, this), s5 = t5.u(this.options);
+        t5.p(i7), this.T(s5), this._$AH = t5;
+      }
+    }
+    _$AC(t4) {
+      let i7 = C.get(t4.strings);
+      return void 0 === i7 && C.set(t4.strings, i7 = new S2(t4)), i7;
+    }
+    k(t4) {
+      u2(this._$AH) || (this._$AH = [], this._$AR());
+      const i7 = this._$AH;
+      let s4, e5 = 0;
+      for (const h3 of t4) e5 === i7.length ? i7.push(s4 = new _k(this.O(c3()), this.O(c3()), this, this.options)) : s4 = i7[e5], s4._$AI(h3), e5++;
+      e5 < i7.length && (this._$AR(s4 && s4._$AB.nextSibling, e5), i7.length = e5);
+    }
+    _$AR(t4 = this._$AA.nextSibling, s4) {
+      for (this._$AP?.(false, true, s4); t4 !== this._$AB; ) {
+        const s5 = i3(t4).nextSibling;
+        i3(t4).remove(), t4 = s5;
+      }
+    }
+    setConnected(t4) {
+      void 0 === this._$AM && (this._$Cv = t4, this._$AP?.(t4));
+    }
+  };
+  var H = class {
+    get tagName() {
+      return this.element.tagName;
+    }
+    get _$AU() {
+      return this._$AM._$AU;
+    }
+    constructor(t4, i7, s4, e5, h3) {
+      this.type = 1, this._$AH = A, this._$AN = void 0, this.element = t4, this.name = i7, this._$AM = e5, this.options = h3, s4.length > 2 || "" !== s4[0] || "" !== s4[1] ? (this._$AH = Array(s4.length - 1).fill(new String()), this.strings = s4) : this._$AH = A;
+    }
+    _$AI(t4, i7 = this, s4, e5) {
+      const h3 = this.strings;
+      let o6 = false;
+      if (void 0 === h3) t4 = M(this, t4, i7, 0), o6 = !a2(t4) || t4 !== this._$AH && t4 !== E, o6 && (this._$AH = t4);
+      else {
+        const e6 = t4;
+        let n5, r4;
+        for (t4 = h3[0], n5 = 0; n5 < h3.length - 1; n5++) r4 = M(this, e6[s4 + n5], i7, n5), r4 === E && (r4 = this._$AH[n5]), o6 ||= !a2(r4) || r4 !== this._$AH[n5], r4 === A ? t4 = A : t4 !== A && (t4 += (r4 ?? "") + h3[n5 + 1]), this._$AH[n5] = r4;
+      }
+      o6 && !e5 && this.j(t4);
+    }
+    j(t4) {
+      t4 === A ? this.element.removeAttribute(this.name) : this.element.setAttribute(this.name, t4 ?? "");
+    }
+  };
+  var I = class extends H {
+    constructor() {
+      super(...arguments), this.type = 3;
+    }
+    j(t4) {
+      this.element[this.name] = t4 === A ? void 0 : t4;
+    }
+  };
+  var L = class extends H {
+    constructor() {
+      super(...arguments), this.type = 4;
+    }
+    j(t4) {
+      this.element.toggleAttribute(this.name, !!t4 && t4 !== A);
+    }
+  };
+  var z = class extends H {
+    constructor(t4, i7, s4, e5, h3) {
+      super(t4, i7, s4, e5, h3), this.type = 5;
+    }
+    _$AI(t4, i7 = this) {
+      if ((t4 = M(this, t4, i7, 0) ?? A) === E) return;
+      const s4 = this._$AH, e5 = t4 === A && s4 !== A || t4.capture !== s4.capture || t4.once !== s4.once || t4.passive !== s4.passive, h3 = t4 !== A && (s4 === A || e5);
+      e5 && this.element.removeEventListener(this.name, this, s4), h3 && this.element.addEventListener(this.name, this, t4), this._$AH = t4;
+    }
+    handleEvent(t4) {
+      "function" == typeof this._$AH ? this._$AH.call(this.options?.host ?? this.element, t4) : this._$AH.handleEvent(t4);
+    }
+  };
+  var Z = class {
+    constructor(t4, i7, s4) {
+      this.element = t4, this.type = 6, this._$AN = void 0, this._$AM = i7, this.options = s4;
+    }
+    get _$AU() {
+      return this._$AM._$AU;
+    }
+    _$AI(t4) {
+      M(this, t4);
+    }
+  };
+  var B = t2.litHtmlPolyfillSupport;
+  B?.(S2, k), (t2.litHtmlVersions ??= []).push("3.3.3");
+  var D = (t4, i7, s4) => {
+    const e5 = s4?.renderBefore ?? i7;
+    let h3 = e5._$litPart$;
+    if (void 0 === h3) {
+      const t5 = s4?.renderBefore ?? null;
+      e5._$litPart$ = h3 = new k(i7.insertBefore(c3(), t5), t5, void 0, s4 ?? {});
+    }
+    return h3._$AI(t4), h3;
+  };
+
+  // node_modules/lit-element/lit-element.js
+  var s3 = globalThis;
+  var i4 = class extends y {
+    constructor() {
+      super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
+    }
+    createRenderRoot() {
+      const t4 = super.createRenderRoot();
+      return this.renderOptions.renderBefore ??= t4.firstChild, t4;
+    }
+    update(t4) {
+      const r4 = this.render();
+      this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(t4), this._$Do = D(r4, this.renderRoot, this.renderOptions);
+    }
+    connectedCallback() {
+      super.connectedCallback(), this._$Do?.setConnected(true);
+    }
+    disconnectedCallback() {
+      super.disconnectedCallback(), this._$Do?.setConnected(false);
+    }
+    render() {
+      return E;
+    }
+  };
+  i4._$litElement$ = true, i4["finalized"] = true, s3.litElementHydrateSupport?.({ LitElement: i4 });
+  var o4 = s3.litElementPolyfillSupport;
+  o4?.({ LitElement: i4 });
+  (s3.litElementVersions ??= []).push("4.2.2");
+
+  // src/cards/teamtracker/const.js
+  var VERSION = "v0.14.15";
+  var GOLF_HEADSHOT_URL = "https://a.espncdn.com/i/headshots/golf/players/full/";
+  var MMA_HEADSHOT_URL = "https://a.espncdn.com/i/headshots/mma/players/full/";
+  var RACING_HEADSHOT_URL = "https://a.espncdn.com/i/headshots/rpm/players/full/";
+  var TENNIS_HEADSHOT_URL = "https://a.espncdn.com/i/headshots/tennis/players/full/";
+  var ERROR_HEADSHOT_URL = "https://cdn-icons-png.freepik.com/512/9706/9706583.png";
+
+  // src/cards/teamtracker/render_bye.js
+  function renderBye(c4) {
+    const htmlTemplate = b2`
+    <ha-card>
+        <div class="card">
+            <img class="team-bg" src="${c4.logoBG[c4.byeTeam]}"
+                onerror="this.onerror=null; this.src='${c4.logoBGAlternate[c4.byeTeam]}';" />
+            <div class="card-content">
+                <div class="team">
+                    <img class="logo" src="${c4.logo[c4.byeTeam]}"
+                        onerror="this.onerror=null; this.src='${c4.logoAlternate[c4.byeTeam]}'; this.onerror=function() { this.src='${c4.logoError[c4.byeTeam]}'; };" />
+                    <div class="name">${c4.name[c4.byeTeam]}</div>
+                </div>
+                <div class="bye">${c4.byeTerm}</div>
+            </div>
+        </div>
+    </ha-card>
+`;
+    return htmlTemplate;
+  }
+
+  // src/cards/teamtracker/render_error.js
+  function renderMissingConfig() {
+    const htmlTemplate = b2``;
+    return htmlTemplate;
+  }
+  function renderMissingObj(entity) {
+    const htmlTemplate = b2`
+        <ha-card>Unknown entity: ${entity}</ha-card>
+    `;
+    return htmlTemplate;
+  }
+  function renderStateUnavailable(entity) {
+    const htmlTemplate = b2`
+    <style>
+        ha-card {padding: 10px 16px;}
+    </style>
+    <ha-card>
+        Sensor unavailable: ${entity}
+    </ha-card>
+    `;
+    return htmlTemplate;
+  }
+  function renderStateInvalid(c4) {
+    const htmlTemplate = b2`
+    <style>
+        ha-card {padding: 10px 16px;}
+    </style>
+    <ha-card>
+        State Invalid: ${c4.state}
+    </ha-card>
+    `;
+    return htmlTemplate;
+  }
+
+  // node_modules/lit-html/directive.js
+  var t3 = { ATTRIBUTE: 1, CHILD: 2, PROPERTY: 3, BOOLEAN_ATTRIBUTE: 4, EVENT: 5, ELEMENT: 6 };
+  var e4 = (t4) => (...e5) => ({ _$litDirective$: t4, values: e5 });
+  var i5 = class {
+    constructor(t4) {
+    }
+    get _$AU() {
+      return this._$AM._$AU;
+    }
+    _$AT(t4, e5, i7) {
+      this._$Ct = t4, this._$AM = e5, this._$Ci = i7;
+    }
+    _$AS(t4, e5) {
+      return this.update(t4, e5);
+    }
+    update(t4, e5) {
+      return this.render(...e5);
+    }
+  };
+
+  // node_modules/lit-html/directives/style-map.js
+  var n4 = "important";
+  var i6 = " !" + n4;
+  var o5 = e4(class extends i5 {
+    constructor(t4) {
+      if (super(t4), t4.type !== t3.ATTRIBUTE || "style" !== t4.name || t4.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+    }
+    render(t4) {
+      return Object.keys(t4).reduce((e5, r4) => {
+        const s4 = t4[r4];
+        return null == s4 ? e5 : e5 + `${r4 = r4.includes("-") ? r4 : r4.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g, "-$&").toLowerCase()}:${s4};`;
+      }, "");
+    }
+    update(e5, [r4]) {
+      const { style: s4 } = e5.element;
+      if (void 0 === this.ft) return this.ft = new Set(Object.keys(r4)), this.render(r4);
+      for (const t4 of this.ft) null == r4[t4] && (this.ft.delete(t4), t4.includes("-") ? s4.removeProperty(t4) : s4[t4] = null);
+      for (const t4 in r4) {
+        const e6 = r4[t4];
+        if (null != e6) {
+          this.ft.add(t4);
+          const r5 = "string" == typeof e6 && e6.endsWith(i6);
+          t4.includes("-") || r5 ? s4.setProperty(t4, r5 ? e6.slice(0, -11) : e6, r5 ? n4 : "") : s4[t4] = e6;
+        }
+      }
+      return E;
+    }
+  });
+
+  // src/cards/teamtracker/render_in.js
+  function renderIn(c4) {
+    const htmlTemplate = b2`
+    <ha-card>
+        <div class="card">
+            <div class="title">${c4.title}</div>
+            <img class="team-bg" src="${c4.logoBG[1]}"
+                onerror="this.onerror=null; this.src='${c4.logoBGAlternate[1]}';" />
+            <img class="opponent-bg" src="${c4.logoBG[2]}"
+                onerror="this.onerror=null; this.src='${c4.logoBGAlternate[2]}';" />
+            <div class="card-content">
+                <div class="team">
+                    <a class="left-clickable ${!c4.url[1] ? "disabled" : ""}" href="${c4.url[1] ? c4.url[1] : "#"}" target="_blank">
+                        <img class="logo" src="${c4.logo[1]}"
+                            onerror="this.onerror=null; this.src='${c4.logoAlternate[1]}'; this.onerror=function() { this.src='${c4.logoError[1]}'; };" />
+                        <div class="name"><span class="rank" style=${o5({ "--rank-display": `${c4.rankDisplay}` })}>${c4.rank[1]}</span> ${c4.name[1]}</div>
+                        <div class="record">${c4.record[1]}</div>
+                        <div class="timeouts-wrapper" style=${o5({ "--timeouts-display": `${c4.timeoutsDisplay}` })}>
+                            <div class="timeout" style=${o5({ "--timeout-opacity": `${c4.timeoutsOp[1][1]}`, "--timeout-color": `${c4.color[1]}`, "--timeout-border": `${c4.outlineWidth}px`, "--timeout-border-color": `${c4.outlineColor}` })}></div>
+                            <div class="timeout" style=${o5({ "--timeout-opacity": `${c4.timeoutsOp[1][2]}`, "--timeout-color": `${c4.color[1]}`, "--timeout-border": `${c4.outlineWidth}px`, "--timeout-border-color": `${c4.outlineColor}` })}></div>
+                            <div class="timeout" style=${o5({ "--timeout-opacity": `${c4.timeoutsOp[1][3]}`, "--timeout-color": `${c4.color[1]}`, "--timeout-border": `${c4.outlineWidth}px`, "--timeout-border-color": `${c4.outlineColor}` })}></div>
+                        </div>
+                    </a>
+                </div>
+                <div class="possession" style=${o5({ "--possession-opacity": `${c4.possessionOp[1]}` })}>&bull;</div>
+                <div class="score" style=${o5({ "--score_size": `${c4.scoreSize}` })}>${c4.score[1]}</div>
+                <div class="divider">&nbsp&nbsp&nbsp</div>
+                <div class="score" style=${o5({ "--score_size": `${c4.scoreSize}` })}>${c4.score[2]}</div>
+                <div class="possession" style=${o5({ "--possession-opacity": `${c4.possessionOp[2]}` })}>&bull;</div>
+                <div class="team">
+                    <a class="right-clickable ${!c4.url[2] ? "disabled" : ""}" href="${c4.url[2] ? c4.url[2] : "#"}" target="_blank">
+                        <img class="logo" src="${c4.logo[2]}"
+                            onerror="this.onerror=null; this.src='${c4.logoAlternate[2]}'; this.onerror=function() { this.src='${c4.logoError[2]}'; };" />
+                        <div class="name"><span class="rank" style=${o5({ "--rank-display": `${c4.rankDisplay}` })}>${c4.rank[2]}</span> ${c4.name[2]}</div>
+                        <div class="record">${c4.record[2]}</div>
+                        <div class="timeouts-wrapper" style=${o5({ "--timeouts-display": `${c4.timeoutsDisplay}` })}>
+                            <div class="timeout" style=${o5({ "--timeout-opacity": `${c4.timeoutsOp[2][1]}`, "--timeout-color": `${c4.color[2]}`, "--timeout-border": `${c4.outlineWidth}px`, "--timeout-border-color": `${c4.outlineColor}` })}></div>
+                            <div class="timeout" style=${o5({ "--timeout-opacity": `${c4.timeoutsOp[2][2]}`, "--timeout-color": `${c4.color[2]}`, "--timeout-border": `${c4.outlineWidth}px`, "--timeout-border-color": `${c4.outlineColor}` })}></div>
+                            <div class="timeout" style=${o5({ "--timeout-opacity": `${c4.timeoutsOp[2][3]}`, "--timeout-color": `${c4.color[2]}`, "--timeout-border": `${c4.outlineWidth}px`, "--timeout-border-color": `${c4.outlineColor}` })}></div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            <div class="play-clock">${c4.playClock}</div>
+            <div class="bases" style=${o5({ "--bases-display": `${c4.basesDisplay}` })}>
+                <div class="on-base" style=${o5({ "--on-base-opacity": `${c4.onSecondOp}` })}>&bull;</div>
+            </div>
+            <div class="bases" style=${o5({ "--bases-display": `${c4.basesDisplay}` })}>
+                <div class="on-base" style=${o5({ "--on-base-opacity": `${c4.onThirdOp}` })}>&bull;</div>
+                <div class="pitcher"></div>
+                <div class="on-base" style=${o5({ "--on-base-opacity": `${c4.onFirstOp}` })}>&bull;</div>
+            </div>
+            <div class="outs" style=${o5({ "--outs-display": `${c4.outsDisplay}` })}>${c4.in0}</div>
+            <div class="in-series-info" style=${o5({ "--series-summary-display": `${c4.seriesSummaryDisplay}` })}>${c4.seriesSummary}</div>
+            <div class="line"></div>
+            <a class="bottom-clickable ${!c4.bottomURL ? "disabled" : ""}" href="${c4.bottomURL ? c4.bottomURL : "#"}" target="_blank">
+                <div class="in-row1">
+                    <div class="venue">${c4.venue}</div>
+                    <div class="down-distance">${c4.in1}</div>
+                </div>
+                <div class="in-row2">
+                    <div class="location">${c4.location}</div>
+                    <div class="network">${c4.in2}</div>
+                </div>
+                <div class="line"></div>
+                <div class="last-play" style=${o5({ "--last-play-speed": `${c4.lastPlaySpeed}s` })}>
+                    <p>${c4.lastPlay}</p>
+                </div>
+                <div class="bar-wrapper" style=${o5({ "--bar-display": `${c4.barDisplay}` })}>
+                    <div class="bar-text">${c4.gameBar}</div>
+                    <div class="bar">
+                        <div class="bar1-label">${c4.barLabel[1]}</div>
+                        <div class="bar-flex">
+                            <div class="bar-left"  style=${o5({ "--bar-length": `${c4.barLength[1]}%`, "--bar-color": `${c4.color[1]}`, "--bar-border": `${c4.outlineWidth}px`, "--bar-border-color": `${c4.outlineColor}` })}></div>
+                            <div class="bar-right" style=${o5({ "--bar-length": `${c4.barLength[2]}%`, "--bar-color": `${c4.color[2]}`, "--bar-border": `${c4.outlineWidth}px`, "--bar-border-color": `${c4.outlineColor}` })}></div>
+                        </div>
+                        <div class="bar2-label">${c4.barLabel[2]}</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </ha-card>
+    `;
+    return htmlTemplate;
+  }
+
+  // src/cards/teamtracker/render_not_found.js
+  function renderNotFound(c4) {
+    const htmlTemplate = b2`
+        <ha-card>
+            <div class="card">
+                <div class="title">${c4.title}</div>
+                <img class="team-bg" src="${c4.notFoundLogoBG}" />
+                <div class="card-content">
+                    <div class="team">
+                        <img class="logo" src="${c4.notFoundLogoBG}" />
+                        <div class="notFoundLeague">${c4.notFoundLeague}</div>
+                    </div>
+                    <div class="notFoundWrapper">
+                        <div class="notFound1">${c4.notFoundTerm1}</div>
+                        <div class="notFound2">${c4.notFoundTerm2}</div>
+                    </div>
+                </div>
+            </div>
+        </ha-card>
+    `;
+    return htmlTemplate;
+  }
+
+  // src/cards/teamtracker/render_post.js
+  function renderPost(c4) {
+    const htmlTemplate = b2`
+    <ha-card>
+        <div class="card">
+            <div class="title">${c4.title}</div>
+            <img class="team-bg" src="${c4.logoBG[1]}"
+                onerror="this.onerror=null; this.src='${c4.logoBGAlternate[1]}';" />
+            <img class="opponent-bg" src="${c4.logoBG[2]}"
+                onerror="this.onerror=null; this.src='${c4.logoBGAlternate[2]}';" />
+            <div class="card-content">
+                <div class="team">
+                    <a class="left-clickable ${!c4.url[1] ? "disabled" : ""}" href="${c4.url[1] ? c4.url[1] : "#"}" target="_blank">
+                        <img class="logo" src="${c4.logo[1]}"
+                            onerror="this.onerror=null; this.src='${c4.logoAlternate[1]}'; this.onerror=function() { this.src='${c4.logoError[1]}'; };" />
+                        <div class="name"><span class="rank" style=${o5({ "--rank-display": c4.rankDisplay })}>${c4.rank[1]}</span> ${c4.name[1]}</div>
+                        <div class="record">${c4.record[1]}</div>
+                    </a>
+                </div>
+                <div class="score" style=${o5({ "--score_opacity": c4.scoreOp[1], "--score_size": c4.scoreSize })}>${c4.score[1]}</div>
+                <div class="divider">&nbsp&nbsp&nbsp</div>
+                <div class="score" style=${o5({ "--score_opacity": c4.scoreOp[2], "--score_size": c4.scoreSize })}>${c4.score[2]}</div>
+                <div class="team">
+                    <a class="right-clickable ${!c4.url[2] ? "disabled" : ""}" href="${c4.url[2] ? c4.url[2] : "#"}" target="_blank">
+                        <img class="logo" src="${c4.logo[2]}"
+                            onerror="this.onerror=null; this.src='${c4.logoAlternate[2]}'; this.onerror=function() { this.src='${c4.logoError[2]}'; };" />
+                        <div class="name"><span class="rank" style=${o5({ "--rank-display": c4.rankDisplay })}>${c4.rank[2]}</span> ${c4.name[2]}</div>
+                        <div class="record">${c4.record[2]}</div>
+                    </a>
+                </div>
+            </div>
+            <a class="bottom-clickable ${!c4.bottomURL ? "disabled" : ""}" href="${c4.bottomURL ? c4.bottomURL : "#"}" target="_blank">
+                <div class="post-row1">${c4.finalTerm}</div>
+                <div class="post-series-info" style=${o5({ "--series-summary-display": c4.seriesSummaryDisplay })}>${c4.seriesSummary}</div>
+            </a>
+        </div>
+    </ha-card>
+    `;
+    return htmlTemplate;
+  }
+
+  // src/cards/teamtracker/render_pre.js
+  function renderPre(c4) {
+    const htmlTemplate = b2`
+    <ha-card>
+        <div class="card">
+            <div class="title">${c4.title}</div>
+            <img class="team-bg" src="${c4.logoBG[1]}"
+                onerror="this.onerror=null; this.src='${c4.logoBGAlternate[1]}';" />
+            <img class="opponent-bg" src="${c4.logoBG[2]}"
+                onerror="this.onerror=null; this.src='${c4.logoBGAlternate[2]}';" />
+            <div class="card-content">
+                <div class="team">
+                    <a class="left-clickable ${!c4.url[1] ? "disabled" : ""}" href="${c4.url[1] ? c4.url[1] : "#"}" target="_blank">
+                        <img class="logo" src="${c4.logo[1]}"
+                            onerror="this.onerror=null; this.src='${c4.logoAlternate[1]}'; this.onerror=function() { this.src='${c4.logoError[1]}'; };" />
+                        <div class="name"><span class="rank" style=${o5({ "--rank-display": `${c4.rankDisplay}` })}>${c4.rank[1]}</span> ${c4.name[1]}</div>
+                        <div class="record">${c4.record[1]}</div>
+                    </a>
+                </div>
+                <div class="gamewrapper">
+                    <div class="gameday">${c4.gameWeekday}</div>
+                    <div class="gamedate">${c4.gameDatePRE}</div>
+                    <div class="gametime">${c4.gameTime}</div>
+                </div>
+                <div class="team">
+                    <a class="right-clickable ${!c4.url[2] ? "disabled" : ""}" href="${c4.url[2] ? c4.url[2] : "#"}" target="_blank">
+                        <img class="logo" src="${c4.logo[2]}"
+                            onerror="this.onerror=null; this.src='${c4.logoAlternate[2]}'; this.onerror=function() { this.src='${c4.logoError[2]}'; };" />
+                        <div class="name"><span class="rank" style=${o5({ "--rank-display": `${c4.rankDisplay}` })}>${c4.rank[2]}</span> ${c4.name[2]}</div>
+                        <div class="record">${c4.record[2]}</div>
+                    </a>
+                </div>
+            </div>
+            <div class="pre-series-info" style=${o5({ "--series-summary-display": `${c4.seriesSummaryDisplay}` })}>${c4.seriesSummary}</div>
+            <div class="line"></div>
+            <a class="bottom-clickable ${!c4.bottomURL ? "disabled" : ""}" href="${c4.bottomURL ? c4.bottomURL : "#"}" target="_blank">
+                <div class="pre-row1">
+                    <div class="date">${c4.startTerm} ${c4.startTime}</div>
+                    <div class="odds">${c4.pre1}</div>
+                </div>
+                <div class="pre-row2">
+                    <div class="venue">${c4.venue}</div>
+                    <div class="overunder"> ${c4.pre2}</div>
+                </div>
+                <div class="pre-row3">
+                    <div class="location">${c4.location}</div>
+                    <div class="network">${c4.pre3}</div>
+                </div>
+            </a>
+        </div>
+    </ha-card>
+    `;
+    return htmlTemplate;
+  }
+
+  // src/cards/teamtracker/set_defaults.js
+  function initCardData(c4) {
+    c4.logoBG = [];
+    c4.logoBGAlternate = [];
+    c4.logo = [];
+    c4.logoAlternate = [];
+    c4.logoError = [];
+    c4.name = [];
+    c4.url = [];
+    c4.initials = [];
+    c4.rank = [];
+    c4.record = [];
+    c4.score = [];
+    c4.scoreOp = [];
+    c4.scoreSize = "3em";
+    c4.barLabel = [];
+    c4.barLength = [];
+    c4.color = [];
+    c4.possessionOp = [];
+    c4.winner = [];
+    c4.timeoutsOp = [];
+    c4.timeoutsOp[1] = [];
+    c4.timeoutsOp[2] = [];
+  }
+  function setDefaults(t4, lang, stateObj, c4, o6, sport, team, oppo) {
+    c4.initialsDisplay = "none";
+    c4.outsDisplay = "none";
+    c4.basesDisplay = "none";
+    c4.barDisplay = "inherit";
+    c4.timeoutsDisplay = "inline";
+    c4.rankDisplay = "inline";
+    c4.seriesSummaryDisplay = "none";
+    if (o6.bottomURL == "more-info") {
+      c4.bottomURL = null;
+    } else {
+      c4.bottomURL = o6.bottomURL || stateObj.attributes.event_url;
+    }
+    if (o6.show_timeouts == false) {
+      c4.timeoutsDisplay = "none";
+    }
+    if (o6.show_rank == false) {
+      c4.rankDisplay = "none";
+    }
+    c4.onFirstOp = 0.2;
+    c4.onSecondOp = 0.2;
+    c4.onThirdOp = 0.2;
+    if (stateObj.attributes.on_first) {
+      c4.onFirstOp = 1;
+    }
+    if (stateObj.attributes.on_second) {
+      c4.onSecondOp = 1;
+    }
+    if (stateObj.attributes.on_third) {
+      c4.onThirdOp = 1;
+    }
+    c4.title = o6.cardTitle;
+    if (o6.showLeague) {
+      c4.title = c4.title || stateObj.attributes.league;
+    }
+    const makeLogoLocal = (teamLogo) => {
+      if (!teamLogo) {
+        return "";
+      }
+      const fileName = String(teamLogo).split("/i/").pop();
+      return `/local/${fileName}`;
+    };
+    c4.logo[team] = makeLogoLocal(stateObj.attributes.team_logo);
+    c4.logoAlternate[team] = makeLogoLocal(stateObj.attributes.team_logo);
+    c4.logoError[team] = "";
+    c4.logoBG[team] = makeLogoLocal(stateObj.attributes.team_logo);
+    c4.logoBGAlternate[team] = makeLogoLocal(stateObj.attributes.team_logo);
+    c4.name[team] = stateObj.attributes.team_name;
+    if (o6.teamURL == "more-info") {
+      c4.url[team] = null;
+    } else {
+      c4.url[team] = o6.teamURL || stateObj.attributes.team_url;
+    }
+    c4.rank[team] = stateObj.attributes.team_rank;
+    c4.record[team] = stateObj.attributes.team_record;
+    c4.winner[team] = stateObj.attributes.team_winner || false;
+    c4.logo[oppo] = makeLogoLocal(stateObj.attributes.opponent_logo);
+    c4.logoAlternate[oppo] = makeLogoLocal(stateObj.attributes.opponent_logo);
+    c4.logoError[oppo] = "";
+    c4.logoBG[oppo] = makeLogoLocal(stateObj.attributes.opponent_logo);
+    c4.logoBGAlternate[oppo] = makeLogoLocal(stateObj.attributes.opponent_logo);
+    c4.name[oppo] = stateObj.attributes.opponent_name;
+    if (o6.opponentURL == "more-info") {
+      c4.url[oppo] = null;
+    } else {
+      c4.url[oppo] = o6.opponentURL || stateObj.attributes.opponent_url;
+    }
+    c4.rank[oppo] = stateObj.attributes.opponent_rank;
+    c4.record[oppo] = stateObj.attributes.opponent_record;
+    c4.winner[oppo] = stateObj.attributes.opponent_winner || false;
+    c4.playClock = stateObj.attributes.clock;
+    c4.score[team] = stateObj.attributes.team_score;
+    c4.score[oppo] = stateObj.attributes.opponent_score;
+    c4.scoreOp[1] = 0.6;
+    c4.scoreOp[2] = 0.6;
+    if (c4.winner[team]) {
+      c4.scoreOp[team] = 1;
+    }
+    if (c4.winner[oppo]) {
+      c4.scoreOp[oppo] = 1;
+    }
+    const teamColors = stateObj.attributes.team_colors || [];
+    const opponentColors = stateObj.attributes.opponent_colors || [];
+    if (stateObj.attributes.team_homeaway == "home") {
+      c4.color[team] = teamColors[0] || "#ffffff";
+      c4.color[oppo] = opponentColors[1] || "#000000";
+    } else if (stateObj.attributes.team_homeaway == "away") {
+      c4.color[team] = teamColors[1] || "#000000";
+      c4.color[oppo] = opponentColors[0] || "#ffffff";
+    } else {
+      c4.color[team] = "#ffffff";
+      c4.color[oppo] = "#000000";
+    }
+    c4.possessionOp[team] = 0;
+    c4.possessionOp[oppo] = 0;
+    if (stateObj.attributes.possession == stateObj.attributes.team_id) {
+      c4.possessionOp[team] = 1;
+    }
+    if (stateObj.attributes.possession == stateObj.attributes.opponent_id) {
+      c4.possessionOp[oppo] = 1;
+    }
+    c4.timeoutsOp[team][1] = stateObj.attributes.team_timeouts >= 1 ? 1 : 0.2;
+    c4.timeoutsOp[team][2] = stateObj.attributes.team_timeouts >= 2 ? 1 : 0.2;
+    c4.timeoutsOp[team][3] = stateObj.attributes.team_timeouts >= 3 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][1] = stateObj.attributes.opponent_timeouts >= 1 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][2] = stateObj.attributes.opponent_timeouts >= 2 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][3] = stateObj.attributes.opponent_timeouts >= 3 ? 1 : 0.2;
+    c4.startTerm = t4.translate(sport + ".startTerm");
+    c4.startTime = stateObj.attributes.kickoff_in;
+    c4.venue = stateObj.attributes.venue;
+    c4.location = stateObj.attributes.location;
+    c4.pre1 = stateObj.attributes.odds;
+    c4.pre2 = "";
+    if (stateObj.attributes.overunder) {
+      c4.pre2 = t4.translate(sport + ".overUnder", "%s", String(stateObj.attributes.overunder));
+    }
+    c4.pre3 = stateObj.attributes.tv_network;
+    c4.in0 = "";
+    c4.in1 = "";
+    if (stateObj.attributes.down_distance_text) {
+      c4.in1 = t4.translate(sport + ".gameStat1", "%s", stateObj.attributes.down_distance_text);
+    }
+    c4.in2 = "";
+    if (stateObj.attributes.tv_network) {
+      c4.in2 = t4.translate(sport + ".gameStat2", "%s", stateObj.attributes.tv_network);
+    }
+    c4.finalTerm = stateObj.attributes.clock + " - " + c4.gameDatePOST;
+    c4.lastPlay = stateObj.attributes.last_play;
+    c4.lastPlaySpeed = 18;
+    if (c4.lastPlay) {
+      c4.lastPlaySpeed = 18 + Math.floor(c4.lastPlay.length / 40) * 5;
+    }
+    c4.gameBar = t4.translate(sport + ".gameBar");
+    c4.barLength[team] = 0;
+    if (stateObj.attributes.team_win_probability) {
+      c4.barLength[team] = (stateObj.attributes.team_win_probability * 100).toFixed(0);
+    }
+    c4.barLength[oppo] = 0;
+    if (stateObj.attributes.opponent_win_probability) {
+      c4.barLength[oppo] = (stateObj.attributes.opponent_win_probability * 100).toFixed(0);
+    }
+    c4.barLabel[team] = t4.translate(sport + ".teamBarLabel", "%s", String(c4.barLength[team]));
+    c4.barLabel[oppo] = t4.translate(sport + ".oppoBarLabel", "%s", String(c4.barLength[oppo]));
+    c4.notFoundLogo = stateObj.attributes.league_logo;
+    c4.notFoundLogoBG = c4.notFoundLogo;
+    c4.notFoundLeague = null;
+    if (stateObj.attributes.league != "XXX") {
+      c4.notFoundLeague = stateObj.attributes.league;
+    }
+    c4.notFoundTerm1 = stateObj.attributes.team_abbr;
+    c4.notFoundTerm2 = "NOT_FOUND";
+    if (stateObj.attributes.api_message) {
+      c4.notFoundTerm2 = t4.translate("common.api_error");
+      var apiTail = stateObj.attributes.api_message.substring(stateObj.attributes.api_message.length - 17);
+      if (apiTail.slice(-1) == "Z") {
+        var lastDateForm = new Date(apiTail);
+        c4.notFoundTerm2 = t4.translate("common.no_upcoming_games", "%s", lastDateForm.toLocaleDateString(lang));
+      }
+    }
+    c4.byeTerm = t4.translate("common.byeTerm");
+    c4.byeTeam = team;
+    c4.seriesSummary = stateObj.attributes.series_summary;
+    if (c4.seriesSummary) {
+      c4.seriesSummaryDisplay = "block";
+    }
+  }
+  function setCardFormat(o6, c4) {
+    c4.outlineWidth = 0;
+    c4.outlineColor = o6.outlineColor;
+    if (o6.outline == true) {
+      c4.outlineWidth = 1;
+    }
+  }
+  function setStartInfo(c4, stateObj, t4, lang, time_format, server_time_zone) {
+    var gameDate = new Date(stateObj.attributes.date);
+    var gameDateStr = gameDate.toLocaleDateString(lang, { month: "short", day: "2-digit" });
+    var todayDate = /* @__PURE__ */ new Date();
+    var todayDateStr = todayDate.toLocaleDateString(lang, { month: "short", day: "2-digit" });
+    var tomorrowDate = /* @__PURE__ */ new Date();
+    tomorrowDate.setDate(todayDate.getDate() + 1);
+    var tomorrowDateStr = tomorrowDate.toLocaleDateString(lang, { month: "short", day: "2-digit" });
+    var nextweekDate = /* @__PURE__ */ new Date();
+    nextweekDate.setDate(todayDate.getDate() + 6);
+    c4.gameWeekday = gameDate.toLocaleDateString(lang, { weekday: "long" });
+    if (gameDateStr === todayDateStr) {
+      c4.gameWeekday = t4.translate("common.today");
+    } else if (gameDateStr === tomorrowDateStr) {
+      c4.gameWeekday = t4.translate("common.tomorrow");
+    }
+    c4.gameDatePOST = gameDateStr;
+    c4.gameDatePRE = null;
+    if (gameDate > nextweekDate) {
+      c4.gameDatePRE = gameDateStr;
+    }
+    if (server_time_zone) {
+      c4.gameTime = gameDate.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", timeZone: server_time_zone });
+      if (time_format == "24") {
+        c4.gameTime = gameDate.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: server_time_zone });
+      }
+      if (time_format == "12") {
+        c4.gameTime = gameDate.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: server_time_zone });
+      }
+      if (time_format == "system") {
+        var sys_lang = navigator.language || "en";
+        c4.gameTime = gameDate.toLocaleTimeString(sys_lang, { hour: "2-digit", minute: "2-digit", timeZone: server_time_zone });
+      }
+    } else {
+      c4.gameTime = gameDate.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
+      if (time_format == "24") {
+        c4.gameTime = gameDate.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: false });
+      }
+      if (time_format == "12") {
+        c4.gameTime = gameDate.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: true });
+      }
+      if (time_format == "system") {
+        var sys_lang = navigator.language || "en";
+        c4.gameTime = gameDate.toLocaleTimeString(sys_lang, { hour: "2-digit", minute: "2-digit" });
+      }
+    }
+  }
+
+  // src/cards/teamtracker/set_sports.js
+  function setSportData(sport, t4, stateObj, c4, team, oppo) {
+    switch (sport) {
+      case "baseball":
+        return setBaseball(t4, stateObj, c4, team, oppo);
+      case "basketball":
+        return setBasketball(t4, stateObj, c4, team, oppo);
+      case "cricket":
+        return setCricket(t4, stateObj, c4, team, oppo);
+      case "golf":
+        return setGolf(t4, stateObj, c4, team, oppo);
+      case "hockey":
+        return setHockey(t4, stateObj, c4, team, oppo);
+      case "mma":
+        return setMMA(t4, stateObj, c4, team, oppo);
+      case "racing":
+        return setRacing(t4, stateObj, c4, team, oppo);
+      case "soccer":
+        return setSoccer(t4, stateObj, c4, team, oppo);
+      case "tennis":
+        return setTennis(t4, stateObj, c4, team, oppo);
+      case "volleyball":
+        return setVolleyball(t4, stateObj, c4, team, oppo);
+      default:
+        return;
+    }
+  }
+  function setBaseball(t4, stateObj, c4, team, oppo) {
+    c4.in1 = t4.translate("baseball.gameStat1", "%s", String(stateObj.attributes.balls));
+    c4.in2 = t4.translate("baseball.gameStat2", "%s", String(stateObj.attributes.strikes));
+    c4.in0 = t4.translate("baseball.gameStat3", "%s", String(stateObj.attributes.outs));
+    c4.outsDisplay = "inherit";
+    c4.timeoutsDisplay = "none";
+    c4.basesDisplay = "inherit";
+  }
+  function setBasketball(t4, stateObj, c4, team, oppo) {
+    c4.timeoutsDisplay = "none";
+    c4.barDisplay = "none";
+  }
+  function setCricket(t4, stateObj, c4, team, oppo) {
+    var subscores = [];
+    c4.timeoutsDisplay = "none";
+    c4.barDisplay = "none";
+    c4.in1 = stateObj.attributes.odds;
+    c4.in2 = stateObj.attributes.quarter;
+    if (c4.score != []) {
+      if (c4.score[1] || c4.score[2]) {
+        subscores[1] = c4.score[1].split("(");
+        subscores[2] = c4.score[2].split("(");
+        c4.score[1] = subscores[1][0];
+        c4.score[2] = subscores[2][0];
+        if (subscores[1].length > 1) {
+          c4.record[1] = "(" + subscores[1][1];
+        }
+        if (subscores[2].length > 1) {
+          c4.record[2] = "(" + subscores[2][1];
+        }
+      }
+    }
+  }
+  function setGolf(t4, stateObj, c4, team, oppo) {
+    c4.title = c4.title || stateObj.attributes.event_name;
+    c4.venue = stateObj.attributes.event_name;
+    c4.barLength[team] = stateObj.attributes.team_shots_on_target;
+    c4.barLength[oppo] = stateObj.attributes.opponent_shots_on_target;
+    c4.barLabel[team] = t4.translate("golf.teamBarLabel", "%s", stateObj.attributes.team_total_shots + "(" + stateObj.attributes.team_shots_on_target + ")");
+    c4.barLabel[oppo] = t4.translate("golf.oppoBarLabel", "%s", stateObj.attributes.opponent_total_shots + "(" + stateObj.attributes.opponent_shots_on_target + ")");
+    c4.finalTerm = stateObj.attributes.clock;
+    c4.timeoutsDisplay = "none";
+    c4.logo[team] = GOLF_HEADSHOT_URL + stateObj.attributes.team_id + ".png";
+    c4.logo[oppo] = GOLF_HEADSHOT_URL + stateObj.attributes.opponent_id + ".png";
+    c4.logoAlternate[team] = ERROR_HEADSHOT_URL;
+    c4.logoAlternate[oppo] = ERROR_HEADSHOT_URL;
+  }
+  function setHockey(t4, stateObj, c4, team, oppo) {
+    c4.barLength[team] = stateObj.attributes.team_shots_on_target;
+    c4.barLength[oppo] = stateObj.attributes.opponent_shots_on_target;
+    c4.barLabel[team] = t4.translate("hockey.teamBarLabel", "%s", String(stateObj.attributes.team_shots_on_target));
+    c4.barLabel[oppo] = t4.translate("hockey.oppoBarLabel", "%s", String(stateObj.attributes.opponent_shots_on_target));
+    c4.timeoutsDisplay = "none";
+  }
+  function setMMA(t4, stateObj, c4, team, oppo) {
+    c4.title = c4.title || stateObj.attributes.event_name;
+    c4.timeoutsDisplay = "none";
+    c4.barDisplay = "none";
+    c4.logo[team] = MMA_HEADSHOT_URL + stateObj.attributes.team_id + ".png";
+    c4.logo[oppo] = MMA_HEADSHOT_URL + stateObj.attributes.opponent_id + ".png";
+    c4.logoAlternate[team] = ERROR_HEADSHOT_URL;
+    c4.logoAlternate[oppo] = ERROR_HEADSHOT_URL;
+  }
+  function setRacing(t4, stateObj, c4, team, oppo) {
+    c4.title = c4.title || stateObj.attributes.event_name;
+    if (stateObj.attributes.quarter) {
+      c4.pre1 = stateObj.attributes.quarter;
+      c4.in1 = stateObj.attributes.quarter;
+      c4.finalTerm = stateObj.attributes.clock + " - " + c4.gameDatePOST + " (" + stateObj.attributes.quarter + ")";
+    }
+    c4.timeoutsDisplay = "none";
+    c4.barLength[team] = stateObj.attributes.team_total_shots;
+    c4.barLength[oppo] = stateObj.attributes.team_total_shots;
+    c4.barLabel[team] = t4.translate("racing.teamBarLabel", "%s", String(stateObj.attributes.team_total_shots));
+    c4.barLabel[oppo] = t4.translate("racing.teamBarLabel", "%s", String(stateObj.attributes.team_total_shots));
+    c4.logo[team] = RACING_HEADSHOT_URL + stateObj.attributes.team_id + ".png";
+    c4.logo[oppo] = RACING_HEADSHOT_URL + stateObj.attributes.opponent_id + ".png";
+    c4.logoAlternate[team] = ERROR_HEADSHOT_URL;
+    c4.logoAlternate[oppo] = ERROR_HEADSHOT_URL;
+  }
+  function setSoccer(t4, stateObj, c4, team, oppo) {
+    c4.barLength[team] = stateObj.attributes.team_total_shots;
+    c4.barLength[oppo] = stateObj.attributes.opponent_total_shots;
+    c4.barLabel[team] = t4.translate("soccer.teamBarLabel", "%s", stateObj.attributes.team_total_shots + "(" + stateObj.attributes.team_shots_on_target + ")");
+    c4.barLabel[oppo] = t4.translate("soccer.oppoBarLabel", "%s", stateObj.attributes.opponent_total_shots + "(" + stateObj.attributes.opponent_shots_on_target + ")");
+    c4.timeoutsDisplay = "none";
+  }
+  function setTennis(t4, stateObj, c4, team, oppo) {
+    c4.venue = stateObj.attributes.venue;
+    c4.location = stateObj.attributes.location;
+    c4.pre1 = stateObj.attributes.event_name;
+    c4.pre2 = stateObj.attributes.overunder;
+    c4.pre3 = stateObj.attributes.down_distance_text;
+    c4.in1 = c4.pre1;
+    c4.in2 = c4.pre3;
+    c4.finalTerm = stateObj.attributes.clock + " - " + c4.gameDatePOST + " (" + c4.pre3 + ")";
+    c4.gameBar = t4.translate("tennis.gameBar", "%s", stateObj.attributes.clock);
+    c4.barLength[team] = stateObj.attributes.team_score;
+    c4.barLength[oppo] = stateObj.attributes.opponent_score;
+    if (stateObj.attributes.team_shots_on_target) {
+      c4.gameBar = t4.translate("tennis.gameBar", "%s", stateObj.attributes.clock + "(tiebreak)");
+      c4.barLabel[team] = t4.translate("tennis.teamBarLabel", "%s", stateObj.attributes.team_score + "(" + stateObj.attributes.team_shots_on_target + ")");
+    } else {
+      c4.barLabel[team] = t4.translate("tennis.teamBarLabel", "%s", String(stateObj.attributes.team_score));
+    }
+    if (stateObj.attributes.team_shots_on_target) {
+      c4.gameBar = t4.translate("tennis.gameBar", "%s", stateObj.attributes.clock + "(tiebreak)");
+      c4.barLabel[oppo] = t4.translate("tennis.oppoBarLabel", "%s", stateObj.attributes.opponent_score + "(" + stateObj.attributes.opponent_shots_on_target + ")");
+    } else {
+      c4.barLabel[oppo] = t4.translate("tennis.oppoBarLabel", "%s", String(stateObj.attributes.opponent_score));
+    }
+    c4.timeoutsOp[team][1] = stateObj.attributes.team_sets_won >= 1 ? 1 : 0.2;
+    c4.timeoutsOp[team][2] = stateObj.attributes.team_sets_won >= 2 ? 1 : 0.2;
+    c4.timeoutsOp[team][3] = stateObj.attributes.team_sets_won >= 3 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][1] = stateObj.attributes.opponent_sets_won >= 1 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][2] = stateObj.attributes.opponent_sets_won >= 2 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][3] = stateObj.attributes.opponent_sets_won >= 3 ? 1 : 0.2;
+    c4.logo[team] = TENNIS_HEADSHOT_URL + stateObj.attributes.team_id + ".png";
+    c4.logo[oppo] = TENNIS_HEADSHOT_URL + stateObj.attributes.opponent_id + ".png";
+    c4.logoAlternate[team] = ERROR_HEADSHOT_URL;
+    c4.logoAlternate[oppo] = ERROR_HEADSHOT_URL;
+    c4.title = c4.title || stateObj.attributes.event_name;
+    c4.timeoutsDisplay = "inline";
+  }
+  function setVolleyball(t4, stateObj, c4, team, oppo) {
+    c4.gameBar = t4.translate("volleyball.gameBar", "%s", stateObj.attributes.clock);
+    c4.barLength[team] = stateObj.attributes.team_score;
+    c4.barLength[oppo] = stateObj.attributes.opponent_score;
+    c4.barLabel[team] = t4.translate("volleyball.teamBarLabel", "%s", String(stateObj.attributes.team_score));
+    c4.barLabel[oppo] = t4.translate("volleyball.oppoBarLabel", "%s", String(stateObj.attributes.opponent_score));
+    c4.timeoutsOp[team][1] = stateObj.attributes.team_sets_won >= 1 ? 1 : 0.2;
+    c4.timeoutsOp[team][2] = stateObj.attributes.team_sets_won >= 2 ? 1 : 0.2;
+    c4.timeoutsOp[team][3] = stateObj.attributes.team_sets_won >= 3 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][1] = stateObj.attributes.opponent_sets_won >= 1 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][2] = stateObj.attributes.opponent_sets_won >= 2 ? 1 : 0.2;
+    c4.timeoutsOp[oppo][3] = stateObj.attributes.opponent_sets_won >= 3 ? 1 : 0.2;
+    c4.timeoutsDisplay = "inline";
+  }
+
+  // src/cards/teamtracker/styles.js
+  var cardStyles = i`
+:host { display: block; height: 100%; }
+ha-card { display: block; height: 100%; }
+.card { position: relative; overflow: hidden; padding: 16px 16px 20px; font-weight: 400; border-radius: var(--ha-card-border-radius, 10px); box-sizing: border-box; height: 100%; }
+.title { text-align: center; font-size: 1.2em; font-weight: 500; }
+.team-bg { opacity: 0.08; position: absolute; top: -20%; left: -20%; width: 58%; z-index: 0; }
+.opponent-bg { opacity: 0.08; position: absolute; top: -20%; right: -20%; width: 58%; z-index: 0; }
+.card-content { display: flex; justify-content: space-evenly; align-items: center; text-align: center; position: relative; z-index: 1; }
+.team { text-align: center; width: 35%; }
+.team img { max-width: 90px; }
+.logo { max-height: 6.5em; }
+.score { font-size: var(--score_size, 3em); opacity: var(--score_opacity, 1); text-align: center; line-height: 1; }
+.line { height: 1px; background-color: var(--primary-text-color); margin:10px 0; }
+.left-clickable { text-decoration: none; color: inherit; }
+.right-clickable { text-decoration: none; color: inherit; }
+.bottom-clickable { text-decoration: none; color: inherit; }
+.disabled { pointer-events: none; cursor: default; }
+
+.possession { opacity: var(--possession-opacity, 1); font-size: 2.5em; text-align: center; font-weight:900; }
+.divider { font-size: 2.5em; text-align: center; margin: 0 4px; }
+.name { font-size: 1.4em; margin-bottom: 4px; }
+.rank { display: var(--rank-display, inline); font-size:0.8em; }
+.record { font-size:1.0em; height 1.0em; }
+.timeouts-wrapper { margin: 0.4em auto; width: 70%; display: var(--timeouts-display, inline); }
+.timeout { height: 0.6em; border-radius: 0.3em; background-color: var(--timeout-color, #000000); border: var(--timeout-border, 1px) solid var(--timeout-border-color, #ffffff); width: 20%; display: inline-block; margin: 0.4em auto; position: relative; opacity: var(--timeout-opacity, 0.2); }
+.bases { display: var(--bases-display, inherit); font-size: 2.5em; text-align: center; font-weight:900; }
+.on-base { opacity: var(--on-base-opacity, 1); display: inline-block; }
+.pitcher { opacity: 0.0; display: inline-block; }
+.in-row1 { font-size: 1em; height: 1em; margin: 6px 0 2px; }
+.in-row2 { ; font-size: 1em; height: 1em; margin: 6px 0 2px; }
+.in-row1, .in-row2 { display: flex; justify-content: space-between; align-items: center; margin: 2px 0; }
+.last-play { font-size: 1.2em; width: 100%; white-space: nowrap; overflow: hidden; box-sizing: border-box; }
+.last-play p { animation : slide var(--last-play-speed, 18s) linear infinite; display: inline-block; padding-left: 100%; margin: 2px 0 12px; }
+@keyframes slide { 0%   { transform: translate(0, 0); } 100% { transform: translate(-100%, 0); } }
+.down-distance { text-align: right; }
+.play-clock { font-size: 1.4em; height: 1.4em; text-align: center; }
+.outs { display: var(--outs-display, inherit); text-align: center; }
+
+.bar-wrapper { display: var(--bar-display, inherit) }
+.bar-text { text-align: center; }
+.bar-flex { width: 100%; display: flex; justify-content: center; margin-top: 4px; }
+.bar-right { width: var(--bar-length, 0); background-color: var(--bar-color, red); height: 0.8em; border-radius: 0 0.4em 0.4em 0; border: var(--bar-border, 1px) solid var(--bar-border-color, lightgrey); border-left: 0; transition: all 1s ease-out; }
+.bar-left { width: var(--bar-length, 0); background-color: var(--bar-color, blue); height: 0.8em; border-radius: 0.4em 0 0 0.4em; border: var(--bar-border, 1px) solid var(--bar-border-color, lightgrey); border-right: 0; transition: all 1s ease-out; }
+.bar { display: flex; align-items: center; }
+.bar1-label { flex: 0 0 10px; padding: 0 10px 0 0; margin-top: 4px; }
+.bar2-label { flex: 0 0 10px; padding: 0 0 0 10px; text-align: right; margin-top: 4px; }
+.in-series-info { display: var(--series-summary-display, none); font-size: 1.2em; text-align: center; margin: 4px; }
+
+.gameday { font-size: 1.4em; height: 1.4em; }
+.gamedate { font-size: 1.1em; height: 1.1em; }
+.gametime { font-size: 1.1em; height: 1.1em; }
+.pre-row1 { font-weight: 500; font-size: 1.2em; height: 1.2em; margin: 6px 0 2px; }
+.pre-row1, .pre-row2, .pre-row3 { display: flex; justify-content: space-between; align-items: center; margin: 2px 0; }
+.pre-series-info { display: var(--series-summary-display, none); font-size: 1.2em; text-align: center; margin: 4px; }
+
+.post-row1 { font-size: 1.2em; text-align: center; }
+.post-series-info { display: var(--series-summary-display, none); font-size: 1.2em; text-align: center; margin: 4px; }
+
+.notFound1 { font-size: 1.4em; line-height: 1.2em; text-align: center; width: 100%; margin-bottom: 4px; }
+.notFound2 { font-size: 1.4em; line-height: 1.2em; text-align: center; width: 100%; margin-bottom: 4px; }
+
+.bye { font-size: 1.8em; text-align: center; width: 50%; }
+
+`;
+
+  // src/cards/teamtracker/languages/de.js
+  var de = {
+    "common": {
+      "api_error": "API Error",
+      "no_upcoming_games": "Keine anstehenden Spiele bis %s",
+      "finalTerm": "%s - Endergebnis",
+      "byeTerm": "BYE",
+      "tourney2": "Finale",
+      "tourney4": "Halbfinale",
+      "tourney8": "Viertelfinale",
+      "tourney16": "Achtelfinale",
+      "tourney32": "Sechzehntelfinale",
+      "tourney64": "Vorrunde",
+      "tourney128": "Vorrunde",
+      "tourney256": "Vorrunde",
+      "today": "Heute",
+      "tomorrow": "Morgen"
+    },
+    "australian-football": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Gewinnchance",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "First Pitch",
+      "overUnder": "O/U: %s",
+      "gameStat1": "Balls %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Gewinnchance",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Tipoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Gewinnchance",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Gewinnchance",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Kickoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Gewinnchance",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Round Starts",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots (Thru)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Puck Drop",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Sch\xFCsse (auf Tor)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Gewinnchance",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Runden",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Ansto\xDF",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Sch\xFCsse (auf Tor)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Aufschlag",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Aufschlag",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Score",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Gewinnchance",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/el.js
+  var el = {
+    "common": {
+      "api_error": "\u03A3\u03C6\u03AC\u03BB\u03BC\u03B1 API",
+      "no_upcoming_games": "\u0394\u03B5\u03BD \u03C5\u03C0\u03AC\u03C1\u03C7\u03BF\u03C5\u03BD \u03C0\u03C1\u03BF\u03C3\u03B5\u03C7\u03B5\u03AF\u03C2 \u03B1\u03B3\u03CE\u03BD\u03B5\u03C2 \u03AD\u03C9\u03C2 %s",
+      "finalTerm": "%s - \u03A4\u03B5\u03BB\u03B9\u03BA\u03CC\u03C2",
+      "byeTerm": "\u0391\u039D\u0391\u03A0\u0391\u03A5\u03A3\u0397",
+      "tourney2": "\u03A4\u03B5\u03BB\u03B9\u03BA\u03CC\u03C2",
+      "tourney4": "\u0397\u03BC\u03B9\u03C4\u03B5\u03BB\u03B9\u03BA\u03BF\u03AF",
+      "tourney8": "\u03A0\u03C1\u03BF\u03B7\u03BC\u03B9\u03C4\u03B5\u03BB\u03B9\u03BA\u03BF\u03AF",
+      "tourney16": "\u03A6\u03AC\u03C3\u03B7 \u03C4\u03C9\u03BD 16",
+      "tourney32": "\u03A6\u03AC\u03C3\u03B7 \u03C4\u03C9\u03BD 32",
+      "tourney64": "\u03A6\u03AC\u03C3\u03B7 \u03C4\u03C9\u03BD 64",
+      "tourney128": "\u03A0\u03C1\u03CE\u03B9\u03BC\u03B5\u03C2 \u03A6\u03AC\u03C3\u03B5\u03B9\u03C2",
+      "tourney256": "\u03A0\u03C1\u03CE\u03B9\u03BC\u03B5\u03C2 \u03A6\u03AC\u03C3\u03B5\u03B9\u03C2",
+      "today": "\u03A3\u03AE\u03BC\u03B5\u03C1\u03B1",
+      "tomorrow": "\u0391\u03CD\u03C1\u03B9\u03BF"
+    },
+    "australian-football": {
+      "startTerm": "\u0388\u03BD\u03B1\u03C1\u03BE\u03B7",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A0\u03B9\u03B8\u03B1\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 \u039D\u03AF\u03BA\u03B7\u03C2",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "\u03A0\u03C1\u03CE\u03C4\u03B7 \u03A1\u03AF\u03C8\u03B7",
+      "overUnder": "O/U: %s",
+      "gameStat1": "\u039C\u03C0\u03AC\u03BB\u03B5\u03C2 %s",
+      "gameStat2": "\u03A7\u03C4\u03C5\u03C0\u03AE\u03BC\u03B1\u03C4\u03B1 %s",
+      "gameStat3": "%s \u0386\u03BF\u03C5\u03C4",
+      "gameBar": "\u03A0\u03B9\u03B8\u03B1\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 \u039D\u03AF\u03BA\u03B7\u03C2",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "\u03A4\u03B6\u03AC\u03BC\u03C0\u03BF\u03BB",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A0\u03B9\u03B8\u03B1\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 \u039D\u03AF\u03BA\u03B7\u03C2",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "\u0388\u03BD\u03B1\u03C1\u03BE\u03B7",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A0\u03B9\u03B8\u03B1\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 \u039D\u03AF\u03BA\u03B7\u03C2",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "\u03A3\u03AD\u03BD\u03C4\u03C1\u03B1",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A0\u03B9\u03B8\u03B1\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 \u039D\u03AF\u03BA\u03B7\u03C2",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "\u0388\u03BD\u03B1\u03C1\u03BE\u03B7 \u0393\u03CD\u03C1\u03BF\u03C5",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A7\u03C4\u03C5\u03C0\u03AE\u03BC\u03B1\u03C4\u03B1 (\u039C\u03AD\u03C7\u03C1\u03B9)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "\u0388\u03BD\u03B1\u03C1\u03BE\u03B7 \u03A0\u03B1\u03B9\u03C7\u03BD\u03B9\u03B4\u03B9\u03BF\u03CD",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A3\u03BF\u03C5\u03C4 \u03C3\u03C4\u03BF \u03A4\u03AD\u03C1\u03BC\u03B1",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "\u0388\u03BD\u03B1\u03C1\u03BE\u03B7",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A0\u03B9\u03B8\u03B1\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 \u039D\u03AF\u03BA\u03B7\u03C2",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "\u0388\u03BD\u03B1\u03C1\u03BE\u03B7",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u0393\u03CD\u03C1\u03BF\u03B9",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "\u03A3\u03AD\u03BD\u03C4\u03C1\u03B1",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A3\u03BF\u03C5\u03C4 (\u03A3\u03C4\u03BF\u03BD \u03A3\u03C4\u03CC\u03C7\u03BF)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "\u03A0\u03C1\u03CE\u03C4\u03BF \u03A3\u03B5\u03C1\u03B2\u03AF\u03C2",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "\u03A0\u03C1\u03CE\u03C4\u03BF \u03A3\u03B5\u03C1\u03B2\u03AF\u03C2",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A3\u03BA\u03BF\u03C1 %s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "\u0388\u03BD\u03B1\u03C1\u03BE\u03B7",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\u03A0\u03B9\u03B8\u03B1\u03BD\u03CC\u03C4\u03B7\u03C4\u03B1 \u039D\u03AF\u03BA\u03B7\u03C2",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/en.js
+  var en = {
+    "common": {
+      "api_error": "API Error",
+      "no_upcoming_games": "No upcoming games through %s",
+      "finalTerm": "%s - Final",
+      "byeTerm": "BYE",
+      "tourney2": "Final",
+      "tourney4": "Semifinals",
+      "tourney8": "Quarterfinals",
+      "tourney16": "Round of 16",
+      "tourney32": "Round of 32",
+      "tourney64": "Round of 64",
+      "tourney128": "Early Rounds",
+      "tourney256": "Early Rounds",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
+    },
+    "australian-football": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "First Pitch",
+      "overUnder": "O/U: %s",
+      "gameStat1": "Balls %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Tipoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Kickoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Round Starts",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots (Thru)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Puck Drop",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots on Goal",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Laps",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Kickoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots (On Target)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "First Serve",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "First Serve",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Score",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/en_US.js
+  var en_US = {
+    "common": {
+      "api_error": "API Error",
+      "no_upcoming_games": "No upcoming games through %s",
+      "finalTerm": "%s - Final",
+      "byeTerm": "BYE",
+      "tourney2": "Final",
+      "tourney4": "Semifinals",
+      "tourney8": "Quarterfinals",
+      "tourney16": "Round of 16",
+      "tourney32": "Round of 32",
+      "tourney64": "Round of 64",
+      "tourney128": "Early Rounds",
+      "tourney256": "Early Rounds",
+      "today": "Today",
+      "tomorrow": "Tomorrow"
+    },
+    "australian-football": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "First Pitch",
+      "overUnder": "O/U: %s",
+      "gameStat1": "Balls %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Tipoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Kickoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Round Starts",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots (Thru)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Puck Drop",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots on Goal",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Laps",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Kickoff",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots (On Target)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "First Serve",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "First Serve",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Score",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/es.js
+  var es = {
+    "common": {
+      "api_error": "Error de API",
+      "no_upcoming_games": "No hay pr\xF3ximos juegos hasta el %s",
+      "finalTerm": "%s - Final",
+      "byeTerm": "DESCANSO",
+      "tourney2": "Final",
+      "tourney4": "Semifinales",
+      "tourney8": "Cuartos de Finals",
+      "tourney16": "Octavos de Finals",
+      "tourney32": "Ronda de 32",
+      "tourney64": "Ronda de 64",
+      "tourney128": "Primeras Rondas",
+      "tourney256": "Primeras Rondas",
+      "today": "Hoy",
+      "tomorrow": "Ma\xF1ana"
+    },
+    "australian-football": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "Bolas %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiros (Trav\xE9s De)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiros a Puerta",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vueltas",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiros (A Puerta)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": " Puntaje de %s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/es_419.js
+  var es_419 = {
+    "common": {
+      "api_error": "Error de API",
+      "no_upcoming_games": "No hay pr\xF3ximos juegos hasta el %s",
+      "finalTerm": "%s - Final",
+      "byeTerm": "DESCANSO",
+      "tourney2": "Final",
+      "tourney4": "Semifinales",
+      "tourney8": "Cuartos de Finals",
+      "tourney16": "Octavos de Finals",
+      "tourney32": "Ronda de 32",
+      "tourney64": "Ronda de 64",
+      "tourney128": "Primeras Rondas",
+      "tourney256": "Primeras Rondas",
+      "today": "Hoy",
+      "tomorrow": "Ma\xF1ana"
+    },
+    "australian-football": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "Bolas %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiros (Trav\xE9s De)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiros a Puerta",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vueltas",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiros (A Puerta)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": " Puntaje de %s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Comienzo",
+      "overUnder": "M\xE1s/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidad de Ganar",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/fr.js
+  var fr = {
+    "common": {
+      "api_error": "Erreur API",
+      "no_upcoming_games": "Aucun match pr\xE9vu pour l'instant %s",
+      "finalTerm": "%s - Terminer",
+      "byeTerm": "Au revoir",
+      "tourney2": "Terminer",
+      "tourney4": "Demi finale",
+      "tourney8": "Quart de finale",
+      "tourney16": "Round de 16",
+      "tourney32": "Round de 32",
+      "tourney64": "Round de 64",
+      "tourney128": "Premier round",
+      "tourney256": "Premiers Rounds",
+      "today": "Aujourd'hui",
+      "tomorrow": "Demain"
+    },
+    "australian-football": {
+      "startTerm": "Commencer",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE9 de victoire",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "Premier lancer",
+      "overUnder": "O/U: %s",
+      "gameStat1": "Balls %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Probabilit\xE9 de victoire",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Engagement",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE9 de victoire",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Commencer",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE9 de victoire",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Engagement",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE9 de victoire",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Debut du Round",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tirs (\xE0 travers)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Mise en jeu",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tirs au but",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "D\xE9but du combat",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE9 de victoire",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "D\xE9part de la course",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tours",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Coup d'envoi",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tirs (cadr\xE9s)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Premier service",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Premier service",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Score",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Commencer",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE9 de victoire",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/it.js
+  var it = {
+    "common": {
+      "api_error": "API Error",
+      "no_upcoming_games": "Nessun Match imminente %s",
+      "finalTerm": "%s - Finale",
+      "byeTerm": "Ciao",
+      "tourney2": "Finale",
+      "tourney4": "Semifinale",
+      "tourney8": "Quarti di finale",
+      "tourney16": "Sedicesimi",
+      "tourney32": "Trentaduesimi",
+      "tourney64": "Sessantaquattresimi",
+      "tourney128": "Gironi",
+      "tourney256": "Gironi",
+      "today": "Oggi",
+      "tomorrow": "Domani"
+    },
+    "australian-football": {
+      "startTerm": "Inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE0 di vittoria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "Primo lancio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "Balls %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Probabilit\xE0 di vittoria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Palla a due",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE0 di vittoria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE0 di vittoria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Calcio di inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE0 di vittoria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Colpi (attraverso)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiri in porta",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE0 di vittoria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Partenza",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Giri",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Calcio di inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Tiri (In porta)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Primo servizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Primo servizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Punteggio",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Inizio",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilit\xE0 di vittoria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/nl.js
+  var nl = {
+    "common": {
+      "api_error": "API Fout",
+      "no_upcoming_games": "Geen aanstaande wedstrijden t/m %s",
+      "finalTerm": "Einduitslag - %s",
+      "byeTerm": "D\xE1\xE1\xE1g!",
+      "tourney2": "Finale",
+      "tourney4": "Halve Finale",
+      "tourney8": "Kwart Finale",
+      "tourney16": "Achtste Finale",
+      "tourney32": "Zestiende Finale",
+      "tourney64": "Twee\xEBndertigste Finale",
+      "tourney128": "Voorronde",
+      "tourney256": "Voorronde",
+      "today": "Vandaag",
+      "tomorrow": "Morgen"
+    },
+    "australian-football": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Win Probability",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "Eerste Worp",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s Wijd",
+      "gameStat2": "%s Slag",
+      "gameStat3": "%s Uit",
+      "gameBar": "Winstwaarschijnlijkheid",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Sprongbal",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Winstwaarschijnlijkheid",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Winstwaarschijnlijkheid",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Aftrap",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Winstwaarschijnlijkheid",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Ronde Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Schoten (Thru)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Puck Drop",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Schoten op Doel",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Winstwaarschijnlijkheid",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Rondes",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Aftrap",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Schoten (Op Doel)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Eerste Service",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Eerste Service",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Score",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Winstwaarschijnlijkheid",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/pt_BR.js
+  var pt_BR = {
+    "common": {
+      "api_error": "Erro de API",
+      "no_upcoming_games": "Sem pr\xF3ximos jogos %s",
+      "finalTerm": "%s - Final",
+      "byeTerm": "DESCANSO",
+      "today": "Hoje",
+      "tomorrow": "Amanh\xE3"
+    },
+    "baseball": {
+      "startTerm": "Come\xE7a",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "Bolas %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Fora",
+      "gameBar": "Probabilidade de Vit\xF3ria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Come\xE7a",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidade de Vit\xF3ria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Come\xE7a",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidade de Vit\xF3ria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Come\xE7a",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidade de Vit\xF3ria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "hockey": {
+      "startTerm": "Come\xE7a",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Chutes no Gol",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Come\xE7a",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Chutes no Gol",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Primeiro servi\xE7o",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": " Pontos %s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Come\xE7a",
+      "overUnder": "Mais/Menos: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Probabilidade de Vit\xF3ria",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/sk.js
+  var sk = {
+    "common": {
+      "api_error": "Chyba API",
+      "no_upcoming_games": "\u017Diadn\xFD nadch\xE1dzaj\xFAci z\xE1pas do %s",
+      "finalTerm": "%s - Koniec",
+      "byeTerm": "Vo\u013Eno",
+      "tourney2": "Fin\xE1le",
+      "tourney4": "Semifin\xE1le",
+      "tourney8": "\u0160tvr\u0165fin\xE1le",
+      "tourney16": "Posledn\xFDch 16",
+      "tourney32": "Posledn\xFDch 32",
+      "tourney64": "Posledn\xFDch 64",
+      "tourney128": "Prv\xE9 kol\xE1",
+      "tourney256": "Prv\xE9 kol\xE1",
+      "today": "Dnes",
+      "tomorrow": "Zajtra"
+    },
+    "australian-football": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "Prv\xFD nadhod",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "Odpaly %s",
+      "gameStat2": "Minut\xE9 odpaly %s",
+      "gameStat3": "%s Outy",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Rozkok",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "V\xFDkop",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Za\u010Diatky kola",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\xDAdery (Cez)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Strata Puku",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Strely na br\xE1nu",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Okruhy",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "V\xFDkop",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Strely (Na br\xE1nu)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Prv\xFD servis",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Prv\xFD servis",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Sk\xF3re",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/sk_SK.js
+  var sk_SK = {
+    "common": {
+      "api_error": "Chyba API",
+      "no_upcoming_games": "\u017Diadn\xFD nadch\xE1dzaj\xFAci z\xE1pas do %s",
+      "finalTerm": "%s - Koniec",
+      "byeTerm": "Vo\u013Eno",
+      "tourney2": "Fin\xE1le",
+      "tourney4": "Semifin\xE1le",
+      "tourney8": "\u0160tvr\u0165fin\xE1le",
+      "tourney16": "Posledn\xFDch 16",
+      "tourney32": "Posledn\xFDch 32",
+      "tourney64": "Posledn\xFDch 64",
+      "tourney128": "Prv\xE9 kol\xE1",
+      "tourney256": "Prv\xE9 kol\xE1",
+      "today": "Dnes",
+      "tomorrow": "Zajtra"
+    },
+    "australian-football": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "Prv\xFD nadhod",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "Odpaly %s",
+      "gameStat2": "Minut\xE9 odpaly %s",
+      "gameStat3": "%s Outy",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Rozkok",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "V\xFDkop",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Za\u010Diatky kola",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "\xDAdery (Cez)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Strata Puku",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Strely na br\xE1nu",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Okruhy",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "V\xFDkop",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Strely (Na br\xE1nu)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "Prv\xFD servis",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "Prv\xFD servis",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Sk\xF3re",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "\u0160tart",
+      "overUnder": "Viac/Menej: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Pravdepodobnos\u0165 v\xFDhry",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/languages/sv.js
+  var sv = {
+    "common": {
+      "api_error": "API Error",
+      "no_upcoming_games": "Inga kommande matcher %s",
+      "finalTerm": "%s - Final",
+      "byeTerm": "BYE",
+      "tourney2": "Final",
+      "tourney4": "Semifinaler",
+      "tourney8": "Kvartsfinaler",
+      "tourney16": "\xC5ttondelsfinal",
+      "tourney32": "Sextondelsfinal",
+      "today": "Idag",
+      "tomorrow": "Imorgon"
+    },
+    "australian-football": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vinstsannolikhet",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "baseball": {
+      "startTerm": "F\xF6rsta pitch",
+      "overUnder": "O/U: %s",
+      "gameStat1": "Bollar %s",
+      "gameStat2": "Strikes %s",
+      "gameStat3": "%s Outs",
+      "gameBar": "Vinstsannolikhet",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "basketball": {
+      "startTerm": "Avkast",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vinstsannolikhet",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "cricket": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vinstsannolikhet",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "football": {
+      "startTerm": "Avspark",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vinstsannolikhet",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "golf": {
+      "startTerm": "Omg\xE5ngen startar",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Shots (Thru)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "hockey": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Skott p\xE5 m\xE5l",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "mma": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vinstsannolikhet",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    },
+    "racing": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Varv",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "soccer": {
+      "startTerm": "Avspark",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Skott (p\xE5 m\xE5l)",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "tennis": {
+      "startTerm": "F\xF6rsta serve",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "volleyball": {
+      "startTerm": "F\xF6rsta serve",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "%s Score",
+      "teamBarLabel": "%s",
+      "oppoBarLabel": "%s"
+    },
+    "default": {
+      "startTerm": "Start",
+      "overUnder": "O/U: %s",
+      "gameStat1": "%s",
+      "gameStat2": "%s",
+      "gameStat3": "",
+      "gameBar": "Vinstsannolikhet",
+      "teamBarLabel": "%s%",
+      "oppoBarLabel": "%s%"
+    }
+  };
+
+  // src/cards/teamtracker/translator.js
+  var languages = {
+    de,
+    el,
+    en,
+    en_US,
+    es,
+    es_419,
+    nl,
+    fr,
+    it,
+    pt_BR,
+    sk,
+    sk_SK,
+    sv
+  };
+  var Translator = class {
+    constructor(lang = "en") {
+      this.lang = lang.replace(/['"]+/g, "").replace("-", "_");
+    }
+    translate(key, search, replace) {
+      var lang = this.lang;
+      var translated;
+      search = search || "";
+      replace = replace || "";
+      try {
+        translated = key.split(".").reduce(function(o6, i7) {
+          return o6[i7];
+        }, languages[lang]);
+      } catch (e5) {
+        try {
+          translated = key.split(".").reduce(function(o6, i7) {
+            return o6[i7];
+          }, languages[lang].substring(0, 2));
+        } catch (e6) {
+          try {
+            translated = key.split(".").reduce(function(o6, i7) {
+              return o6[i7];
+            }, languages["en"]);
+          } catch (e7) {
+            translated = "{" + key + "}";
+          }
+        }
+      }
+      if (translated === void 0 || !(typeof translated === "string") && !(translated instanceof String)) {
+        translated = "{" + key + "}";
+      }
+      if (search !== "" && replace !== "") {
+        translated = translated.replace(search, replace);
+      }
+      return translated;
+    }
+  };
+
+  // src/cards/teamtracker-card.js
+  var TeamTrackerCard = class extends i4 {
+    static get properties() {
+      return {
+        hass: { attribute: false },
+        _config: { state: true }
+      };
+    }
+    static get styles() {
+      return cardStyles;
+    }
+    static getStubConfig() {
+      return { entity: "" };
+    }
+    static getConfigForm() {
+      return {
+        schema: [
+          {
+            name: "entity",
+            label: "Teamtracker sensor",
+            required: true,
+            selector: { entity: { domain: "sensor" } }
+          },
+          { name: "card_title", label: "Title override", selector: { text: {} } },
+          {
+            name: "home_side",
+            label: "Home side",
+            selector: {
+              select: {
+                options: [
+                  { value: "", label: "Team on Left" },
+                  { value: "left", label: "Home on Left" },
+                  { value: "right", label: "Home on Right" }
+                ]
+              }
+            }
+          },
+          { name: "show_league", label: "Show league", selector: { boolean: {} } },
+          { name: "show_rank", label: "Show rank", selector: { boolean: {} } },
+          { name: "show_timeouts", label: "Show timeouts", selector: { boolean: {} } },
+          { name: "outline", label: "Outline team colours", selector: { boolean: {} } },
+          { name: "outline_color", label: "Outline colour", selector: { text: {} } },
+          { name: "team_url", label: "Team URL override", selector: { text: {} } },
+          { name: "opponent_url", label: "Opponent URL override", selector: { text: {} } },
+          { name: "bottom_url", label: "Bottom URL override", selector: { text: {} } },
+          { name: "debug", label: "Show debug info", selector: { boolean: {} } }
+        ]
+      };
+    }
+    constructor() {
+      super();
+      this._config = void 0;
+      this._actionConfig = void 0;
+      this._handleDoubleClick = this._handleDoubleClick.bind(this);
+    }
+    connectedCallback() {
+      super.connectedCallback();
+      this.addEventListener("dblclick", this._handleDoubleClick);
+    }
+    disconnectedCallback() {
+      this.removeEventListener("dblclick", this._handleDoubleClick);
+      super.disconnectedCallback();
+    }
+    setConfig(config) {
+      if (!config || typeof config !== "object") {
+        throw new Error("Invalid configuration");
+      }
+      if (typeof config.entity !== "string" || !config.entity.trim()) {
+        throw new Error("entity is required");
+      }
+      this._config = { ...config, entity: config.entity.trim() };
+      this._actionConfig = {
+        entity: this._config.entity,
+        double_tap_action: {
+          action: "more-info"
+        }
+      };
+    }
+    getCardSize() {
+      const stateObj = this.hass?.states?.[this._config?.entity];
+      switch (stateObj?.state) {
+        case "PRE":
+          return 7;
+        case "IN":
+          return 10;
+        case "POST":
+          return 5;
+        case "BYE":
+          return 4;
+        case "NOT_FOUND":
+          return 4;
+        default:
+          return 4;
+      }
+    }
+    getGridOptions() {
+      return {
+        columns: 12,
+        rows: this.getCardSize(),
+        min_rows: 3
+      };
+    }
+    render() {
+      if (!this.hass || !this._config) {
+        return renderMissingConfig();
+      }
+      const stateObj = this.hass.states?.[this._config.entity];
+      if (!stateObj) {
+        return renderMissingObj(this._config.entity);
+      }
+      if (stateObj.state == "unavailable") {
+        return renderStateUnavailable(this._config.entity);
+      }
+      const o6 = {};
+      const c4 = {};
+      o6.cardTitle = this._config.card_title || "";
+      o6.outline = this._config.outline;
+      o6.outlineColor = this._config.outline_color || "#ffffff";
+      o6.showLeague = this._config.show_league;
+      o6.homeSide = String(this._config.home_side ?? "").toUpperCase();
+      o6.teamURL = this._config.team_url;
+      o6.opponentURL = this._config.opponent_url;
+      o6.bottomURL = this._config.bottom_url;
+      o6.show_timeouts = this._config.show_timeouts !== false;
+      o6.show_rank = this._config.show_rank !== false;
+      o6.debug = this._config.debug;
+      o6.darkMode = this.hass.themes?.darkMode;
+      let team = 1;
+      let oppo = 2;
+      if (o6.homeSide == "RIGHT" && stateObj.attributes.team_homeaway == "home" || o6.homeSide == "LEFT" && stateObj.attributes.opponent_homeaway == "home") {
+        team = 2;
+        oppo = 1;
+      }
+      const lang = this.hass.selectedLanguage || this.hass.language || (typeof navigator !== "undefined" ? navigator.language : null) || "en";
+      const locale = this.hass.locale || {};
+      const time_format = locale.time_format || "language";
+      const t4 = new Translator(lang);
+      let sport = stateObj.attributes.sport || "default";
+      if (t4.translate(sport + ".startTerm") == "{" + sport + ".startTerm}") {
+        sport = "default";
+      }
+      let server_time_zone = null;
+      if (locale.time_zone == "server") {
+        server_time_zone = this.hass.config?.time_zone || null;
+      }
+      initCardData(c4);
+      setStartInfo(c4, stateObj, t4, lang, time_format, server_time_zone);
+      setCardFormat(o6, c4);
+      setDefaults(t4, lang, stateObj, c4, o6, sport, team, oppo);
+      setSportData(sport, t4, stateObj, c4, team, oppo);
+      c4.state = stateObj.state;
+      if (stateObj.attributes.league) {
+        if (stateObj.attributes.league.includes("NCAA")) {
+          c4.notFoundLogo = "https://a.espncdn.com/i/espn/misc_logos/500/ncaa.png";
+        }
+      }
+      if (Math.max(String(c4.score[1]).length, String(c4.score[2]).length) > 4) {
+        c4.scoreSize = "2em";
+      }
+      if (o6.debug) {
+        const lastUpdate = new Date(stateObj.attributes.last_update);
+        let updateTime = lastUpdate.toLocaleTimeString(lang, {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        if (server_time_zone) {
+          updateTime = lastUpdate.toLocaleTimeString(lang, {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            timeZone: server_time_zone
+          });
+        }
+        c4.title = this._config.entity + " " + c4.title + "(";
+        if (stateObj.attributes.api_message) {
+          c4.title = c4.title + stateObj.attributes.api_message[0];
+        }
+        c4.title = c4.title + updateTime + ") " + VERSION;
+      }
+      switch (stateObj.state) {
+        case "PRE":
+          return renderPre(c4);
+        case "IN":
+          return renderIn(c4);
+        case "POST":
+          return renderPost(c4);
+        case "BYE":
+          return renderBye(c4);
+        case "NOT_FOUND":
+          return renderNotFound(c4);
+        default:
+          return renderStateInvalid(c4);
+      }
+    }
+    _handleDoubleClick() {
+      if (!this._actionConfig) {
+        return;
+      }
+      this.dispatchEvent(
+        new CustomEvent("hass-action", {
+          bubbles: true,
+          composed: true,
+          detail: {
+            config: this._actionConfig,
+            action: "double_tap"
+          }
+        })
+      );
+    }
+  };
+  customElements.define("teamtracker-card", TeamTrackerCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "teamtracker-card",
+    name: "Team Tracker",
+    description: "Show real-time sports scores from a ha-teamtracker sensor.",
     preview: true
   });
 
   // src/index.js
   window.customCards = window.customCards || [];
 })();
+/*! Bundled license information:
+
+@lit/reactive-element/css-tag.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+
+@lit/reactive-element/reactive-element.js:
+lit-html/lit-html.js:
+lit-element/lit-element.js:
+lit-html/directive.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+
+lit-html/is-server.js:
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+
+lit-html/directives/style-map.js:
+  (**
+   * @license
+   * Copyright 2018 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+*/
