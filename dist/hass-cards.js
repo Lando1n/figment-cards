@@ -121,6 +121,13 @@
     getCardSize() {
       return 1;
     }
+    getGridOptions() {
+      return {
+        columns: 12,
+        rows: 1,
+        min_rows: 1
+      };
+    }
     _stateInfo() {
       const entityId = this._config?.entity || "";
       const stateObj = this._hass?.states?.[entityId];
@@ -195,10 +202,16 @@
       const icon = this._config.icon;
       this.shadowRoot.innerHTML = `
       <style>
-        :host { display: block; }
+        :host {
+          display: block;
+          height: 100%;
+        }
         ha-card {
           position: relative;
-          display: block;
+          display: flex;
+          align-items: center;
+          height: 100%;
+          box-sizing: border-box;
           overflow: hidden;
           border-radius: 16px;
           border: 1px solid rgba(0, 0, 0, 0.1);
@@ -210,6 +223,7 @@
           display: flex;
           align-items: center;
           gap: 14px;
+          width: 100%;
           min-width: 0;
           padding: 12px 16px;
           box-sizing: border-box;

@@ -134,6 +134,21 @@ function throws(fn) {
     soilCard.getAttribute("style")
   );
   check("soil moisture card size", soilEl.getCardSize() === 1, String(soilEl.getCardSize()));
+  const gridOptions = soilEl.getGridOptions();
+  check(
+    "soil moisture grid size allows width and height resizing",
+    gridOptions.columns === 12 &&
+      gridOptions.rows === 1 &&
+      gridOptions.min_rows === 1 &&
+      gridOptions.min_columns === undefined &&
+      gridOptions.max_columns === undefined &&
+      gridOptions.max_rows === undefined,
+    JSON.stringify(gridOptions)
+  );
+  check(
+    "soil moisture card fills its grid cell height",
+    soilRoot.querySelector("style").textContent.includes("height: 100%")
+  );
 
   soilEl.hass = soilHass("15");
   soilRoot = soilEl.shadowRoot;

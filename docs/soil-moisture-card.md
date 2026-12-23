@@ -2,6 +2,8 @@
 
 Shows a soil moisture sensor as a one-row tile. The background colour follows your safe range: red below the minimum, orange approaching either boundary, green in the safe band, and red again above the maximum.
 
+In the sections view, the card starts one grid row high and 12 columns wide. Use Home Assistant's native card resize controls to change both its width and height; the tile and its contents stretch to fill the space you pick.
+
 ![Soil Moisture card showing low, safe, and high readings](images/soil-moisture-card.png)
 
 The screenshot shows readings of 21% (low), 45% (safe), and 80% (high) with the default boundaries.
