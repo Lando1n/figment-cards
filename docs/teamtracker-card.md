@@ -15,6 +15,8 @@ outline: true
 outline_color: "#ffe500"
 ```
 
+In the sections view, the card recommends a 12-column width with rows sized to the current state, and you can still resize its width and height manually. The layout stretches to fill the cell you choose.
+
 Team and opponent logo URLs from the sensor are rewritten to `/local/<filename>` by removing everything through `/i/` from the URL. NHL and NFL team and league logos are bundled with the card so they work offline. For other leagues, copy those logo files into your Home Assistant `config/www` folder at the matching path so they load locally. Player headshots for golf, MMA, racing, and tennis, and fallback images keep their remote URLs.
 
 ## Options

@@ -596,12 +596,13 @@ function throws(fn) {
     preRoot.querySelector(".pre-series-info").getAttribute("style").includes("--series-summary-display:block")
   );
   check(
-    "teamtracker grid options numeric and follow card size",
+    "teamtracker PRE grid rows fit visible content",
     preCard.getCardSize() === 7 &&
       preCard.getGridOptions().columns === 12 &&
-      preCard.getGridOptions().rows === 7 &&
+      preCard.getGridOptions().rows === 5 &&
       preCard.getGridOptions().min_rows === 3 &&
-      preCard.getGridOptions().max_rows === undefined,
+      preCard.getGridOptions().max_rows === undefined &&
+      TeamCard.styles.cssText.includes("height: 100%"),
     JSON.stringify(preCard.getGridOptions())
   );
 
@@ -735,7 +736,7 @@ function throws(fn) {
       inRoot.querySelector(".timeouts-wrapper").getAttribute("style").includes("--timeouts-display:inline"),
     inRoot.innerHTML
   );
-  check("teamtracker IN grid rows", inCard.getCardSize() === 10 && inCard.getGridOptions().rows === 10);
+  check("teamtracker IN grid rows", inCard.getCardSize() === 10 && inCard.getGridOptions().rows === 7);
 
   const noTimeoutsCard = await makeTrackerCard(
     { ...trackerConfig, show_timeouts: false },
@@ -781,6 +782,11 @@ function throws(fn) {
       baseballRoot.querySelector(".timeouts-wrapper").getAttribute("style").includes("--timeouts-display:none"),
     baseballRoot.innerHTML
   );
+  check(
+    "teamtracker baseball IN grid rows include base rows",
+    baseballCard.getGridOptions().rows === 8,
+    JSON.stringify(baseballCard.getGridOptions())
+  );
 
   const postCard = await makeTrackerCard(
     { ...trackerConfig, show_league: true },
@@ -807,7 +813,9 @@ function throws(fn) {
     "teamtracker POST final and series summary",
     postRoot.querySelector(".post-row1").textContent === "Final - Apr 21" &&
       postRoot.querySelector(".post-series-info").textContent === "Home leads series 1-0" &&
-      postRoot.querySelector(".post-series-info").getAttribute("style").includes("--series-summary-display:block")
+      postRoot.querySelector(".post-series-info").getAttribute("style").includes("--series-summary-display:block") &&
+      postCard.getGridOptions().rows === 4,
+    JSON.stringify(postCard.getGridOptions())
   );
 
   const byeCard = await makeTrackerCard(trackerConfig, trackerState("BYE"));
@@ -839,6 +847,13 @@ function throws(fn) {
         notFoundRoot.querySelector("img.logo").getAttribute("src") ===
           notFoundRoot.querySelector("img.team-bg").getAttribute("src"),
     notFoundRoot.innerHTML
+  );
+  check(
+    "teamtracker BYE and NOT_FOUND grid rows use the minimum",
+    byeCard.getGridOptions().rows === 3 &&
+      notFoundCard.getGridOptions().rows === 3 &&
+      notFoundCard.getGridOptions().min_rows === 3,
+    `${JSON.stringify(byeCard.getGridOptions())} / ${JSON.stringify(notFoundCard.getGridOptions())}`
   );
 
   const nhlNotFoundCard = await makeTrackerCard(

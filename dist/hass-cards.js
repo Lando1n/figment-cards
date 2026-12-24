@@ -280,7 +280,7 @@
     preview: true
   });
 
-  // node_modules/@lit/reactive-element/css-tag.js
+  // ../../../home/landon/dev/hass-cards/node_modules/@lit/reactive-element/css-tag.js
   var t = globalThis;
   var e = t.ShadowRoot && (void 0 === t.ShadyCSS || t.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype;
   var s = /* @__PURE__ */ Symbol();
@@ -325,7 +325,7 @@
     return r(e5);
   })(t4) : t4;
 
-  // node_modules/@lit/reactive-element/reactive-element.js
+  // ../../../home/landon/dev/hass-cards/node_modules/@lit/reactive-element/reactive-element.js
   var { is: i2, defineProperty: e2, getOwnPropertyDescriptor: h, getOwnPropertyNames: r2, getOwnPropertySymbols: o2, getPrototypeOf: n2 } = Object;
   var a = globalThis;
   var c2 = a.trustedTypes;
@@ -547,7 +547,7 @@
   };
   y.elementStyles = [], y.shadowRootOptions = { mode: "open" }, y[d("elementProperties")] = /* @__PURE__ */ new Map(), y[d("finalized")] = /* @__PURE__ */ new Map(), p?.({ ReactiveElement: y }), (a.reactiveElementVersions ??= []).push("2.1.2");
 
-  // node_modules/lit-html/lit-html.js
+  // ../../../home/landon/dev/hass-cards/node_modules/lit-html/lit-html.js
   var t2 = globalThis;
   var i3 = (t4) => t4;
   var s2 = t2.trustedTypes;
@@ -801,7 +801,7 @@
     return h3._$AI(t4), h3;
   };
 
-  // node_modules/lit-element/lit-element.js
+  // ../../../home/landon/dev/hass-cards/node_modules/lit-element/lit-element.js
   var s3 = globalThis;
   var i4 = class extends y {
     constructor() {
@@ -893,7 +893,7 @@
     return htmlTemplate;
   }
 
-  // node_modules/lit-html/directive.js
+  // ../../../home/landon/dev/hass-cards/node_modules/lit-html/directive.js
   var t3 = { ATTRIBUTE: 1, CHILD: 2, PROPERTY: 3, BOOLEAN_ATTRIBUTE: 4, EVENT: 5, ELEMENT: 6 };
   var e4 = (t4) => (...e5) => ({ _$litDirective$: t4, values: e5 });
   var i5 = class {
@@ -913,7 +913,7 @@
     }
   };
 
-  // node_modules/lit-html/directives/style-map.js
+  // ../../../home/landon/dev/hass-cards/node_modules/lit-html/directives/style-map.js
   var n4 = "important";
   var i6 = " !" + n4;
   var o5 = e4(class extends i5 {
@@ -3942,9 +3942,25 @@ ha-card { display: block; height: 100%; }
       }
     }
     getGridOptions() {
+      const stateObj = this.hass?.states?.[this._config?.entity];
+      let rows = 3;
+      switch (stateObj?.state) {
+        case "PRE":
+          rows = 5;
+          break;
+        case "IN":
+          rows = stateObj.attributes?.sport === "baseball" ? 8 : 7;
+          break;
+        case "POST":
+          rows = 4;
+          break;
+        default:
+          rows = 3;
+          break;
+      }
       return {
         columns: 12,
-        rows: this.getCardSize(),
+        rows,
         min_rows: 3
       };
     }

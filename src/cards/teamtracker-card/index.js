@@ -124,9 +124,25 @@ export class TeamTrackerCard extends LitElement {
   }
 
   getGridOptions() {
+    const stateObj = this.hass?.states?.[this._config?.entity];
+    let rows = 3;
+    switch (stateObj?.state) {
+      case "PRE":
+        rows = 5;
+        break;
+      case "IN":
+        rows = stateObj.attributes?.sport === "baseball" ? 8 : 7;
+        break;
+      case "POST":
+        rows = 4;
+        break;
+      default:
+        rows = 3;
+        break;
+    }
     return {
       columns: 12,
-      rows: this.getCardSize(),
+      rows,
       min_rows: 3,
     };
   }
