@@ -1,4 +1,4 @@
-// Entry point for the Hass Cards bundle.
+// Entry point for the Figment Cards bundle.
 // Import each card entry here so it is included in dist/hass-cards.js.
 import "./cards/climate-card/index.js";
 import "./cards/gas-price-card/index.js";

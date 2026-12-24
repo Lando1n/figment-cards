@@ -1,6 +1,6 @@
 # Agent guidelines
 
-This repository is Lando1n's collection of Home Assistant dashboard cards, shipped as one HACS dashboard plugin. Keep the bundle small and the cards self-contained.
+This repository is Lando1n's Figment Cards collection of Home Assistant dashboard cards, shipped as one HACS dashboard plugin. Keep the bundle small and the cards self-contained.
 
 ## Hard rules
 
