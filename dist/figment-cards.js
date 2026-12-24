@@ -3418,8 +3418,6 @@ ha-card {
       var(--ha-card-background, var(--card-background-color, #fff)) 45%,
       color-mix(in srgb, var(--primary-text-color, #212121) 2%, var(--ha-card-background, var(--card-background-color, #fff)))
     );
-  container-type: size;
-  container-name: teamtracker;
 }
 
 /* Hide legacy watermark logos (kept in DOM for compatibility) */
@@ -3609,43 +3607,53 @@ ha-card {
 .bye { font-size: 1.4em; text-align: center; width: 50%; color: var(--secondary-text-color, #6b7280); font-weight: 600; }
 
 /* ---------- Compact / 1-row adaptive layout ---------- */
-@container teamtracker (max-height: 150px) {
-  .card {
-    padding: 10px 14px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .title { display: none; }
-  .card-content { gap: 6px; }
-  .team { width: 28%; display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; }
-  .team:last-child { justify-content: flex-end; text-align: right; }
-  .left-clickable, .right-clickable { display: flex; align-items: center; gap: 8px; }
-  .team:last-child .right-clickable { flex-direction: row-reverse; }
-  .logo { max-width: 44px; max-height: 44px; flex: 0 0 auto; }
-  .name { font-size: 0.95rem; margin-top: 0; }
-  .record { display: none; }
-  .timeouts-wrapper { display: none !important; }
-  .score { font-size: 1.9rem !important; }
-  .divider { font-size: 1rem; }
-  .possession { font-size: 1rem; width: 10px; flex-basis: 10px; }
-  .play-clock {
-    font-size: 0.72rem;
-    padding: 3px 8px;
-    margin: 0;
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-  .line, .in-row1, .in-row2, .last-play, .bar-wrapper, .in-series-info, .pre-row1, .pre-row2, .pre-row3, .pre-series-info, .post-series-info, .bases, .outs { display: none !important; }
-  .post-row1 { font-size: 0.72rem; margin: 0; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-  .gameday { display: none; }
-  .gamedate { display: none; }
-  .gametime { font-size: 0.85rem; margin-top: 0; }
-  .gamewrapper { min-width: 72px; }
-  .bye { font-size: 1rem; }
+.card.compact {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
+.card.compact .title { display: none; }
+.card.compact .card-content { gap: 6px; }
+.card.compact .team { width: 28%; display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; }
+.card.compact .team:last-child { justify-content: flex-end; text-align: right; }
+.card.compact .left-clickable, .card.compact .right-clickable { display: flex; align-items: center; gap: 8px; }
+.card.compact .team:last-child .right-clickable { flex-direction: row-reverse; }
+.card.compact .logo { max-width: 44px; max-height: 44px; flex: 0 0 auto; }
+.card.compact .name { font-size: 0.95rem; margin-top: 0; }
+.card.compact .record { display: none; }
+.card.compact .timeouts-wrapper { display: none !important; }
+.card.compact .score { font-size: 1.9rem !important; }
+.card.compact .divider { font-size: 1rem; }
+.card.compact .possession { font-size: 1rem; width: 10px; flex-basis: 10px; }
+.card.compact .play-clock {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  margin: 0;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.card.compact .line,
+.card.compact .in-row1,
+.card.compact .in-row2,
+.card.compact .last-play,
+.card.compact .bar-wrapper,
+.card.compact .in-series-info,
+.card.compact .pre-row1,
+.card.compact .pre-row2,
+.card.compact .pre-row3,
+.card.compact .pre-series-info,
+.card.compact .post-series-info,
+.card.compact .bases,
+.card.compact .outs { display: none !important; }
+.card.compact .post-row1 { font-size: 0.72rem; margin: 0; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.card.compact .gameday { display: none; }
+.card.compact .gamedate { display: none; }
+.card.compact .gametime { font-size: 0.85rem; margin-top: 0; }
+.card.compact .gamewrapper { min-width: 72px; }
+.card.compact .bye { font-size: 1rem; }
 `;
 
   // src/cards/teamtracker-card/languages/de.js
@@ -5646,14 +5654,35 @@ ha-card {
       this._config = void 0;
       this._actionConfig = void 0;
       this._handleDoubleClick = this._handleDoubleClick.bind(this);
+      this._resizeObserver = null;
     }
     connectedCallback() {
       super.connectedCallback();
       this.addEventListener("dblclick", this._handleDoubleClick);
+      this._syncCompactMode();
+      if (typeof ResizeObserver !== "undefined" && !this._resizeObserver) {
+        this._resizeObserver = new ResizeObserver(() => this._syncCompactMode());
+        this._resizeObserver.observe(this);
+      }
     }
     disconnectedCallback() {
       this.removeEventListener("dblclick", this._handleDoubleClick);
+      if (this._resizeObserver) {
+        this._resizeObserver.disconnect();
+        this._resizeObserver = null;
+      }
       super.disconnectedCallback();
+    }
+    updated() {
+      this._syncCompactMode();
+    }
+    _syncCompactMode() {
+      const card = this.shadowRoot?.querySelector(".card");
+      if (!card) {
+        return;
+      }
+      const height = this.getBoundingClientRect().height || 0;
+      card.classList.toggle("compact", height > 0 && height <= 140);
     }
     setConfig(config) {
       if (!config || typeof config !== "object") {

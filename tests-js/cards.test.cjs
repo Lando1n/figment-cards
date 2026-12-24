@@ -1696,11 +1696,11 @@ function throws(fn) {
     JSON.stringify(preCard.getGridOptions())
   );
   check(
-    "teamtracker styles support compact 1-row container layout",
-    TeamCard.styles.cssText.includes("container-type") &&
-      TeamCard.styles.cssText.includes("@container") &&
-      TeamCard.styles.cssText.includes("max-height"),
-    "missing compact container styles"
+    "teamtracker styles support compact 1-row layout",
+    TeamCard.styles.cssText.includes(".compact") &&
+      TeamCard.styles.cssText.includes(".card.compact .title") &&
+      TeamCard.styles.cssText.includes(".card.compact .record"),
+    "missing compact styles"
   );
 
   let lastAction = null;

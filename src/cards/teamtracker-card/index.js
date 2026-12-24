@@ -76,16 +76,39 @@ export class TeamTrackerCard extends LitElement {
     this._config = undefined;
     this._actionConfig = undefined;
     this._handleDoubleClick = this._handleDoubleClick.bind(this);
+    this._resizeObserver = null;
   }
 
   connectedCallback() {
     super.connectedCallback();
     this.addEventListener("dblclick", this._handleDoubleClick);
+    this._syncCompactMode();
+    if (typeof ResizeObserver !== "undefined" && !this._resizeObserver) {
+      this._resizeObserver = new ResizeObserver(() => this._syncCompactMode());
+      this._resizeObserver.observe(this);
+    }
   }
 
   disconnectedCallback() {
     this.removeEventListener("dblclick", this._handleDoubleClick);
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
     super.disconnectedCallback();
+  }
+
+  updated() {
+    this._syncCompactMode();
+  }
+
+  _syncCompactMode() {
+    const card = this.shadowRoot?.querySelector(".card");
+    if (!card) {
+      return;
+    }
+    const height = this.getBoundingClientRect().height || 0;
+    card.classList.toggle("compact", height > 0 && height <= 140);
   }
 
   setConfig(config) {
