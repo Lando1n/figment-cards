@@ -47,7 +47,8 @@ This repository is Lando1n's Figment Cards collection of Home Assistant dashboar
 - Timers and listeners start in `connectedCallback`, clean up in `disconnectedCallback`, and guard against duplicate intervals when `hass` updates. Persist local state in `localStorage` under keys namespaced by card type and entity or device ID.
 - Expanding panels swap content in place from a tile or toggle button. On successful submission collapse the panel and show a Home Assistant toast through a `hass-notification` event. Keep the panel open with an inline error when a submission fails.
 - Use inline SVG icons with `currentColor`. Avoid emoji glyphs for UI icons.
-- Every card gets a page at `docs/<card-name>.md` with screenshots in `docs/images/`. Link it from the README card table. Regenerate screenshots whenever visuals change; follow the pattern in the hass-cards skill.
+- Every card gets a page at `docs/<card-name>.md` with screenshots in `docs/images/`. Link it from the README card table.
+- Whenever you make a visual change to a card, update every rendered look that represents it: regenerate `docs/images/` screenshots, refresh any README references/previews that show the card, and update the card's docs page if the appearance changed. Do not leave stale visuals after a visual change.
 
 ## Development workflow
 
