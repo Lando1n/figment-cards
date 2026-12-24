@@ -2,7 +2,7 @@
 
 A collection of Home Assistant dashboard cards, distributed as one dashboard plugin.
 
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Lando1n&repository=hass-cards&category=plugin)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Lando1n&repository=figment-cards&category=plugin)
 
 ## Cards
 
@@ -18,9 +18,9 @@ The bundle installs as one Dashboard plugin. Cards appear in the picker and work
 
 ## Installation
 
-Open **Settings** → **Marketplace** in Home Assistant and add `Lando1n/hass-cards` from a link, then install **Figment Cards**. The badge at the top of this page opens the repository in your Marketplace. On Home Assistant 2026.10 or older, add `Lando1n/hass-cards` as a custom repository in HACS with the **Dashboard** category instead.
+Open **Settings** → **Marketplace** in Home Assistant and add `Lando1n/figment-cards` from a link, then install **Figment Cards**. The badge at the top of this page opens the repository in your Marketplace. On Home Assistant 2026.10 or older, add `Lando1n/figment-cards` as a custom repository in HACS with the **Dashboard** category instead.
 
-For manual installation, copy `dist/hass-cards.js` to your Home Assistant `config/www` directory and add `/local/hass-cards.js` as a JavaScript module resource in dashboards.
+For manual installation, copy `dist/figment-cards.js` to your Home Assistant `config/www` directory and add `/local/figment-cards.js` as a JavaScript module resource in dashboards.
 
 ## Development
 
@@ -32,7 +32,7 @@ npm run build
 npm run test:cards
 ```
 
-Sources live in `src/`. The build writes `dist/hass-cards.js`, which is committed.
+Sources live in `src/`. The build writes `dist/figment-cards.js`, which is committed.
 
 ## License
 

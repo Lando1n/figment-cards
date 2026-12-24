@@ -31,7 +31,7 @@ jobs:
         run: npm run build
 
       - name: Check committed bundle
-        run: git diff --exit-code -- dist/hass-cards.js
+        run: git diff --exit-code -- dist/figment-cards.js
 
       - name: "🧩 Run card tests"
         run: npm run test:cards
