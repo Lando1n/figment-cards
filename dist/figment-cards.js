@@ -201,6 +201,8 @@
       const primary = available.includes(this._config.primary) ? this._config.primary : available[0] || this._config.primary;
       const ordered = available.length > 0 ? [primary, ...available.filter((kind) => kind !== primary)] : [];
       const name = this._displayName();
+      const areaIcon = this._area()?.icon;
+      const badgeIcon = typeof areaIcon === "string" && areaIcon.trim() ? `<ha-icon class="icon" icon="${escapeHtml(areaIcon.trim())}" aria-hidden="true"></ha-icon>` : roomIcon();
       const metrics = ordered.map((kind, index) => this._metricRow(kind, this._stateInfo(this._metricEntityId(kind)), index === 0)).join("");
       this.shadowRoot.innerHTML = `
       <style>
@@ -248,6 +250,8 @@
         .icon {
           width: 20px;
           height: 20px;
+          --mdc-icon-size: 20px;
+          color: inherit;
         }
         .name {
           min-width: 0;
@@ -394,7 +398,7 @@
       <ha-card>
         <div class="header">
           <div class="icon-badge" aria-hidden="true">
-            ${roomIcon()}
+            ${badgeIcon}
           </div>
           <span class="name">${escapeHtml(name)}</span>
         </div>
