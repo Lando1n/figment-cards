@@ -159,6 +159,7 @@ class ClimateCard extends HTMLElement {
       columns: 12,
       rows: 2,
       min_rows: 2,
+      min_columns: 2,
     };
   }
 
@@ -253,6 +254,7 @@ class ClimateCard extends HTMLElement {
           );
           color: var(--primary-text-color, #212121);
           overflow: hidden;
+          container-type: inline-size;
         }
         .header {
           display: flex;
@@ -289,8 +291,13 @@ class ClimateCard extends HTMLElement {
         .metrics {
           display: grid;
           grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-          gap: 10px;
+          gap: 10px 14px;
           align-items: end;
+        }
+        .metric-value,
+        .metric-label {
+          min-width: 0;
+          max-width: 100%;
         }
         .metric {
           min-width: 0;
@@ -325,7 +332,7 @@ class ClimateCard extends HTMLElement {
           white-space: nowrap;
         }
         .metric-primary .metric-value {
-          font-size: 2.2rem;
+          font-size: clamp(1.5rem, 12cqw, 2.2rem);
           font-weight: 800;
           letter-spacing: -0.04em;
         }
@@ -343,13 +350,9 @@ class ClimateCard extends HTMLElement {
         .metric-secondary {
           justify-self: end;
           align-items: flex-end;
-          padding: 10px 12px;
-          border-radius: 12px;
-          background: color-mix(in srgb, var(--secondary-text-color, #727272) 8%, transparent);
-          box-sizing: border-box;
         }
         .metric-secondary .metric-value {
-          font-size: 1.25rem;
+          font-size: clamp(0.95rem, 8cqw, 1.25rem);
           font-weight: 700;
           letter-spacing: -0.02em;
           color: var(--primary-text-color, #212121);
@@ -372,6 +375,42 @@ class ClimateCard extends HTMLElement {
         }
         .metric-primary.unavailable .metric-value {
           font-size: 1.4rem;
+        }
+        @container (max-width: 220px) {
+          ha-card {
+            padding: 12px;
+          }
+          .header {
+            margin-bottom: 10px;
+            gap: 8px;
+          }
+          .icon-badge {
+            width: 30px;
+            height: 30px;
+          }
+          .name {
+            font-size: 0.95rem;
+          }
+          .metrics {
+            grid-template-columns: 1fr;
+            gap: 8px;
+            align-items: start;
+          }
+          .metric-secondary {
+            justify-self: start;
+            align-items: flex-start;
+          }
+        }
+        @container (max-width: 150px) {
+          ha-card {
+            padding: 10px;
+          }
+          .metric-label span {
+            display: none;
+          }
+          .metric-label {
+            gap: 0;
+          }
         }
       </style>
       <ha-card>
