@@ -144,7 +144,8 @@
       return {
         columns: 12,
         rows: 2,
-        min_rows: 2
+        min_rows: 2,
+        min_columns: 2
       };
     }
     _stateInfo(entityId) {
@@ -230,6 +231,7 @@
           );
           color: var(--primary-text-color, #212121);
           overflow: hidden;
+          container-type: inline-size;
         }
         .header {
           display: flex;
@@ -266,8 +268,13 @@
         .metrics {
           display: grid;
           grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-          gap: 10px;
+          gap: 10px 14px;
           align-items: end;
+        }
+        .metric-value,
+        .metric-label {
+          min-width: 0;
+          max-width: 100%;
         }
         .metric {
           min-width: 0;
@@ -302,7 +309,7 @@
           white-space: nowrap;
         }
         .metric-primary .metric-value {
-          font-size: 2.2rem;
+          font-size: clamp(1.5rem, 12cqw, 2.2rem);
           font-weight: 800;
           letter-spacing: -0.04em;
         }
@@ -320,13 +327,9 @@
         .metric-secondary {
           justify-self: end;
           align-items: flex-end;
-          padding: 10px 12px;
-          border-radius: 12px;
-          background: color-mix(in srgb, var(--secondary-text-color, #727272) 8%, transparent);
-          box-sizing: border-box;
         }
         .metric-secondary .metric-value {
-          font-size: 1.25rem;
+          font-size: clamp(0.95rem, 8cqw, 1.25rem);
           font-weight: 700;
           letter-spacing: -0.02em;
           color: var(--primary-text-color, #212121);
@@ -349,6 +352,42 @@
         }
         .metric-primary.unavailable .metric-value {
           font-size: 1.4rem;
+        }
+        @container (max-width: 220px) {
+          ha-card {
+            padding: 12px;
+          }
+          .header {
+            margin-bottom: 10px;
+            gap: 8px;
+          }
+          .icon-badge {
+            width: 30px;
+            height: 30px;
+          }
+          .name {
+            font-size: 0.95rem;
+          }
+          .metrics {
+            grid-template-columns: 1fr;
+            gap: 8px;
+            align-items: start;
+          }
+          .metric-secondary {
+            justify-self: start;
+            align-items: flex-start;
+          }
+        }
+        @container (max-width: 150px) {
+          ha-card {
+            padding: 10px;
+          }
+          .metric-label span {
+            display: none;
+          }
+          .metric-label {
+            gap: 0;
+          }
         }
       </style>
       <ha-card>
@@ -959,7 +998,7 @@
     <path d="M8 20h8M12 16v4" />
   </svg>
 `;
-  var escapeHtml2 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml3 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -1211,14 +1250,14 @@
           (vm) => `
               <div
                 class="vm"
-                data-status="${escapeHtml2(vm.info.key)}"
-                data-tone="${escapeHtml2(vm.info.tone)}"
+                data-status="${escapeHtml3(vm.info.key)}"
+                data-tone="${escapeHtml3(vm.info.tone)}"
               >
                 ${PROXMOX_VM_ICON}
-                <span class="vm-name">${escapeHtml2(vm.name)}</span>
+                <span class="vm-name">${escapeHtml3(vm.name)}</span>
                 <span class="vm-status">
                   <span class="dot" aria-hidden="true"></span>
-                  <span class="status-label">${escapeHtml2(vm.info.label)}</span>
+                  <span class="status-label">${escapeHtml3(vm.info.label)}</span>
                 </span>
               </div>
             `
@@ -1226,15 +1265,15 @@
         return `
           <section
             class="node"
-            data-status="${escapeHtml2(node.info.key)}"
-            data-tone="${escapeHtml2(node.info.tone)}"
+            data-status="${escapeHtml3(node.info.key)}"
+            data-tone="${escapeHtml3(node.info.tone)}"
           >
             <div class="node-head">
               <span class="node-icon">${PROXMOX_SERVER_ICON}</span>
-              <span class="node-name">${escapeHtml2(node.name)}</span>
+              <span class="node-name">${escapeHtml3(node.name)}</span>
               <span class="status-pill">
                 <span class="dot" aria-hidden="true"></span>
-                <span class="status-label">${escapeHtml2(node.info.label)}</span>
+                <span class="status-label">${escapeHtml3(node.info.label)}</span>
               </span>
             </div>
             ${node.vms.length > 0 ? `<div class="vms">${vmsHtml}</div>` : ""}
@@ -1449,8 +1488,8 @@
           <span class="title">Proxmox</span>
           <span
             class="summary"
-            aria-label="${escapeHtml2(summaryAria.join(", "))}"
-          >${escapeHtml2(summaryParts.join(" \xB7 "))}</span>
+            aria-label="${escapeHtml3(summaryAria.join(", "))}"
+          >${escapeHtml3(summaryParts.join(" \xB7 "))}</span>
         </div>
         <div class="nodes">${nodesHtml}</div>
       </ha-card>
@@ -1472,7 +1511,7 @@
   var SOIL_DEFAULT_BUFFER = 5;
   var SOIL_DEFAULT_ICON = "mdi:watering-can";
   var SOIL_NEUTRAL_BACKGROUND = "hsla(0, 0%, 50%, 0.2)";
-  var escapeHtml3 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml4 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -1725,11 +1764,11 @@
           pointer-events: none;
         }
       </style>
-      <ha-card data-zone="${escapeHtml3(zone)}" style="background-color: ${escapeHtml3(background)}">
+      <ha-card data-zone="${escapeHtml4(zone)}" style="background-color: ${escapeHtml4(background)}">
         <div class="content">
-          <ha-icon class="icon" icon="${escapeHtml3(icon)}" aria-hidden="true"></ha-icon>
-          <span class="name">${escapeHtml3(name)}</span>
-          <span class="value">${escapeHtml3(info.label)}</span>
+          <ha-icon class="icon" icon="${escapeHtml4(icon)}" aria-hidden="true"></ha-icon>
+          <span class="name">${escapeHtml4(name)}</span>
+          <span class="value">${escapeHtml4(info.label)}</span>
         </div>
       </ha-card>
     `;
