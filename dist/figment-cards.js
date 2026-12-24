@@ -349,6 +349,368 @@
     preview: true
   });
 
+  // src/cards/dimmer-button-card/index.js
+  var DEFAULT_ON_COLOR2 = "#ffb454";
+  var PRESET_COLORS = [
+    { name: "Warm", rgb: [255, 180, 84] },
+    { name: "Soft white", rgb: [255, 215, 161] },
+    { name: "White", rgb: [244, 239, 230] },
+    { name: "Cool", rgb: [207, 231, 255] },
+    { name: "Blue", rgb: [126, 200, 255] },
+    { name: "Green", rgb: [143, 211, 161] },
+    { name: "Rose", rgb: [242, 167, 181] }
+  ];
+  function escapeHtml2(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => {
+      switch (char) {
+        case "&":
+          return "&amp;";
+        case "<":
+          return "&lt;";
+        case ">":
+          return "&gt;";
+        case '"':
+          return "&quot;";
+        default:
+          return "&#39;";
+      }
+    });
+  }
+  function clamp(n5, min, max) {
+    return Math.min(max, Math.max(min, n5));
+  }
+  function rgbToHex(rgb) {
+    if (!Array.isArray(rgb) || rgb.length < 3) return null;
+    return "#" + rgb.slice(0, 3).map((v2) => clamp(Math.round(Number(v2) || 0), 0, 255).toString(16).padStart(2, "0")).join("");
+  }
+  function brightnessPct(stateObj) {
+    const b3 = Number(stateObj?.attributes?.brightness);
+    if (!Number.isFinite(b3)) return null;
+    return Math.round(clamp(b3, 0, 255) / 255 * 100);
+  }
+  var DimmerButtonCard = class extends HTMLElement {
+    static getStubConfig() {
+      return { entity: "", name: "", icon: "" };
+    }
+    static getConfigForm() {
+      return {
+        schema: [
+          { name: "entity", label: "Light entity", required: true, selector: { entity: { domain: "light" } } },
+          { name: "name", label: "Name (optional)", selector: { text: {} } },
+          { name: "icon", label: "Icon (optional)", selector: { icon: {} } }
+        ]
+      };
+    }
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" });
+      this._hass = null;
+      this._config = null;
+      this._modalOpen = false;
+      this._onMainClick = this._onMainClick.bind(this);
+      this._onControlsClick = this._onControlsClick.bind(this);
+      this._onOverlayClick = this._onOverlayClick.bind(this);
+      this._onBrightnessInput = this._onBrightnessInput.bind(this);
+      this._onBrightnessChange = this._onBrightnessChange.bind(this);
+      this._render();
+    }
+    setConfig(config) {
+      if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+      const entity = typeof config.entity === "string" ? config.entity.trim() : "";
+      if (config.entity !== void 0 && config.entity !== null && config.entity !== "" && !entity) {
+        throw new Error("entity must be an entity ID");
+      }
+      this._config = {
+        entity,
+        name: config.name == null ? "" : String(config.name),
+        icon: config.icon == null ? "" : String(config.icon)
+      };
+      this._render();
+    }
+    set hass(hass) {
+      this._hass = hass;
+      this._sync();
+    }
+    get hass() {
+      return this._hass;
+    }
+    connectedCallback() {
+      this._render();
+    }
+    getCardSize() {
+      return 1;
+    }
+    getGridOptions() {
+      return { columns: 6, rows: 1, min_rows: 1 };
+    }
+    _stateObj() {
+      const entity = this._config?.entity;
+      if (!entity || !this._hass?.states) return null;
+      return this._hass.states[entity] || null;
+    }
+    _name() {
+      if (this._config?.name) return this._config.name;
+      const s4 = this._stateObj();
+      return s4?.attributes?.friendly_name || this._config?.entity || "Light";
+    }
+    _isOn() {
+      const s4 = this._stateObj();
+      if (!s4) return false;
+      return String(s4.state || "").toLowerCase() === "on";
+    }
+    _activeColor() {
+      const s4 = this._stateObj();
+      const hex = rgbToHex(s4?.attributes?.rgb_color);
+      return hex || DEFAULT_ON_COLOR2;
+    }
+    async _toggle() {
+      const entity = this._config?.entity;
+      if (!entity || !this._hass) return;
+      await this._hass.callService("light", "toggle", { entity_id: entity });
+    }
+    async _setBrightness(pct) {
+      const entity = this._config?.entity;
+      if (!entity || !this._hass) return;
+      await this._hass.callService("light", "turn_on", { entity_id: entity, brightness_pct: clamp(Math.round(pct), 1, 100) });
+    }
+    async _setColor(rgb) {
+      const entity = this._config?.entity;
+      if (!entity || !this._hass) return;
+      await this._hass.callService("light", "turn_on", { entity_id: entity, rgb_color: rgb });
+    }
+    _onMainClick(e5) {
+      e5.preventDefault();
+      e5.stopPropagation();
+      this._toggle().catch((err) => console.error("Dimmer button toggle failed", err));
+    }
+    _onControlsClick(e5) {
+      e5.preventDefault();
+      e5.stopPropagation();
+      this._modalOpen = !this._modalOpen;
+      this._render();
+    }
+    _onOverlayClick(e5) {
+      if (e5.target?.dataset?.overlay === "true" || e5.target?.dataset?.close === "true") {
+        this._modalOpen = false;
+        this._render();
+      }
+    }
+    _onBrightnessInput(e5) {
+      const pct = Number(e5.target.value);
+      const label = this.shadowRoot?.querySelector("[data-pct]");
+      if (label) label.textContent = `${Math.round(pct)}%`;
+    }
+    _onBrightnessChange(e5) {
+      const pct = Number(e5.target.value);
+      this._setBrightness(pct).catch((err) => console.error("Dimmer button brightness failed", err));
+    }
+    _onSwatchClick(rgb) {
+      this._setColor(rgb).catch((err) => console.error("Dimmer button color failed", err));
+    }
+    _sync() {
+      if (!this.shadowRoot || !this.shadowRoot.querySelector(".card")) return;
+      const on = this._isOn();
+      const color = this._activeColor();
+      const name = this._name();
+      const pct = brightnessPct(this._stateObj());
+      const card = this.shadowRoot.querySelector("ha-card");
+      const btn = this.shadowRoot.querySelector(".button");
+      const nameEl = this.shadowRoot.querySelector(".name");
+      if (card) card.classList.toggle("on", on);
+      if (btn) btn.classList.toggle("on", on);
+      if (nameEl) nameEl.textContent = name;
+      const pctLabel = this.shadowRoot.querySelector("[data-pct]");
+      const slider = this.shadowRoot.querySelector(".brightness");
+      if (pctLabel && pct != null && slider && document.activeElement !== slider) {
+        pctLabel.textContent = `${pct}%`;
+        slider.value = String(pct);
+        slider.style.background = this._sliderBg(pct);
+      }
+      const current = rgbToHex(this._stateObj()?.attributes?.rgb_color);
+      this.shadowRoot.querySelectorAll(".swatch").forEach((el2) => {
+        const swatch = el2.getAttribute("data-rgb");
+        el2.classList.toggle("selected", !!current && swatch === current);
+      });
+    }
+    _sliderBg(pct) {
+      const p3 = clamp(pct, 0, 100);
+      return `linear-gradient(90deg, var(--dimmer-accent, ${DEFAULT_ON_COLOR2}) 0%, var(--dimmer-accent, ${DEFAULT_ON_COLOR2}) ${p3}%, rgba(255,255,255,0.14) ${p3}%, rgba(255,255,255,0.14) 100%)`;
+    }
+    _render() {
+      if (!this.shadowRoot) return;
+      const config = this._config || {};
+      const name = this._name();
+      const on = this._isOn();
+      const color = this._activeColor();
+      const pct = brightnessPct(this._stateObj()) ?? (on ? 100 : 0);
+      const hasCustomIcon = typeof config.icon === "string" && config.icon.trim();
+      const iconInner = hasCustomIcon ? `<ha-icon class="icon" icon="${escapeHtml2(config.icon.trim())}"></ha-icon>` : `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 21h6"/><path d="M10 17h4v4h-4z" fill="currentColor" fill-opacity="0.15"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V17h5.4v-1.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/></svg>`;
+      const currentRgb = rgbToHex(this._stateObj()?.attributes?.rgb_color);
+      const swatches = PRESET_COLORS.map((c4) => {
+        const hex = rgbToHex(c4.rgb);
+        const selected = currentRgb && hex === currentRgb;
+        return `<button class="swatch ${selected ? "selected" : ""}" data-rgb="${escapeHtml2(hex)}" data-r="${c4.rgb[0]}" data-g="${c4.rgb[1]}" data-b="${c4.rgb[2]}" title="${escapeHtml2(c4.name)}" aria-label="${escapeHtml2(c4.name)}" style="background:${hex};"></button>`;
+      }).join("");
+      this.shadowRoot.innerHTML = `
+      <style>
+        :host { display:block; height:100%; --dimmer-accent: ${escapeHtml2(color)}; }
+        ha-card {
+          height:100%;
+          border-radius: var(--ha-card-border-radius, 16px);
+          background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+          color: var(--primary-text-color, #e1e1e1);
+          box-sizing:border-box;
+          overflow:hidden;
+          border:1px solid color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
+        }
+        ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) 28%, transparent); }
+        .button {
+          box-sizing:border-box;
+          display:flex; align-items:center; gap:12px;
+          width:100%; min-height:62px; padding:12px 12px 12px 14px;
+        }
+        .button.on { background: color-mix(in srgb, var(--dimmer-accent) 14%, var(--ha-card-background, var(--card-background-color,#1c1c1c))); }
+        .main {
+          all:unset; box-sizing:border-box;
+          display:flex; align-items:center; gap:12px; flex:1 1 auto; min-width:0; cursor:pointer;
+        }
+        .main:focus-visible, .controls-btn:focus-visible, .swatch:focus-visible, .close:focus-visible, .done:focus-visible {
+          outline:2px solid var(--primary-color, #4ea1ff); outline-offset:2px;
+        }
+        .icon-wrap {
+          width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
+          background: color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
+          color: var(--secondary-text-color,#9a9a9a); flex:0 0 auto;
+        }
+        .button.on .icon-wrap { background: color-mix(in srgb, var(--dimmer-accent) 18%, transparent); color: var(--dimmer-accent); }
+        .icon { width:20px; height:20px; display:block; --mdc-icon-size:20px; }
+        .name { font-size:15px; font-weight:600; color: var(--primary-text-color,#e3e3e3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+        .button.on .name { color: var(--primary-text-color,#f6efe4); }
+        .controls-btn {
+          width:34px; height:34px; border-radius:10px; border:1px solid rgba(255,255,255,0.08);
+          background: rgba(255,255,255,0.04); color: var(--secondary-text-color,#a8a8a8);
+          display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto; padding:0;
+        }
+        .button.on .controls-btn { color: color-mix(in srgb, var(--dimmer-accent) 70%, #fff); border-color: color-mix(in srgb, var(--dimmer-accent) 20%, transparent); background: color-mix(in srgb, var(--dimmer-accent) 10%, transparent); }
+        .controls-btn svg { width:18px; height:18px; display:block; }
+        .empty { padding:14px 16px; color: var(--secondary-text-color,#9b9b9b); font-size:13px; }
+
+        .overlay {
+          position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+          display:flex; align-items:center; justify-content:center; z-index: 999;
+          padding: 16px; box-sizing:border-box;
+        }
+        .modal {
+          width: min(320px, 100%);
+          background: var(--ha-card-background, #1c1c1c);
+          color: var(--primary-text-color,#e1e1e1);
+          border-radius: 18px;
+          border: 1px solid color-mix(in srgb, var(--dimmer-accent) 20%, rgba(255,255,255,0.12));
+          box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+          padding: 16px;
+          box-sizing:border-box;
+        }
+        .modal-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+        .modal-title { font-size:15px; font-weight:600; color: var(--primary-text-color,#f0f0f0); }
+        .modal-sub { font-size:12px; color: var(--secondary-text-color,#9b9b9b); margin-top:2px; }
+        .close {
+          width:28px; height:28px; border-radius:8px; border:0; background:rgba(255,255,255,0.06);
+          color: var(--secondary-text-color,#bdbdbd); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
+        }
+        .close svg { width:16px; height:16px; display:block; }
+        .section-label { font-size:12px; color: var(--secondary-text-color,#a8a8a8); margin:0 0 8px; }
+        .slider-row { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+        .brightness {
+          -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:999px; outline:none; cursor:pointer;
+          background: ${this._sliderBg(pct)};
+        }
+        .brightness::-webkit-slider-thumb {
+          -webkit-appearance:none; appearance:none; width:16px; height:16px; border-radius:50%; background:#fff3df;
+          border:2px solid var(--dimmer-accent); box-shadow:0 1px 4px rgba(0,0,0,.45);
+        }
+        .brightness::-moz-range-thumb {
+          width:16px; height:16px; border-radius:50%; background:#fff3df; border:2px solid var(--dimmer-accent); box-shadow:0 1px 4px rgba(0,0,0,.45);
+        }
+        .pct { font-size:13px; color: var(--primary-text-color,#e6e6e6); min-width:38px; text-align:right; font-variant-numeric:tabular-nums; }
+        .swatches { display:flex; gap:10px; flex-wrap:wrap; }
+        .swatch {
+          width:28px; height:28px; border-radius:999px; border:2px solid transparent; box-sizing:border-box;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); padding:0; cursor:pointer;
+        }
+        .swatch.selected { border-color:#f2f2f2; box-shadow: 0 0 0 2px rgba(255,255,255,0.08); }
+        .modal-footer { margin-top:16px; display:flex; justify-content:flex-end; }
+        .done { font-size:13px; font-weight:600; color: var(--dimmer-accent); background:transparent; border:0; padding:6px 2px; cursor:pointer; }
+      </style>
+      <ha-card class="${on ? "on" : "off"}">
+        ${!config.entity ? `<div class="empty">Select a light entity.</div>` : `
+          <div class="button ${on ? "on" : "off"} card">
+            <button class="main" type="button" aria-label="Toggle ${escapeHtml2(name)}">
+              <span class="icon-wrap">${iconInner}</span>
+              <span class="name">${escapeHtml2(name)}</span>
+            </button>
+            <button class="controls-btn" type="button" aria-label="Open light controls" title="Brightness & color">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>
+              </svg>
+            </button>
+          </div>
+        `}
+      </ha-card>
+      ${this._modalOpen && config.entity ? `
+        <div class="overlay" data-overlay="true">
+          <div class="modal" role="dialog" aria-label="${escapeHtml2(name)} controls">
+            <div class="modal-header">
+              <div>
+                <div class="modal-title">${escapeHtml2(name)}</div>
+                <div class="modal-sub">Brightness & color</div>
+              </div>
+              <button class="close" type="button" data-close="true" aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+              </button>
+            </div>
+            <p class="section-label">Brightness</p>
+            <div class="slider-row">
+              <input class="brightness" type="range" min="1" max="100" value="${pct}" aria-label="Brightness" />
+              <div class="pct" data-pct>${pct}%</div>
+            </div>
+            <p class="section-label">Color</p>
+            <div class="swatches">${swatches}</div>
+            <div class="modal-footer">
+              <button class="done" type="button" data-close="true">Done</button>
+            </div>
+          </div>
+        </div>
+      ` : ""}
+    `;
+      const main = this.shadowRoot.querySelector(".main");
+      if (main) main.addEventListener("click", this._onMainClick);
+      const controls = this.shadowRoot.querySelector(".controls-btn");
+      if (controls) controls.addEventListener("click", this._onControlsClick);
+      const overlay = this.shadowRoot.querySelector(".overlay");
+      if (overlay) overlay.addEventListener("click", this._onOverlayClick);
+      const slider = this.shadowRoot.querySelector(".brightness");
+      if (slider) {
+        slider.addEventListener("input", this._onBrightnessInput);
+        slider.addEventListener("change", this._onBrightnessChange);
+      }
+      this.shadowRoot.querySelectorAll(".swatch").forEach((el2) => {
+        el2.addEventListener("click", (e5) => {
+          e5.preventDefault();
+          const rgb = [Number(el2.getAttribute("data-r")), Number(el2.getAttribute("data-g")), Number(el2.getAttribute("data-b"))];
+          this._onSwatchClick(rgb);
+        });
+      });
+    }
+  };
+  customElements.define("dimmer-button-card", DimmerButtonCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "dimmer-button-card",
+    name: "Dimmer Button",
+    description: "Compact light button with brightness and color controls.",
+    preview: true
+  });
+
   // src/cards/climate-card/index.js
   var DEFAULT_PRIMARY = "temperature";
   var PRIMARY_OPTIONS = /* @__PURE__ */ new Set(["temperature", "humidity"]);
@@ -362,7 +724,7 @@
       label: "Humidity"
     }
   };
-  var escapeHtml2 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml3 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -518,10 +880,10 @@
     }
     _formatValue(info) {
       if (info.raw === null) {
-        return escapeHtml2(info.label);
+        return escapeHtml3(info.label);
       }
-      const value = escapeHtml2(info.label);
-      const unit = info.unit ? `<span class="unit">${escapeHtml2(info.unit)}</span>` : "";
+      const value = escapeHtml3(info.label);
+      const unit = info.unit ? `<span class="unit">${escapeHtml3(info.unit)}</span>` : "";
       return `${value}${unit}`;
     }
     _metricRow(kind, info, isPrimary) {
@@ -529,10 +891,10 @@
       const unavailable = info.raw === null ? " unavailable" : "";
       const role = isPrimary ? "primary" : "secondary";
       return `
-      <div class="metric metric-${escapeHtml2(role)}${unavailable}" data-metric="${escapeHtml2(kind)}" aria-label="${escapeHtml2(metric.label)} ${escapeHtml2(info.label)}${info.unit ? ` ${escapeHtml2(info.unit)}` : ""}">
+      <div class="metric metric-${escapeHtml3(role)}${unavailable}" data-metric="${escapeHtml3(kind)}" aria-label="${escapeHtml3(metric.label)} ${escapeHtml3(info.label)}${info.unit ? ` ${escapeHtml3(info.unit)}` : ""}">
         <div class="metric-label">
           ${metricIcon(kind)}
-          <span>${escapeHtml2(metric.label)}</span>
+          <span>${escapeHtml3(metric.label)}</span>
         </div>
         <div class="metric-value">${this._formatValue(info)}</div>
       </div>
@@ -551,7 +913,7 @@
       const ordered = available.length > 0 ? [primary, ...available.filter((kind) => kind !== primary)] : [];
       const name = this._displayName();
       const areaIcon = this._area()?.icon;
-      const badgeIcon = typeof areaIcon === "string" && areaIcon.trim() ? `<ha-icon class="icon" icon="${escapeHtml2(areaIcon.trim())}" aria-hidden="true"></ha-icon>` : roomIcon();
+      const badgeIcon = typeof areaIcon === "string" && areaIcon.trim() ? `<ha-icon class="icon" icon="${escapeHtml3(areaIcon.trim())}" aria-hidden="true"></ha-icon>` : roomIcon();
       const metrics = ordered.map((kind, index) => this._metricRow(kind, this._stateInfo(this._metricEntityId(kind)), index === 0)).join("");
       this.shadowRoot.innerHTML = `
       <style>
@@ -749,7 +1111,7 @@
           <div class="icon-badge" aria-hidden="true">
             ${badgeIcon}
           </div>
-          <span class="name">${escapeHtml2(name)}</span>
+          <span class="name">${escapeHtml3(name)}</span>
         </div>
         ${metrics ? `<div class="metrics${ordered.length === 1 ? " single" : ""}">${metrics}</div>` : `<div class="empty">No area temperature or humidity sensor set</div>`}
       </ha-card>
@@ -775,7 +1137,7 @@
     { key: "premium", label: "Premium" },
     { key: "diesel", label: "Diesel" }
   ];
-  var escapeHtml3 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml4 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -1108,13 +1470,13 @@
         return `
           <div
             class="row"
-            data-fuel="${escapeHtml3(fuel.key)}"
+            data-fuel="${escapeHtml4(fuel.key)}"
             role="group"
-            aria-label="${escapeHtml3(`${fuel.label} price ${currentText}, ${lowLabel} ${lowText}`)}"
+            aria-label="${escapeHtml4(`${fuel.label} price ${currentText}, ${lowLabel} ${lowText}`)}"
           >
-            <span class="grade">${escapeHtml3(fuel.label)}</span>
+            <span class="grade">${escapeHtml4(fuel.label)}</span>
             <div class="price-block">
-              <span class="current">${escapeHtml3(currentText)}</span>
+              <span class="current">${escapeHtml4(currentText)}</span>
               <span class="low">
                 <svg
                   class="low-icon"
@@ -1129,8 +1491,8 @@
                 >
                   <path d="M12 5v14m0 0-6-6m6 6 6-6" />
                 </svg>
-                <span class="low-label">${escapeHtml3(lowLabel)}</span>
-                <span class="low-value">${escapeHtml3(lowText)}</span>
+                <span class="low-label">${escapeHtml4(lowLabel)}</span>
+                <span class="low-value">${escapeHtml4(lowText)}</span>
               </span>
             </div>
           </div>
@@ -1323,7 +1685,7 @@
               <path d="M14 10h2a2 2 0 0 1 2 2v6a2 2 0 0 0 4 0v-8l-2-3" />
             </svg>
           </div>
-          <span class="name">${escapeHtml3(name)}</span>
+          <span class="name">${escapeHtml4(name)}</span>
         </div>
         <div class="rows">${rows}</div>
       </ha-card>
@@ -1376,7 +1738,7 @@
     <path d="M8 20h8M12 16v4" />
   </svg>
 `;
-  var escapeHtml4 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml5 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -1628,14 +1990,14 @@
           (vm) => `
               <div
                 class="vm"
-                data-status="${escapeHtml4(vm.info.key)}"
-                data-tone="${escapeHtml4(vm.info.tone)}"
+                data-status="${escapeHtml5(vm.info.key)}"
+                data-tone="${escapeHtml5(vm.info.tone)}"
               >
                 ${PROXMOX_VM_ICON}
-                <span class="vm-name">${escapeHtml4(vm.name)}</span>
+                <span class="vm-name">${escapeHtml5(vm.name)}</span>
                 <span class="vm-status">
                   <span class="dot" aria-hidden="true"></span>
-                  <span class="status-label">${escapeHtml4(vm.info.label)}</span>
+                  <span class="status-label">${escapeHtml5(vm.info.label)}</span>
                 </span>
               </div>
             `
@@ -1643,15 +2005,15 @@
         return `
           <section
             class="node"
-            data-status="${escapeHtml4(node.info.key)}"
-            data-tone="${escapeHtml4(node.info.tone)}"
+            data-status="${escapeHtml5(node.info.key)}"
+            data-tone="${escapeHtml5(node.info.tone)}"
           >
             <div class="node-head">
               <span class="node-icon">${PROXMOX_SERVER_ICON}</span>
-              <span class="node-name">${escapeHtml4(node.name)}</span>
+              <span class="node-name">${escapeHtml5(node.name)}</span>
               <span class="status-pill">
                 <span class="dot" aria-hidden="true"></span>
-                <span class="status-label">${escapeHtml4(node.info.label)}</span>
+                <span class="status-label">${escapeHtml5(node.info.label)}</span>
               </span>
             </div>
             ${node.vms.length > 0 ? `<div class="vms">${vmsHtml}</div>` : ""}
@@ -1866,8 +2228,8 @@
           <span class="title">Proxmox</span>
           <span
             class="summary"
-            aria-label="${escapeHtml4(summaryAria.join(", "))}"
-          >${escapeHtml4(summaryParts.join(" \xB7 "))}</span>
+            aria-label="${escapeHtml5(summaryAria.join(", "))}"
+          >${escapeHtml5(summaryParts.join(" \xB7 "))}</span>
         </div>
         <div class="nodes">${nodesHtml}</div>
       </ha-card>
@@ -1889,7 +2251,7 @@
   var SOIL_DEFAULT_BUFFER = 5;
   var SOIL_DEFAULT_ICON = "mdi:watering-can";
   var SOIL_NEUTRAL_BACKGROUND = "hsla(0, 0%, 50%, 0.2)";
-  var escapeHtml5 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml6 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -1903,8 +2265,8 @@
         return "&#39;";
     }
   });
-  var clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  var roundHue = (hue) => Math.round(clamp(hue, 0, 120) * 10) / 10;
+  var clamp2 = (value, min, max) => Math.min(max, Math.max(min, value));
+  var roundHue = (hue) => Math.round(clamp2(hue, 0, 120) * 10) / 10;
   function readNumber2(value, fallback, name) {
     if (value === void 0 || value === null || value === "") {
       return fallback;
@@ -2156,11 +2518,11 @@
           pointer-events: none;
         }
       </style>
-      <ha-card data-zone="${escapeHtml5(zone)}" style="background-color: ${escapeHtml5(background)}">
+      <ha-card data-zone="${escapeHtml6(zone)}" style="background-color: ${escapeHtml6(background)}">
         <div class="content">
-          <ha-icon class="icon" icon="${escapeHtml5(icon)}" aria-hidden="true"></ha-icon>
-          <span class="name">${escapeHtml5(name)}</span>
-          <span class="value">${escapeHtml5(info.label)}</span>
+          <ha-icon class="icon" icon="${escapeHtml6(icon)}" aria-hidden="true"></ha-icon>
+          <span class="name">${escapeHtml6(name)}</span>
+          <span class="value">${escapeHtml6(info.label)}</span>
         </div>
       </ha-card>
     `;
@@ -6329,7 +6691,7 @@ ha-card {
     windy: "Windy",
     "windy-variant": "Windy"
   };
-  function escapeHtml6(value) {
+  function escapeHtml7(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => {
       switch (char) {
         case "&":
@@ -6654,8 +7016,8 @@ ha-card {
         const icon = this._icon(cond);
         return `
         <div class="day">
-          <div class="day-name ${isToday ? "today" : ""}">${escapeHtml6(label)}</div>
-          <div class="day-icon" title="${escapeHtml6(this._conditionLabel(cond))}">${icon}</div>
+          <div class="day-name ${isToday ? "today" : ""}">${escapeHtml7(label)}</div>
+          <div class="day-icon" title="${escapeHtml7(this._conditionLabel(cond))}">${icon}</div>
           <div class="day-lo">${loLabel}</div>
           <div class="bar"><div class="bar-fill" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${barColor};"></div></div>
           <div class="day-hi">${hiLabel}</div>
@@ -6674,9 +7036,9 @@ ha-card {
       const unit = this._tempUnit();
       const locale = this._hass?.locale?.language || void 0;
       const hasTemp = Number.isFinite(temp);
-      const tempDisplay = hasTemp ? `${Math.round(temp)}<span class="unit">${escapeHtml6(unit.replace("\xB0", ""))}\xB0</span>` : `<span class="temp-empty">\u2014</span>`;
+      const tempDisplay = hasTemp ? `${Math.round(temp)}<span class="unit">${escapeHtml7(unit.replace("\xB0", ""))}\xB0</span>` : `<span class="temp-empty">\u2014</span>`;
       const tempMain = hasTemp ? `${Math.round(temp)}` : "\u2014";
-      const tempUnit = hasTemp ? `\xB0${escapeHtml6(unit.replace("\xB0", ""))}` : "";
+      const tempUnit = hasTemp ? `\xB0${escapeHtml7(unit.replace("\xB0", ""))}` : "";
       const conditionLabel = this._conditionLabel(condition);
       const conditionIcon = this._icon(condition || "exceptional");
       const humidityLabel = Number.isFinite(humidity) ? `${Math.round(humidity)}%` : "\u2014";
@@ -6898,11 +7260,11 @@ ha-card {
               <div class="left">
                 <div class="condition">
                   ${conditionIcon}
-                  <span>${escapeHtml6(unavailable ? "Unavailable" : conditionLabel)}</span>
+                  <span>${escapeHtml7(unavailable ? "Unavailable" : conditionLabel)}</span>
                 </div>
                 <div class="temp">${tempMain}<span class="unit">${tempUnit}</span></div>
               </div>
-              <div class="name">${escapeHtml6(name)}</div>
+              <div class="name">${escapeHtml7(name)}</div>
             </div>
             <div class="meta">
               <div class="meta-item" title="Humidity">
@@ -6910,14 +7272,14 @@ ha-card {
                   <path d="M12 3.5c-2.8 3.2-5.5 6.7-5.5 9.8a5.5 5.5 0 1 0 11 0c0-3.1-2.7-6.6-5.5-9.8Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
                   <path d="M9.2 14.2c.2 1.4 1.3 2.5 2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
                 </svg>
-                <span>Humidity <strong>${escapeHtml6(humidityLabel)}</strong></span>
+                <span>Humidity <strong>${escapeHtml7(humidityLabel)}</strong></span>
               </div>
-              ${showFeels ? `<div class="meta-item">Feels like <strong>${escapeHtml6(feelsLabel)}</strong></div>` : `<div></div>`}
+              ${showFeels ? `<div class="meta-item">Feels like <strong>${escapeHtml7(feelsLabel)}</strong></div>` : `<div></div>`}
             </div>
           </div>
           <div class="divider"></div>
           <div class="forecast">
-            <div class="forecast-title">${escapeHtml6(String(this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS))}-Day Forecast</div>
+            <div class="forecast-title">${escapeHtml7(String(this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS))}-Day Forecast</div>
             ${dailyHtml}
           </div>
         </div>
