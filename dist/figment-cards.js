@@ -247,11 +247,15 @@
         :host { display: block; height: 100%; }
         ha-card {
           height: 100%;
-          border-radius: var(--ha-card-border-radius, 14px);
+          border-radius: var(--ha-card-border-radius, 16px);
           background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
           color: var(--primary-text-color, #e1e1e1);
           box-sizing: border-box;
           overflow: hidden;
+          border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 8%, transparent);
+        }
+        ha-card.on {
+          border-color: color-mix(in srgb, ${escapeHtml(color)} 28%, transparent);
         }
         .button {
           all: unset;
@@ -262,10 +266,10 @@
           width: 100%;
           height: 100%;
           min-height: 56px;
-          padding: 10px 14px;
+          padding: 12px 14px;
           cursor: pointer;
           position: relative;
-          transition: background-color 120ms ease, box-shadow 120ms ease;
+          transition: background-color 120ms ease, border-color 120ms ease;
         }
         .button:focus-visible {
           outline: 2px solid var(--primary-color, #4ea1ff);
@@ -276,9 +280,9 @@
           background: color-mix(in srgb, ${escapeHtml(color)} 14%, var(--ha-card-background, var(--card-background-color, #1c1c1c)));
         }
         .icon-wrap {
-          width: 36px;
-          height: 36px;
-          border-radius: 999px;
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -287,7 +291,7 @@
           flex: 0 0 auto;
         }
         .button.on .icon-wrap {
-          background: color-mix(in srgb, ${escapeHtml(color)} 20%, transparent);
+          background: color-mix(in srgb, ${escapeHtml(color)} 18%, transparent);
           color: ${escapeHtml(color)};
         }
         .icon {
@@ -304,9 +308,10 @@
           overflow: hidden;
           text-overflow: ellipsis;
           min-width: 0;
+          letter-spacing: 0.01em;
         }
         .button.on .name {
-          color: var(--primary-text-color, #f5efe6);
+          color: var(--primary-text-color, #f6efe4);
         }
         .empty {
           padding: 14px 16px;
@@ -314,7 +319,7 @@
           font-size: 13px;
         }
       </style>
-      <ha-card>
+      <ha-card class="${on ? "on" : "off"}">
         ${!config.entity ? `
           <div class="empty">Select an entity.</div>
         ` : `
