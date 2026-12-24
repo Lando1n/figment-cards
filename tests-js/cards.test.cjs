@@ -2340,6 +2340,78 @@ function throws(fn) {
   await tick();
   check("simple-button on state lights up", !!buttonCard.shadowRoot.querySelector(".button.on"), buttonCard.shadowRoot.innerHTML);
 
+
+  // --- Dimmer Button card ---
+  const DimmerCard = window.customElements.get("dimmer-button-card");
+  check("dimmer button element registered", !!DimmerCard);
+  check(
+    "dimmer button customCards entry",
+    window.customCards.some((card) => card.type === "dimmer-button-card" && card.name === "Dimmer Button" && card.preview === true),
+    JSON.stringify(window.customCards)
+  );
+
+  const dimmerStub = DimmerCard.getStubConfig();
+  check("dimmer button stub config", dimmerStub.entity === "" && dimmerStub.name === "" && dimmerStub.icon === "", JSON.stringify(dimmerStub));
+
+  const dimmerForm = DimmerCard.getConfigForm();
+  const dimmerFieldNames = dimmerForm.schema.map((field) => field.name);
+  check(
+    "dimmer button config form fields",
+    ["entity", "name", "icon"].every((name) => dimmerFieldNames.includes(name)) &&
+      dimmerForm.schema.find((field) => field.name === "entity").required === true &&
+      dimmerForm.schema.find((field) => field.name === "entity").selector?.entity?.domain === "light",
+    JSON.stringify(dimmerForm.schema)
+  );
+
+  const dimmerCard = document.createElement("dimmer-button-card");
+  dimmerCard.setConfig({ entity: "light.living_room", name: "Living Room" });
+  const dimmerCalls = [];
+  dimmerCard.hass = {
+    states: {
+      "light.living_room": { state: "on", attributes: { friendly_name: "Living Room", brightness: 173, rgb_color: [255, 180, 84] } },
+    },
+    callService: async (domain, service, data) => { dimmerCalls.push({ domain, service, data }); },
+  };
+  await tick();
+
+  check(
+    "dimmer button renders name",
+    dimmerCard.shadowRoot.textContent.includes("Living Room") && !dimmerCard.shadowRoot.textContent.includes("On"),
+    dimmerCard.shadowRoot.textContent
+  );
+  check("dimmer button on styling", !!dimmerCard.shadowRoot.querySelector(".button.on"), dimmerCard.shadowRoot.innerHTML);
+
+  dimmerCard.shadowRoot.querySelector(".main").click();
+  await tick();
+  check(
+    "dimmer button tap toggles light",
+    dimmerCalls.length === 1 && dimmerCalls[0].domain === "light" && dimmerCalls[0].service === "toggle" && dimmerCalls[0].data.entity_id === "light.living_room",
+    JSON.stringify(dimmerCalls)
+  );
+
+  dimmerCard.shadowRoot.querySelector(".controls-btn").click();
+  await tick();
+  check("dimmer button opens modal", !!dimmerCard.shadowRoot.querySelector(".modal"), dimmerCard.shadowRoot.innerHTML);
+
+  const slider = dimmerCard.shadowRoot.querySelector(".brightness");
+  slider.value = "40";
+  slider.dispatchEvent(new window.Event("change", { bubbles: true }));
+  await tick();
+  check(
+    "dimmer button brightness change calls light.turn_on",
+    dimmerCalls.some((c) => c.domain === "light" && c.service === "turn_on" && c.data.entity_id === "light.living_room" && c.data.brightness_pct === 40),
+    JSON.stringify(dimmerCalls)
+  );
+
+  const swatch = dimmerCard.shadowRoot.querySelector('.swatch[data-r="126"][data-g="200"][data-b="255"]');
+  swatch.click();
+  await tick();
+  check(
+    "dimmer button swatch calls light.turn_on with rgb_color",
+    dimmerCalls.some((c) => c.domain === "light" && c.service === "turn_on" && JSON.stringify(c.data.rgb_color) === JSON.stringify([126, 200, 255])),
+    JSON.stringify(dimmerCalls)
+  );
+
 console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((err) => {
