@@ -140,9 +140,8 @@ class ClimateCard extends HTMLElement {
   getGridOptions() {
     return {
       columns: 12,
-      rows: 2,
-      min_rows: 2,
       min_columns: 2,
+      rows: "auto",
     };
   }
 

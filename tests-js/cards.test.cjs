@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
 
-const BUNDLE_PATH = path.join(__dirname, "..", "dist", "hass-cards.js");
+const BUNDLE_PATH = path.join(__dirname, "..", "dist", "figment-cards.js");
 
 let failures = 0;
 function check(name, condition, detail) {
@@ -1228,7 +1228,7 @@ function throws(fn) {
   check(
     "climate card size",
     climateEl.getCardSize() === 2 && JSON.stringify(climateEl.getGridOptions()) ===
-      JSON.stringify({ columns: 12, rows: 2, min_rows: 2, min_columns: 2 }),
+      JSON.stringify({ columns: 12, min_columns: 2, rows: "auto" }),
     JSON.stringify(climateEl.getGridOptions())
   );
   check(
