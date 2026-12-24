@@ -2,7 +2,7 @@
 
 Shows current regular, premium, and diesel fuel prices from [GasBuddy](https://github.com/firstof9/ha-gasbuddy) sensors, along with the lowest price each grade reached over a configurable recent window. Set any fuel entity to leave that grade off the card; only the configured grades are displayed.
 
-In the sections view, the card recommends a 12-column width with 3 rows high and can be resized from 2 rows up. The card stretches to fill the cell you choose.
+In the sections view, the card recommends a 12-column width with rows sized to the configured fuel grades, and the layout stretches to fill the cell you choose.
 
 ![Gas Price card showing current prices and recent lows for two stations](images/gas-price-card.png)
 

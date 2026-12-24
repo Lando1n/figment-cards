@@ -170,14 +170,15 @@ class GasPriceCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 3;
+    return Math.max(2, this._configuredFuels().length + 1);
   }
 
   getGridOptions() {
+    const rows = Math.max(2, this._configuredFuels().length + 1);
     return {
       columns: 12,
-      rows: 3,
-      min_rows: 2,
+      rows,
+      min_rows: rows,
     };
   }
 
@@ -345,16 +346,30 @@ class GasPriceCard extends HTMLElement {
         return `
           <div
             class="row"
+            data-fuel="${escapeHtml(fuel.key)}"
             role="group"
             aria-label="${escapeHtml(`${fuel.label} price ${currentText}, ${lowLabel} ${lowText}`)}"
           >
             <span class="grade">${escapeHtml(fuel.label)}</span>
-            <div class="prices">
+            <div class="price-block">
               <span class="current">${escapeHtml(currentText)}</span>
-              <div class="low">
+              <span class="low">
+                <svg
+                  class="low-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M12 5v14m0 0-6-6m6 6 6-6" />
+                </svg>
                 <span class="low-label">${escapeHtml(lowLabel)}</span>
                 <span class="low-value">${escapeHtml(lowText)}</span>
-              </div>
+              </span>
             </div>
           </div>
         `;
@@ -372,9 +387,18 @@ class GasPriceCard extends HTMLElement {
           flex-direction: column;
           height: 100%;
           box-sizing: border-box;
-          padding: 12px 16px;
+          padding: 12px 14px;
           border-radius: var(--ha-card-border-radius, 16px);
           background: var(--ha-card-background, var(--card-background-color, #fff));
+          background: linear-gradient(
+            180deg,
+            color-mix(
+              in srgb,
+              var(--primary-color, #03a9f4) 8%,
+              var(--ha-card-background, var(--card-background-color, #fff))
+            ),
+            var(--ha-card-background, var(--card-background-color, #fff))
+          );
           color: var(--primary-text-color, #212121);
         }
         .header {
@@ -382,94 +406,149 @@ class GasPriceCard extends HTMLElement {
           align-items: center;
           gap: 10px;
           min-width: 0;
+          margin-bottom: 8px;
+        }
+        .icon-badge {
+          display: flex;
+          flex: 0 0 auto;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          background: rgba(3, 169, 244, 0.16);
+          background: color-mix(
+            in srgb,
+            var(--primary-color, #03a9f4) 16%,
+            transparent
+          );
+          color: var(--primary-color, #03a9f4);
         }
         .icon {
-          flex: 0 0 auto;
-          width: 22px;
-          height: 22px;
-          color: var(--primary-color, currentColor);
+          width: 20px;
+          height: 20px;
         }
         .name {
           min-width: 0;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-          font-size: 1rem;
-          font-weight: 500;
+          font-size: 1.05rem;
+          font-weight: 600;
           line-height: 1.2;
+          letter-spacing: -0.01em;
         }
         .rows {
           display: flex;
           flex: 1;
           flex-direction: column;
-          justify-content: space-evenly;
-          margin-top: 4px;
+          justify-content: center;
+          gap: 8px;
         }
         .row {
           display: flex;
-          align-items: baseline;
+          align-items: center;
           justify-content: space-between;
           gap: 12px;
-          padding: 5px 0;
-          border-top: 1px solid var(--divider-color, rgba(0, 0, 0, 0.12));
+          padding: 7px 10px;
+          border-radius: 12px;
+          border: 1px solid rgba(var(--fuel-rgb), 0.22);
+          background: linear-gradient(
+            135deg,
+            rgba(var(--fuel-rgb), 0.16),
+            rgba(var(--fuel-rgb), 0.05)
+          );
+          box-sizing: border-box;
         }
-        .row:first-child {
-          border-top: none;
+        .row[data-fuel="regular"] {
+          --fuel-color: #34d399;
+          --fuel-rgb: 52, 211, 153;
+        }
+        .row[data-fuel="premium"] {
+          --fuel-color: #fbbf24;
+          --fuel-rgb: 251, 191, 36;
+        }
+        .row[data-fuel="diesel"] {
+          --fuel-color: #60a5fa;
+          --fuel-rgb: 96, 165, 250;
         }
         .grade {
+          display: flex;
+          align-items: center;
+          gap: 8px;
           min-width: 0;
           font-size: 0.95rem;
-          font-weight: 500;
+          font-weight: 600;
+          letter-spacing: 0.01em;
         }
-        .prices {
+        .grade::before {
+          content: "";
+          flex: 0 0 auto;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: var(--fuel-color);
+          box-shadow: 0 0 0 4px rgba(var(--fuel-rgb), 0.18);
+        }
+        .price-block {
           display: flex;
-          align-items: baseline;
-          gap: 10px;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 2px;
           min-width: 0;
         }
         .current {
-          font-size: 1.35rem;
-          font-weight: 700;
-          line-height: 1.1;
+          font-size: 1.5rem;
+          font-weight: 800;
+          line-height: 1.05;
+          letter-spacing: -0.03em;
           font-variant-numeric: tabular-nums;
           white-space: nowrap;
         }
         .low {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          line-height: 1.15;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 2px 7px 2px 5px;
+          border-radius: 999px;
+          background: rgba(var(--fuel-rgb), 0.15);
           color: var(--secondary-text-color, #727272);
+          font-size: 0.68rem;
+          line-height: 1.2;
           white-space: nowrap;
         }
-        .low-label {
-          font-size: 0.68rem;
+        .low-icon {
+          flex: 0 0 auto;
+          width: 10px;
+          height: 10px;
+          color: var(--fuel-color);
         }
         .low-value {
-          font-size: 0.85rem;
-          font-weight: 500;
+          font-size: 0.76rem;
+          font-weight: 700;
           color: var(--primary-text-color, #212121);
           font-variant-numeric: tabular-nums;
         }
       </style>
       <ha-card>
         <div class="header">
-          <svg
-            class="icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16" />
-            <path d="M3 21h12" />
-            <rect x="7" y="6" width="4" height="4" rx="1" />
-            <path d="M14 10h2a2 2 0 0 1 2 2v6a2 2 0 0 0 4 0v-8l-2-3" />
-          </svg>
+          <div class="icon-badge" aria-hidden="true">
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              focusable="false"
+            >
+              <path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16" />
+              <path d="M3 21h12" />
+              <rect x="7" y="6" width="4" height="4" rx="1" />
+              <path d="M14 10h2a2 2 0 0 1 2 2v6a2 2 0 0 0 4 0v-8l-2-3" />
+            </svg>
+          </div>
           <span class="name">${escapeHtml(name)}</span>
         </div>
         <div class="rows">${rows}</div>

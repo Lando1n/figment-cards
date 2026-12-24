@@ -493,8 +493,30 @@ function throws(fn) {
     gasEl.getCardSize() === 3 &&
       gasGrid.columns === 12 &&
       gasGrid.rows === 3 &&
-      gasGrid.min_rows === 2,
+      gasGrid.min_rows === 3,
     JSON.stringify(gasGrid)
+  );
+  const fullGasEl = makeGasCard({
+    name: "All Grades",
+    regular: "sensor.station_regular",
+    premium: "sensor.station_premium",
+    diesel: "sensor.station_diesel",
+  });
+  const fullGasGrid = fullGasEl.getGridOptions();
+  check(
+    "gas price grid rows follow configured fuel count",
+    fullGasEl.getCardSize() === 4 &&
+      fullGasGrid.rows === 4 &&
+      fullGasGrid.min_rows === 4,
+    JSON.stringify(fullGasGrid)
+  );
+  check(
+    "gas price grades use distinct fuel accents",
+    gasEl.shadowRoot.querySelector('.row[data-fuel="regular"]') &&
+      gasEl.shadowRoot.querySelector('.row[data-fuel="premium"]') &&
+      gasEl.shadowRoot.querySelector("style").textContent.includes("--fuel-color: #34d399") &&
+      gasEl.shadowRoot.querySelector("style").textContent.includes("--fuel-color: #fbbf24") &&
+      gasEl.shadowRoot.querySelector("style").textContent.includes("--fuel-color: #60a5fa")
   );
   check(
     "gas price card fills its grid cell height",
@@ -530,6 +552,13 @@ function throws(fn) {
       dieselRows[0].querySelector(".low-value").textContent === "$4.39" &&
       dieselEl.shadowRoot.querySelector(".name").textContent === "Shell Diesel",
     dieselEl.shadowRoot.textContent
+  );
+  check(
+    "gas price single fuel uses compact grid rows",
+    dieselEl.getCardSize() === 2 &&
+      dieselEl.getGridOptions().rows === 2 &&
+      dieselEl.getGridOptions().min_rows === 2,
+    JSON.stringify(dieselEl.getGridOptions())
   );
   const customDaysRequest = customDaysHass.calls[0];
   check(
