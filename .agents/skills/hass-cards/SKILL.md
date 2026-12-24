@@ -3,7 +3,7 @@ name: hass-cards
 description: Building, changing, testing, or documenting dashboard cards in this monorepo. Use for card source, bundle, mock hass, jsdom test, screenshot, or docs work.
 ---
 
-# Hass Cards
+# Figment Cards
 
 ## Bundle anatomy
 

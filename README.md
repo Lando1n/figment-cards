@@ -1,4 +1,4 @@
-# Hass Cards
+# Figment Cards
 
 A collection of Home Assistant dashboard cards, distributed as one dashboard plugin.
 
@@ -18,7 +18,7 @@ The bundle installs as one Dashboard plugin. Cards appear in the picker and work
 
 ## Installation
 
-Open **Settings** → **Marketplace** in Home Assistant and add `Lando1n/hass-cards` from a link, then install **Hass Cards**. The badge at the top of this page opens the repository in your Marketplace. On Home Assistant 2026.10 or older, add `Lando1n/hass-cards` as a custom repository in HACS with the **Dashboard** category instead.
+Open **Settings** → **Marketplace** in Home Assistant and add `Lando1n/hass-cards` from a link, then install **Figment Cards**. The badge at the top of this page opens the repository in your Marketplace. On Home Assistant 2026.10 or older, add `Lando1n/hass-cards` as a custom repository in HACS with the **Dashboard** category instead.
 
 For manual installation, copy `dist/hass-cards.js` to your Home Assistant `config/www` directory and add `/local/hass-cards.js` as a JavaScript module resource in dashboards.
 
