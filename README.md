@@ -8,7 +8,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 
 | Card | What it does |
 | --- | --- |
-| [Climate](docs/climate-card.md) | Shows a room's temperature and humidity with a selectable primary metric. |
+| [Climate](docs/climate-card.md) | Shows an area's temperature and humidity from Area settings with a selectable primary metric. |
 | [Gas Price](docs/gas-price-card.md) | Shows regular, mid-grade, premium, and diesel prices from GasBuddy sensors with each grade's recent low. |
 | [Proxmox Status](docs/proxmox-status-card.md) | Shows Proxmox VE node statuses with each node's virtual machine statuses nested underneath. |
 | [Soil Moisture](docs/soil-moisture-card.md) | Shows a soil moisture sensor as a one-row tile with threshold-based background colours. |

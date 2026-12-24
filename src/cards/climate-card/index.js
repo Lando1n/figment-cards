@@ -1,4 +1,5 @@
-// Climate card: shows room temperature and humidity with a selectable primary metric.
+// Climate card: shows an area's temperature and humidity using the sensors
+// configured in Home Assistant Area settings.
 
 const DEFAULT_PRIMARY = "temperature";
 const PRIMARY_OPTIONS = new Set(["temperature", "humidity"]);
@@ -7,12 +8,10 @@ const METRICS = {
   temperature: {
     key: "temperature",
     label: "Temperature",
-    icon: "temperature",
   },
   humidity: {
     key: "humidity",
     label: "Humidity",
-    icon: "humidity",
   },
 };
 
@@ -64,9 +63,8 @@ function roomIcon() {
 class ClimateCard extends HTMLElement {
   static getStubConfig() {
     return {
+      area: "",
       name: "",
-      temperature_entity: "",
-      humidity_entity: "",
       primary: DEFAULT_PRIMARY,
     };
   }
@@ -74,19 +72,8 @@ class ClimateCard extends HTMLElement {
   static getConfigForm() {
     return {
       schema: [
-        { name: "name", label: "Room name (optional)", selector: { text: {} } },
-        {
-          name: "temperature_entity",
-          label: "Temperature entity",
-          required: true,
-          selector: { entity: { domain: "sensor" } },
-        },
-        {
-          name: "humidity_entity",
-          label: "Humidity entity",
-          required: true,
-          selector: { entity: { domain: "sensor" } },
-        },
+        { name: "area", label: "Area", required: true, selector: { area: {} } },
+        { name: "name", label: "Name (optional)", selector: { text: {} } },
         {
           name: "primary",
           label: "Primary metric",
@@ -117,11 +104,8 @@ class ClimateCard extends HTMLElement {
     if (!config || typeof config !== "object") {
       throw new Error("Invalid configuration");
     }
-    if (typeof config.temperature_entity !== "string" || !config.temperature_entity.trim()) {
-      throw new Error("temperature_entity is required");
-    }
-    if (typeof config.humidity_entity !== "string" || !config.humidity_entity.trim()) {
-      throw new Error("humidity_entity is required");
+    if (typeof config.area !== "string" || !config.area.trim()) {
+      throw new Error("area is required");
     }
     const primary = config.primary == null || config.primary === "" ? DEFAULT_PRIMARY : String(config.primary);
     if (!PRIMARY_OPTIONS.has(primary)) {
@@ -129,9 +113,8 @@ class ClimateCard extends HTMLElement {
     }
 
     this._config = {
+      area: config.area.trim(),
       name: config.name == null ? "" : String(config.name),
-      temperature_entity: config.temperature_entity.trim(),
-      humidity_entity: config.humidity_entity.trim(),
       primary,
     };
     this._render();
@@ -163,6 +146,23 @@ class ClimateCard extends HTMLElement {
     };
   }
 
+  _area() {
+    const areaId = this._config?.area;
+    if (!areaId) {
+      return null;
+    }
+    return this._hass?.areas?.[areaId] || null;
+  }
+
+  _metricEntityId(kind) {
+    const area = this._area();
+    if (!area) {
+      return null;
+    }
+    const entityId = kind === "humidity" ? area.humidity_entity_id : area.temperature_entity_id;
+    return typeof entityId === "string" && entityId ? entityId : null;
+  }
+
   _stateInfo(entityId) {
     const stateObj = this._hass?.states?.[entityId];
     if (!stateObj) {
@@ -180,15 +180,12 @@ class ClimateCard extends HTMLElement {
     if (this._config?.name?.trim()) {
       return this._config.name.trim();
     }
-    const primaryEntity = this._config?.primary === "humidity"
-      ? this._config?.humidity_entity
-      : this._config?.temperature_entity;
-    const stateObj = this._hass?.states?.[primaryEntity];
-    const friendly = stateObj?.attributes?.friendly_name;
-    if (typeof friendly === "string" && friendly.trim()) {
-      return friendly.trim();
+    const area = this._area();
+    const areaName = area?.name;
+    if (typeof areaName === "string" && areaName.trim()) {
+      return areaName.trim();
     }
-    return primaryEntity || "Climate";
+    return this._config?.area || "Climate";
   }
 
   _formatValue(info) {
@@ -224,12 +221,18 @@ class ClimateCard extends HTMLElement {
       return;
     }
 
-    const tempInfo = this._stateInfo(this._config.temperature_entity);
-    const humidityInfo = this._stateInfo(this._config.humidity_entity);
-    const primary = this._config.primary;
-    const secondary = primary === "temperature" ? "humidity" : "temperature";
-    const infoByKind = { temperature: tempInfo, humidity: humidityInfo };
+    const available = ["temperature", "humidity"].filter((kind) => this._metricEntityId(kind));
+    const primary = available.includes(this._config.primary)
+      ? this._config.primary
+      : (available[0] || this._config.primary);
+    const ordered = available.length > 0
+      ? [primary, ...available.filter((kind) => kind !== primary)]
+      : [];
+
     const name = this._displayName();
+    const metrics = ordered
+      .map((kind, index) => this._metricRow(kind, this._stateInfo(this._metricEntityId(kind)), index === 0))
+      .join("");
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -294,10 +297,8 @@ class ClimateCard extends HTMLElement {
           gap: 10px 14px;
           align-items: end;
         }
-        .metric-value,
-        .metric-label {
-          min-width: 0;
-          max-width: 100%;
+        .metrics.single {
+          grid-template-columns: 1fr;
         }
         .metric {
           min-width: 0;
@@ -325,6 +326,11 @@ class ClimateCard extends HTMLElement {
           width: 16px;
           height: 16px;
           flex: 0 0 auto;
+        }
+        .metric-value,
+        .metric-label {
+          min-width: 0;
+          max-width: 100%;
         }
         .metric-value {
           font-variant-numeric: tabular-nums;
@@ -376,6 +382,10 @@ class ClimateCard extends HTMLElement {
         .metric-primary.unavailable .metric-value {
           font-size: 1.4rem;
         }
+        .empty {
+          color: var(--secondary-text-color, #727272);
+          font-size: 0.95rem;
+        }
         @container (max-width: 220px) {
           ha-card {
             padding: 12px;
@@ -420,10 +430,9 @@ class ClimateCard extends HTMLElement {
           </div>
           <span class="name">${escapeHtml(name)}</span>
         </div>
-        <div class="metrics">
-          ${this._metricRow(primary, infoByKind[primary], true)}
-          ${this._metricRow(secondary, infoByKind[secondary], false)}
-        </div>
+        ${metrics
+          ? `<div class="metrics${ordered.length === 1 ? " single" : ""}">${metrics}</div>`
+          : `<div class="empty">No area temperature or humidity sensor set</div>`}
       </ha-card>
     `;
   }
@@ -435,6 +444,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "climate-card",
   name: "Climate",
-  description: "Show room temperature and humidity with a selectable primary metric.",
+  description: "Show an area's temperature and humidity from Area settings.",
   preview: true,
 });
