@@ -365,12 +365,12 @@ class ButtonCard extends HTMLElement {
   }
 }
 
-customElements.define("button-card", ButtonCard);
+customElements.define("simple-button-card", ButtonCard);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: "button-card",
-  name: "Button",
+  type: "simple-button-card",
+  name: "Simple Button",
   description: "Compact entity button with configurable actions.",
   preview: true,
 });
