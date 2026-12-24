@@ -8,6 +8,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 
 | Card | What it does |
 | --- | --- |
+| [Gas Price](docs/gas-price-card.md) | Shows regular, premium, and diesel prices from GasBuddy sensors with each grade's recent low. |
 | [Soil Moisture](docs/soil-moisture-card.md) | Shows a soil moisture sensor as a one-row tile with threshold-based background colours. |
 | [Team Tracker](docs/teamtracker-card.md) | Shows live sports scores and game states from a `ha-teamtracker` sensor. |
 

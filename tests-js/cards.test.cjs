@@ -342,6 +342,320 @@ function throws(fn) {
   );
 
 
+  // ---- Gas price card ----
+  const GasCard = window.customElements.get("gas-price-card");
+  check("gas price element registered", !!GasCard);
+  check(
+    "gas price customCards entry",
+    (window.customCards || []).some(
+      (card) =>
+        card.type === "gas-price-card" &&
+        card.name === "Gas Price" &&
+        card.description.includes("GasBuddy") &&
+        card.preview === true
+    )
+  );
+
+  const gasStub = GasCard.getStubConfig();
+  check(
+    "gas price stub config",
+    gasStub.name === "" &&
+      gasStub.regular === "" &&
+      gasStub.premium === "" &&
+      gasStub.diesel === "" &&
+      gasStub.days === 7,
+    JSON.stringify(gasStub)
+  );
+  const gasForm = GasCard.getConfigForm();
+  const gasFieldNames = gasForm.schema.map((field) => field.name);
+  check(
+    "gas price config form fields",
+    ["name", "regular", "premium", "diesel", "days"].every((name) =>
+      gasFieldNames.includes(name)
+    ) && gasForm.schema.every((field) => field.selector !== undefined),
+    JSON.stringify(gasForm.schema)
+  );
+  const gasDaysField = gasForm.schema.find((field) => field.name === "days");
+  check(
+    "gas price config form days bounds",
+    gasDaysField?.selector?.number?.min === 1 &&
+      gasDaysField?.selector?.number?.max === 30 &&
+      gasDaysField?.selector?.number?.step === 1,
+    JSON.stringify(gasDaysField)
+  );
+
+  function gasPriceState(price, unit = "USD/gallon", friendlyName = "") {
+    return {
+      state: String(price),
+      attributes: {
+        friendly_name: friendlyName,
+        unit_of_measurement: unit,
+      },
+    };
+  }
+
+  function makeGasHass(states, historyResolver) {
+    const calls = [];
+    const hass = {
+      states,
+      locale: { language: "en-US" },
+      language: "en",
+      connection: {
+        sendMessagePromise(message) {
+          calls.push(message);
+          if (historyResolver) {
+            return Promise.resolve(historyResolver(message));
+          }
+          return Promise.resolve({});
+        },
+      },
+    };
+    return { hass, calls };
+  }
+
+  function makeGasCard(config, hass) {
+    const el = document.createElement("gas-price-card");
+    el.setConfig(config);
+    document.body.appendChild(el);
+    if (hass) {
+      el.hass = hass;
+    }
+    return el;
+  }
+
+  const gasStates = {
+    "sensor.station_regular": gasPriceState(3.49, "USD/gallon", "Shell Regular Gas"),
+    "sensor.station_premium": gasPriceState(4.19, "USD/gallon", "Shell Premium Gas"),
+    "sensor.station_diesel": gasPriceState(4.59, "USD/gallon", "Shell Diesel"),
+  };
+  const gasConfig = {
+    name: "Shell Main St",
+    regular: "sensor.station_regular",
+    premium: "sensor.station_premium",
+    days: 7,
+  };
+  const gasHistory = {
+    "sensor.station_regular": [
+      { s: "3.69", t: 1000 },
+      { s: "3.29", t: 2000 },
+      { s: "unavailable", t: 3000 },
+      { s: "", t: 3100 },
+    ],
+    "sensor.station_premium": [{ state: "4.49", last_updated: 2000 }],
+  };
+  const firstGasHass = makeGasHass(gasStates, () => gasHistory);
+  const gasEl = makeGasCard(gasConfig, firstGasHass.hass);
+  await tick();
+  check("gas price shadow root exists", !!gasEl.shadowRoot);
+  check("gas price card renders ha-card", !!gasEl.shadowRoot.querySelector("ha-card"));
+  check(
+    "gas price configured station name rendered",
+    gasEl.shadowRoot.querySelector(".name").textContent === "Shell Main St"
+  );
+  check(
+    "gas price only configured fuel rows rendered",
+    gasEl.shadowRoot.querySelectorAll(".row").length === 2 &&
+      Array.from(gasEl.shadowRoot.querySelectorAll(".grade")).map((node) => node.textContent).join(",") ===
+        "Regular,Premium" &&
+      !gasEl.shadowRoot.textContent.includes("Diesel"),
+    gasEl.shadowRoot.textContent
+  );
+  const gasRows = gasEl.shadowRoot.querySelectorAll(".row");
+  check(
+    "gas price current and lowest prices rendered",
+    gasRows[0].querySelector(".current").textContent === "$3.49" &&
+      gasRows[0].querySelector(".low-value").textContent === "$3.29" &&
+      gasRows[0].querySelector(".low-label").textContent === "7-day low" &&
+      gasRows[1].querySelector(".current").textContent === "$4.19" &&
+      gasRows[1].querySelector(".low-value").textContent === "$4.19",
+    gasRows[0].textContent + " / " + gasRows[1].textContent
+  );
+  const gasRequest = firstGasHass.calls[0];
+  check(
+    "gas price history request payload",
+    firstGasHass.calls.length === 1 &&
+      gasRequest?.type === "history/history_during_period" &&
+      JSON.stringify(gasRequest?.entity_ids) ===
+        JSON.stringify(["sensor.station_regular", "sensor.station_premium"]) &&
+      gasRequest?.include_start_time_state === true &&
+      gasRequest?.significant_changes_only === false &&
+      gasRequest?.no_attributes === true &&
+      Math.abs(
+        new Date(gasRequest.end_time).getTime() -
+          new Date(gasRequest.start_time).getTime() -
+          7 * 24 * 60 * 60 * 1000
+      ) < 5000,
+    JSON.stringify(gasRequest)
+  );
+  const gasGrid = gasEl.getGridOptions();
+  check(
+    "gas price grid options numeric",
+    gasEl.getCardSize() === 3 &&
+      gasGrid.columns === 12 &&
+      gasGrid.rows === 3 &&
+      gasGrid.min_rows === 2,
+    JSON.stringify(gasGrid)
+  );
+  check(
+    "gas price card fills its grid cell height",
+    gasEl.shadowRoot.querySelector("style").textContent.includes("height: 100%")
+  );
+  check(
+    "gas price inline svg icon rendered",
+    !!gasEl.shadowRoot.querySelector("svg.icon") &&
+      gasEl.shadowRoot.querySelector("svg.icon").getAttribute("stroke") === "currentColor"
+  );
+
+  const customDaysHass = makeGasHass(
+    { "sensor.station_diesel": gasStates["sensor.station_diesel"] },
+    () => ({
+      "sensor.station_diesel": [
+        { s: "4.79", t: 1000 },
+        { s: "4.39", t: 2000 },
+      ],
+    })
+  );
+  const dieselEl = makeGasCard(
+    { diesel: "sensor.station_diesel", days: "14" },
+    customDaysHass.hass
+  );
+  await tick();
+  const dieselRows = dieselEl.shadowRoot.querySelectorAll(".row");
+  check(
+    "gas price diesel only with custom window and name fallback",
+    dieselRows.length === 1 &&
+      dieselRows[0].querySelector(".grade").textContent === "Diesel" &&
+      dieselRows[0].querySelector(".low-label").textContent === "14-day low" &&
+      dieselRows[0].querySelector(".current").textContent === "$4.59" &&
+      dieselRows[0].querySelector(".low-value").textContent === "$4.39" &&
+      dieselEl.shadowRoot.querySelector(".name").textContent === "Shell Diesel",
+    dieselEl.shadowRoot.textContent
+  );
+  const customDaysRequest = customDaysHass.calls[0];
+  check(
+    "gas price custom days request window",
+    Math.abs(
+      new Date(customDaysRequest.end_time).getTime() -
+        new Date(customDaysRequest.start_time).getTime() -
+        14 * 24 * 60 * 60 * 1000
+    ) < 5000 &&
+      JSON.stringify(customDaysRequest.entity_ids) === JSON.stringify(["sensor.station_diesel"]),
+    JSON.stringify(customDaysRequest)
+  );
+
+  let resolvePendingHistory;
+  const pendingStates = { "sensor.station_regular": gasStates["sensor.station_regular"] };
+  const pendingCalls = [];
+  const pendingHass = {
+    states: pendingStates,
+    locale: { language: "en-US" },
+    connection: {
+      sendMessagePromise(message) {
+        pendingCalls.push(message);
+        return new Promise((resolve) => {
+          resolvePendingHistory = resolve;
+        });
+      },
+    },
+  };
+  const pendingEl = makeGasCard(
+    { regular: "sensor.station_regular" },
+    pendingHass
+  );
+  check(
+    "gas price uses current price before history resolves",
+    pendingEl.shadowRoot.querySelector(".low-value").textContent === "$3.49"
+  );
+  resolvePendingHistory({
+    "sensor.station_regular": [
+      { s: "3.19", t: 1000 },
+      { s: "3.59", t: 2000 },
+    ],
+  });
+  await tick();
+  check(
+    "gas price updates lowest price after history resolves",
+    pendingEl.shadowRoot.querySelector(".low-value").textContent === "$3.19"
+  );
+
+  const unavailableHass = makeGasHass(
+    { "sensor.station_regular": gasPriceState("unavailable") },
+    () => ({
+      "sensor.station_regular": [{ s: "3.11", t: 1000 }],
+    })
+  );
+  const gasUnavailableEl = makeGasCard(
+    { regular: "sensor.station_regular" },
+    unavailableHass.hass
+  );
+  await tick();
+  check(
+    "gas price unavailable current still shows history low",
+    gasUnavailableEl.shadowRoot.querySelector(".current").textContent === "—" &&
+      gasUnavailableEl.shadowRoot.querySelector(".low-value").textContent === "$3.11",
+    gasUnavailableEl.shadowRoot.textContent
+  );
+
+  const euroHass = makeGasHass({
+    "sensor.station_regular": gasPriceState(1.899, "EUR/liter", "Euro Regular"),
+  });
+  const euroEl = makeGasCard({ regular: "sensor.station_regular" }, euroHass.hass);
+  await tick();
+  check(
+    "gas price formats currency from unit of measurement",
+    euroEl.shadowRoot.querySelector(".current").textContent.includes("€") &&
+      euroEl.shadowRoot.querySelector(".current").textContent.includes("1.899"),
+    euroEl.shadowRoot.querySelector(".current").textContent
+  );
+
+  check(
+    "gas price requires at least one fuel entity",
+    throws(() => document.createElement("gas-price-card").setConfig({})) &&
+      throws(() => document.createElement("gas-price-card").setConfig(null)) &&
+      throws(() =>
+        document.createElement("gas-price-card").setConfig({
+          regular: "",
+          premium: " ",
+          diesel: null,
+        })
+      )
+  );
+  check(
+    "gas price rejects invalid days",
+    throws(() =>
+      document.createElement("gas-price-card").setConfig({
+        regular: "sensor.station_regular",
+        days: 0,
+      })
+    ) &&
+      throws(() =>
+        document.createElement("gas-price-card").setConfig({
+          regular: "sensor.station_regular",
+          days: 31,
+        })
+      ) &&
+      throws(() =>
+        document.createElement("gas-price-card").setConfig({
+          regular: "sensor.station_regular",
+          days: 7.5,
+        })
+      ) &&
+      throws(() =>
+        document.createElement("gas-price-card").setConfig({
+          regular: "sensor.station_regular",
+          days: "abc",
+        })
+      )
+  );
+  check(
+    "gas price rejects non-string entity",
+    throws(() =>
+      document.createElement("gas-price-card").setConfig({
+        regular: 42,
+      })
+    )
+  );
+
   // ---- Teamtracker card ----
   const TeamCard = window.customElements.get("teamtracker-card");
   check("teamtracker element registered", !!TeamCard);
