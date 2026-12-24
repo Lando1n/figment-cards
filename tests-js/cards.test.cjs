@@ -1225,7 +1225,7 @@ function throws(fn) {
   check(
     "climate card size",
     climateEl.getCardSize() === 2 && JSON.stringify(climateEl.getGridOptions()) ===
-      JSON.stringify({ columns: 12, rows: 2, min_rows: 2, min_columns: 2 }),
+      JSON.stringify({ columns: 12, min_columns: 2, rows: "auto" }),
     JSON.stringify(climateEl.getGridOptions())
   );
   check(
