@@ -2384,11 +2384,60 @@
   var TENNIS_HEADSHOT_URL = "https://a.espncdn.com/i/headshots/tennis/players/full/";
   var ERROR_HEADSHOT_URL = "https://cdn-icons-png.freepik.com/512/9706/9706583.png";
 
+  // node_modules/lit-html/directive.js
+  var t3 = { ATTRIBUTE: 1, CHILD: 2, PROPERTY: 3, BOOLEAN_ATTRIBUTE: 4, EVENT: 5, ELEMENT: 6 };
+  var e4 = (t4) => (...e5) => ({ _$litDirective$: t4, values: e5 });
+  var i5 = class {
+    constructor(t4) {
+    }
+    get _$AU() {
+      return this._$AM._$AU;
+    }
+    _$AT(t4, e5, i7) {
+      this._$Ct = t4, this._$AM = e5, this._$Ci = i7;
+    }
+    _$AS(t4, e5) {
+      return this.update(t4, e5);
+    }
+    update(t4, e5) {
+      return this.render(...e5);
+    }
+  };
+
+  // node_modules/lit-html/directives/style-map.js
+  var n4 = "important";
+  var i6 = " !" + n4;
+  var o5 = e4(class extends i5 {
+    constructor(t4) {
+      if (super(t4), t4.type !== t3.ATTRIBUTE || "style" !== t4.name || t4.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+    }
+    render(t4) {
+      return Object.keys(t4).reduce((e5, r4) => {
+        const s4 = t4[r4];
+        return null == s4 ? e5 : e5 + `${r4 = r4.includes("-") ? r4 : r4.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g, "-$&").toLowerCase()}:${s4};`;
+      }, "");
+    }
+    update(e5, [r4]) {
+      const { style: s4 } = e5.element;
+      if (void 0 === this.ft) return this.ft = new Set(Object.keys(r4)), this.render(r4);
+      for (const t4 of this.ft) null == r4[t4] && (this.ft.delete(t4), t4.includes("-") ? s4.removeProperty(t4) : s4[t4] = null);
+      for (const t4 in r4) {
+        const e6 = r4[t4];
+        if (null != e6) {
+          this.ft.add(t4);
+          const r5 = "string" == typeof e6 && e6.endsWith(i6);
+          t4.includes("-") || r5 ? s4.setProperty(t4, r5 ? e6.slice(0, -11) : e6, r5 ? n4 : "") : s4[t4] = e6;
+        }
+      }
+      return E;
+    }
+  });
+
   // src/cards/teamtracker-card/render_bye.js
   function renderBye(c4) {
     const htmlTemplate = b2`
     <ha-card>
-        <div class="card">
+        <div class="card" style=${o5({ "--team-accent": c4.color?.[c4.byeTeam] || "transparent", "--opponent-accent": "transparent" })}>
             <img class="team-bg" src="${c4.logoBG[c4.byeTeam]}"
                 onerror="this.onerror=null; this.src='${c4.logoBGAlternate[c4.byeTeam]}';" />
             <div class="card-content">
@@ -2448,60 +2497,11 @@
     return htmlTemplate;
   }
 
-  // node_modules/lit-html/directive.js
-  var t3 = { ATTRIBUTE: 1, CHILD: 2, PROPERTY: 3, BOOLEAN_ATTRIBUTE: 4, EVENT: 5, ELEMENT: 6 };
-  var e4 = (t4) => (...e5) => ({ _$litDirective$: t4, values: e5 });
-  var i5 = class {
-    constructor(t4) {
-    }
-    get _$AU() {
-      return this._$AM._$AU;
-    }
-    _$AT(t4, e5, i7) {
-      this._$Ct = t4, this._$AM = e5, this._$Ci = i7;
-    }
-    _$AS(t4, e5) {
-      return this.update(t4, e5);
-    }
-    update(t4, e5) {
-      return this.render(...e5);
-    }
-  };
-
-  // node_modules/lit-html/directives/style-map.js
-  var n4 = "important";
-  var i6 = " !" + n4;
-  var o5 = e4(class extends i5 {
-    constructor(t4) {
-      if (super(t4), t4.type !== t3.ATTRIBUTE || "style" !== t4.name || t4.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
-    }
-    render(t4) {
-      return Object.keys(t4).reduce((e5, r4) => {
-        const s4 = t4[r4];
-        return null == s4 ? e5 : e5 + `${r4 = r4.includes("-") ? r4 : r4.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g, "-$&").toLowerCase()}:${s4};`;
-      }, "");
-    }
-    update(e5, [r4]) {
-      const { style: s4 } = e5.element;
-      if (void 0 === this.ft) return this.ft = new Set(Object.keys(r4)), this.render(r4);
-      for (const t4 of this.ft) null == r4[t4] && (this.ft.delete(t4), t4.includes("-") ? s4.removeProperty(t4) : s4[t4] = null);
-      for (const t4 in r4) {
-        const e6 = r4[t4];
-        if (null != e6) {
-          this.ft.add(t4);
-          const r5 = "string" == typeof e6 && e6.endsWith(i6);
-          t4.includes("-") || r5 ? s4.setProperty(t4, r5 ? e6.slice(0, -11) : e6, r5 ? n4 : "") : s4[t4] = e6;
-        }
-      }
-      return E;
-    }
-  });
-
   // src/cards/teamtracker-card/render_in.js
   function renderIn(c4) {
     const htmlTemplate = b2`
     <ha-card>
-        <div class="card">
+        <div class="card" style=${o5({ "--team-accent": c4.color[1], "--opponent-accent": c4.color[2] })}>
             <div class="title">${c4.title}</div>
             <img class="team-bg" src="${c4.logoBG[1]}"
                 onerror="this.onerror=null; this.src='${c4.logoBGAlternate[1]}';" />
@@ -2587,7 +2587,7 @@
   function renderNotFound(c4) {
     const htmlTemplate = b2`
         <ha-card>
-            <div class="card">
+            <div class="card" style="--team-accent: transparent; --opponent-accent: transparent;">
                 <div class="title">${c4.title}</div>
                 <img class="team-bg" src="${c4.notFoundLogoBG}" />
                 <div class="card-content">
@@ -2610,7 +2610,7 @@
   function renderPost(c4) {
     const htmlTemplate = b2`
     <ha-card>
-        <div class="card">
+        <div class="card" style=${o5({ "--team-accent": c4.color[1], "--opponent-accent": c4.color[2] })}>
             <div class="title">${c4.title}</div>
             <img class="team-bg" src="${c4.logoBG[1]}"
                 onerror="this.onerror=null; this.src='${c4.logoBGAlternate[1]}';" />
@@ -2651,7 +2651,7 @@
   function renderPre(c4) {
     const htmlTemplate = b2`
     <ha-card>
-        <div class="card">
+        <div class="card" style=${o5({ "--team-accent": c4.color[1], "--opponent-accent": c4.color[2] })}>
             <div class="title">${c4.title}</div>
             <img class="team-bg" src="${c4.logoBG[1]}"
                 onerror="this.onerror=null; this.src='${c4.logoBGAlternate[1]}';" />
@@ -3395,67 +3395,257 @@
   // src/cards/teamtracker-card/styles.js
   var cardStyles = i`
 :host { display: block; height: 100%; }
-ha-card { display: block; height: 100%; }
-.card { position: relative; overflow: hidden; padding: 16px 16px 20px; font-weight: 400; border-radius: var(--ha-card-border-radius, 10px); box-sizing: border-box; height: 100%; }
-.title { text-align: center; font-size: 1.2em; font-weight: 500; }
-.team-bg { opacity: 0.08; position: absolute; top: -20%; left: -20%; width: 58%; z-index: 0; }
-.opponent-bg { opacity: 0.08; position: absolute; top: -20%; right: -20%; width: 58%; z-index: 0; }
-.card-content { display: flex; justify-content: space-evenly; align-items: center; text-align: center; position: relative; z-index: 1; }
-.team { text-align: center; width: 35%; }
-.team img { max-width: 90px; }
-.logo { max-height: 6.5em; }
-.score { font-size: var(--score_size, 3em); opacity: var(--score_opacity, 1); text-align: center; line-height: 1; }
-.line { height: 1px; background-color: var(--primary-text-color); margin:10px 0; }
-.left-clickable { text-decoration: none; color: inherit; }
-.right-clickable { text-decoration: none; color: inherit; }
-.bottom-clickable { text-decoration: none; color: inherit; }
+ha-card {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--ha-card-border-radius, 16px);
+  background: var(--ha-card-background, var(--card-background-color, #fff));
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 16px 14px;
+  box-sizing: border-box;
+  height: 100%;
+  color: var(--primary-text-color, #212121);
+  background:
+    radial-gradient(ellipse 55% 70% at 18% 35%, color-mix(in srgb, var(--team-accent, transparent) 12%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 70% at 82% 35%, color-mix(in srgb, var(--opponent-accent, transparent) 12%, transparent), transparent 70%),
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--primary-text-color, #212121) 2%, var(--ha-card-background, var(--card-background-color, #fff))),
+      var(--ha-card-background, var(--card-background-color, #fff)) 45%,
+      color-mix(in srgb, var(--primary-text-color, #212121) 2%, var(--ha-card-background, var(--card-background-color, #fff)))
+    );
+  container-type: size;
+  container-name: teamtracker;
+}
+
+/* Hide legacy watermark logos (kept in DOM for compatibility) */
+.team-bg, .opponent-bg { display: none; }
+
+.title {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secondary-text-color, #6b7280);
+  margin-bottom: 10px;
+  min-height: 0;
+}
+.title:empty { display: none; margin: 0; }
+
+.card-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  gap: 8px;
+}
+
+.team {
+  text-align: center;
+  width: 34%;
+  min-width: 0;
+}
+.team img.logo, .logo {
+  max-width: 92px;
+  max-height: 92px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+}
+.name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-top: 6px;
+  color: var(--primary-text-color, #212121);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank {
+  display: var(--rank-display, inline);
+  font-size: 0.78em;
+  color: var(--secondary-text-color, #6b7280);
+  font-weight: 500;
+  margin-right: 2px;
+}
+.record {
+  font-size: 0.82rem;
+  color: var(--secondary-text-color, #6b7280);
+  margin-top: 3px;
+  min-height: 1.1em;
+}
+
+.score {
+  font-size: var(--score_size, 3em);
+  opacity: var(--score_opacity, 1);
+  text-align: center;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--primary-text-color, #1f2d3a);
+  font-variant-numeric: tabular-nums;
+  min-width: 0.9em;
+}
+.divider {
+  font-size: 1.4rem;
+  text-align: center;
+  margin: 0 2px;
+  color: var(--secondary-text-color, #9aa5af);
+  opacity: 0.6;
+  align-self: center;
+}
+
+.possession {
+  opacity: var(--possession-opacity, 1);
+  font-size: 1.6rem;
+  line-height: 1;
+  text-align: center;
+  color: var(--secondary-text-color, #6b7280);
+  width: 14px;
+  flex: 0 0 14px;
+}
+
+.left-clickable, .right-clickable, .bottom-clickable {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
 .disabled { pointer-events: none; cursor: default; }
 
-.possession { opacity: var(--possession-opacity, 1); font-size: 2.5em; text-align: center; font-weight:900; }
-.divider { font-size: 2.5em; text-align: center; margin: 0 4px; }
-.name { font-size: 1.4em; margin-bottom: 4px; }
-.rank { display: var(--rank-display, inline); font-size:0.8em; }
-.record { font-size:1.0em; height 1.0em; }
-.timeouts-wrapper { margin: 0.4em auto; width: 70%; display: var(--timeouts-display, inline); }
-.timeout { height: 0.6em; border-radius: 0.3em; background-color: var(--timeout-color, #000000); border: var(--timeout-border, 1px) solid var(--timeout-border-color, #ffffff); width: 20%; display: inline-block; margin: 0.4em auto; position: relative; opacity: var(--timeout-opacity, 0.2); }
-.bases { display: var(--bases-display, inherit); font-size: 2.5em; text-align: center; font-weight:900; }
+.timeouts-wrapper {
+  margin: 8px auto 0;
+  width: 72%;
+  max-width: 90px;
+  display: var(--timeouts-display, flex);
+  justify-content: center;
+  gap: 5px;
+  min-height: 0;
+}
+.timeout {
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--timeout-color, #9aa5af);
+  border: var(--timeout-border, 0px) solid var(--timeout-border-color, transparent);
+  width: 28%;
+  display: inline-block;
+  margin: 0;
+  position: relative;
+  opacity: var(--timeout-opacity, 0.2);
+  transition: opacity 0.2s ease;
+}
+
+.bases { display: var(--bases-display, inherit); font-size: 2.2em; text-align: center; font-weight: 900; line-height: 0.9; color: var(--secondary-text-color, #6b7280); }
 .on-base { opacity: var(--on-base-opacity, 1); display: inline-block; }
 .pitcher { opacity: 0.0; display: inline-block; }
-.in-row1 { font-size: 1em; height: 1em; margin: 6px 0 2px; }
-.in-row2 { ; font-size: 1em; height: 1em; margin: 6px 0 2px; }
-.in-row1, .in-row2 { display: flex; justify-content: space-between; align-items: center; margin: 2px 0; }
-.last-play { font-size: 1.2em; width: 100%; white-space: nowrap; overflow: hidden; box-sizing: border-box; }
-.last-play p { animation : slide var(--last-play-speed, 18s) linear infinite; display: inline-block; padding-left: 100%; margin: 2px 0 12px; }
+.outs { display: var(--outs-display, inherit); text-align: center; font-size: 0.85rem; color: var(--secondary-text-color, #6b7280); margin-top: 2px; }
+
+.line {
+  height: 1px;
+  background-color: var(--divider-color, rgba(128,128,128,0.15));
+  margin: 10px 0;
+}
+
+.in-row1 { font-size: 0.92rem; min-height: 1em; margin: 4px 0 2px; }
+.in-row2 { font-size: 0.85rem; min-height: 1em; margin: 4px 0 2px; color: var(--secondary-text-color, #6b7280); }
+.in-row1, .in-row2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.venue, .location { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.down-distance, .network { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.network { color: var(--secondary-text-color, #6b7280); }
+
+.play-clock {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  margin: 10px auto 4px;
+  padding: 5px 12px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-text-color, #212121) 5%, transparent);
+  color: var(--primary-text-color, #212121);
+  min-height: 0;
+}
+.play-clock:empty { display: none; }
+
+.last-play { font-size: 0.85rem; width: 100%; white-space: nowrap; overflow: hidden; box-sizing: border-box; color: var(--secondary-text-color, #6b7280); }
+.last-play p { animation : slide var(--last-play-speed, 18s) linear infinite; display: inline-block; padding-left: 100%; margin: 2px 0 4px; }
 @keyframes slide { 0%   { transform: translate(0, 0); } 100% { transform: translate(-100%, 0); } }
-.down-distance { text-align: right; }
-.play-clock { font-size: 1.4em; height: 1.4em; text-align: center; }
-.outs { display: var(--outs-display, inherit); text-align: center; }
 
-.bar-wrapper { display: var(--bar-display, inherit) }
-.bar-text { text-align: center; }
-.bar-flex { width: 100%; display: flex; justify-content: center; margin-top: 4px; }
-.bar-right { width: var(--bar-length, 0); background-color: var(--bar-color, red); height: 0.8em; border-radius: 0 0.4em 0.4em 0; border: var(--bar-border, 1px) solid var(--bar-border-color, lightgrey); border-left: 0; transition: all 1s ease-out; }
-.bar-left { width: var(--bar-length, 0); background-color: var(--bar-color, blue); height: 0.8em; border-radius: 0.4em 0 0 0.4em; border: var(--bar-border, 1px) solid var(--bar-border-color, lightgrey); border-right: 0; transition: all 1s ease-out; }
-.bar { display: flex; align-items: center; }
-.bar1-label { flex: 0 0 10px; padding: 0 10px 0 0; margin-top: 4px; }
-.bar2-label { flex: 0 0 10px; padding: 0 0 0 10px; text-align: right; margin-top: 4px; }
-.in-series-info { display: var(--series-summary-display, none); font-size: 1.2em; text-align: center; margin: 4px; }
+.bar-wrapper { display: var(--bar-display, inherit); margin-top: 6px; }
+.bar-text { text-align: center; font-size: 0.78rem; color: var(--secondary-text-color, #6b7280); margin-bottom: 4px; }
+.bar-flex { width: 100%; display: flex; justify-content: center; margin-top: 2px; }
+.bar-right { width: var(--bar-length, 0); background-color: var(--bar-color, red); height: 0.55em; border-radius: 0 999px 999px 0; border: var(--bar-border, 0px) solid var(--bar-border-color, transparent); border-left: 0; transition: all 1s ease-out; min-width: 0; }
+.bar-left { width: var(--bar-length, 0); background-color: var(--bar-color, blue); height: 0.55em; border-radius: 999px 0 0 999px; border: var(--bar-border, 0px) solid var(--bar-border-color, transparent); border-right: 0; transition: all 1s ease-out; min-width: 0; }
+.bar { display: flex; align-items: center; gap: 6px; }
+.bar1-label { flex: 0 0 auto; font-size: 0.75rem; color: var(--secondary-text-color, #6b7280); min-width: 28px; padding: 0; margin-top: 0; }
+.bar2-label { flex: 0 0 auto; font-size: 0.75rem; color: var(--secondary-text-color, #6b7280); min-width: 28px; text-align: right; padding: 0; margin-top: 0; }
 
-.gameday { font-size: 1.4em; height: 1.4em; }
-.gamedate { font-size: 1.1em; height: 1.1em; }
-.gametime { font-size: 1.1em; height: 1.1em; }
-.pre-row1 { font-weight: 500; font-size: 1.2em; height: 1.2em; margin: 6px 0 2px; }
-.pre-row1, .pre-row2, .pre-row3 { display: flex; justify-content: space-between; align-items: center; margin: 2px 0; }
-.pre-series-info { display: var(--series-summary-display, none); font-size: 1.2em; text-align: center; margin: 4px; }
+.in-series-info { display: var(--series-summary-display, none); font-size: 0.85rem; text-align: center; margin: 6px 0 2px; color: var(--secondary-text-color, #6b7280); }
 
-.post-row1 { font-size: 1.2em; text-align: center; }
-.post-series-info { display: var(--series-summary-display, none); font-size: 1.2em; text-align: center; margin: 4px; }
+.gameday { font-size: 1rem; font-weight: 600; height: auto; color: var(--primary-text-color, #212121); }
+.gamedate { font-size: 0.9rem; height: auto; color: var(--secondary-text-color, #6b7280); margin-top: 4px; }
+.gametime { font-size: 1rem; height: auto; color: var(--secondary-text-color, #6b7280); margin-top: 2px; font-weight: 500; }
+.pre-row1 { font-weight: 500; font-size: 0.95rem; min-height: 1em; margin: 4px 0 2px; }
+.pre-row1, .pre-row2, .pre-row3 { display: flex; justify-content: space-between; align-items: center; margin: 2px 0; gap: 8px; font-size: 0.85rem; }
+.pre-row2, .pre-row3 { color: var(--secondary-text-color, #6b7280); }
+.pre-series-info { display: var(--series-summary-display, none); font-size: 0.85rem; text-align: center; margin: 6px 0 2px; color: var(--secondary-text-color, #6b7280); }
 
-.notFound1 { font-size: 1.4em; line-height: 1.2em; text-align: center; width: 100%; margin-bottom: 4px; }
-.notFound2 { font-size: 1.4em; line-height: 1.2em; text-align: center; width: 100%; margin-bottom: 4px; }
+.post-row1 { font-size: 0.95rem; font-weight: 600; text-align: center; color: var(--secondary-text-color, #6b7280); margin-top: 4px; }
+.post-series-info { display: var(--series-summary-display, none); font-size: 0.85rem; text-align: center; margin: 4px 0; color: var(--secondary-text-color, #6b7280); }
 
-.bye { font-size: 1.8em; text-align: center; width: 50%; }
+.notFound1 { font-size: 1.2em; line-height: 1.2em; text-align: center; width: 100%; margin-bottom: 4px; }
+.notFound2 { font-size: 1.1em; line-height: 1.2em; text-align: center; width: 100%; margin-bottom: 4px; color: var(--secondary-text-color, #6b7280); }
+.notFoundLeague { color: var(--secondary-text-color, #6b7280); margin-top: 4px; font-size: 0.9rem; }
 
+.bye { font-size: 1.4em; text-align: center; width: 50%; color: var(--secondary-text-color, #6b7280); font-weight: 600; }
+
+/* ---------- Compact / 1-row adaptive layout ---------- */
+@container teamtracker (max-height: 150px) {
+  .card {
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .title { display: none; }
+  .card-content { gap: 6px; }
+  .team { width: 28%; display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; }
+  .team:last-child { justify-content: flex-end; text-align: right; }
+  .left-clickable, .right-clickable { display: flex; align-items: center; gap: 8px; }
+  .team:last-child .right-clickable { flex-direction: row-reverse; }
+  .logo { max-width: 44px; max-height: 44px; flex: 0 0 auto; }
+  .name { font-size: 0.95rem; margin-top: 0; }
+  .record { display: none; }
+  .timeouts-wrapper { display: none !important; }
+  .score { font-size: 1.9rem !important; }
+  .divider { font-size: 1rem; }
+  .possession { font-size: 1rem; width: 10px; flex-basis: 10px; }
+  .play-clock {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    margin: 0;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .line, .in-row1, .in-row2, .last-play, .bar-wrapper, .in-series-info, .pre-row1, .pre-row2, .pre-row3, .pre-series-info, .post-series-info, .bases, .outs { display: none !important; }
+  .post-row1 { font-size: 0.72rem; margin: 0; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .gameday { display: none; }
+  .gamedate { display: none; }
+  .gametime { font-size: 0.85rem; margin-top: 0; }
+  .gamewrapper { min-width: 72px; }
+  .bye { font-size: 1rem; }
+}
 `;
 
   // src/cards/teamtracker-card/languages/de.js
@@ -5515,7 +5705,7 @@ ha-card { display: block; height: 100%; }
       return {
         columns: 12,
         rows,
-        min_rows: 3
+        min_rows: 1
       };
     }
     _demoStateObj() {

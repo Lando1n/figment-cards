@@ -1,4 +1,5 @@
 import { html } from "lit";
+import { styleMap } from 'lit/directives/style-map.js';
 
 
 // Define the rendering function
@@ -6,7 +7,7 @@ export function renderBye(c) {
     // Render the HTML template using the provided object `c`
     const htmlTemplate = html`
     <ha-card>
-        <div class="card">
+        <div class="card" style=${styleMap({"--team-accent": c.color?.[c.byeTeam] || "transparent", "--opponent-accent": "transparent"})}>
             <img class="team-bg" src="${c.logoBG[c.byeTeam]}"
                 onerror="this.onerror=null; this.src='${c.logoBGAlternate[c.byeTeam]}';" />
             <div class="card-content">

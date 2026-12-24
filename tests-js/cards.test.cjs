@@ -1690,10 +1690,17 @@ function throws(fn) {
     preCard.getCardSize() === 7 &&
       preCard.getGridOptions().columns === 12 &&
       preCard.getGridOptions().rows === 5 &&
-      preCard.getGridOptions().min_rows === 3 &&
+      preCard.getGridOptions().min_rows === 1 &&
       preCard.getGridOptions().max_rows === undefined &&
       TeamCard.styles.cssText.includes("height: 100%"),
     JSON.stringify(preCard.getGridOptions())
+  );
+  check(
+    "teamtracker styles support compact 1-row container layout",
+    TeamCard.styles.cssText.includes("container-type") &&
+      TeamCard.styles.cssText.includes("@container") &&
+      TeamCard.styles.cssText.includes("max-height"),
+    "missing compact container styles"
   );
 
   let lastAction = null;
@@ -1942,7 +1949,8 @@ function throws(fn) {
     "teamtracker BYE and NOT_FOUND grid rows use the minimum",
     byeCard.getGridOptions().rows === 3 &&
       notFoundCard.getGridOptions().rows === 3 &&
-      notFoundCard.getGridOptions().min_rows === 3,
+      byeCard.getGridOptions().min_rows === 1 &&
+      notFoundCard.getGridOptions().min_rows === 1,
     `${JSON.stringify(byeCard.getGridOptions())} / ${JSON.stringify(notFoundCard.getGridOptions())}`
   );
 

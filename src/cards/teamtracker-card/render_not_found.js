@@ -6,7 +6,7 @@ export function renderNotFound(c) {
     // Render the HTML template using the provided object `c`
     const htmlTemplate = html`
         <ha-card>
-            <div class="card">
+            <div class="card" style="--team-accent: transparent; --opponent-accent: transparent;">
                 <div class="title">${c.title}</div>
                 <img class="team-bg" src="${c.notFoundLogoBG}" />
                 <div class="card-content">

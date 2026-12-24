@@ -142,7 +142,7 @@ export class TeamTrackerCard extends LitElement {
     return {
       columns: 12,
       rows,
-      min_rows: 3,
+      min_rows: 1,
     };
   }
 

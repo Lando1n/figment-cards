@@ -7,7 +7,7 @@ export function renderPost(c) {
     // Render the HTML template using the provided object `c`
     const htmlTemplate = html`
     <ha-card>
-        <div class="card">
+        <div class="card" style=${styleMap({"--team-accent": c.color[1], "--opponent-accent": c.color[2]})}>
             <div class="title">${c.title}</div>
             <img class="team-bg" src="${c.logoBG[1]}"
                 onerror="this.onerror=null; this.src='${c.logoBGAlternate[1]}';" />
