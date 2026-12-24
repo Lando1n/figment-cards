@@ -178,10 +178,19 @@ class DimmerButtonCard extends HTMLElement {
     const color = this._activeColor();
     const name = this._name();
     const pct = brightnessPct(this._stateObj());
+    const displayPct = pct ?? (on ? 100 : 0);
+    const strength = on ? (0.25 + (clamp(displayPct, 1, 100) / 100) * 0.75) : 0;
     const card = this.shadowRoot.querySelector("ha-card");
     const btn = this.shadowRoot.querySelector(".button");
     const nameEl = this.shadowRoot.querySelector(".name");
-    if (card) card.classList.toggle("on", on);
+    if (card) {
+      card.classList.toggle("on", on);
+      card.style.setProperty("--dimmer-accent", color);
+      card.style.setProperty("--dimmer-bg", `${(4 + 16 * strength).toFixed(1)}%`);
+      card.style.setProperty("--dimmer-border", `${(8 + 28 * strength).toFixed(1)}%`);
+      card.style.setProperty("--dimmer-icon", `${(8 + 18 * strength).toFixed(1)}%`);
+      card.style.setProperty("--dimmer-icon-color", `${Math.round(60 + 40 * strength)}%`);
+    }
     if (btn) btn.classList.toggle("on", on);
     if (nameEl) nameEl.textContent = name;
     const pctLabel = this.shadowRoot.querySelector("[data-pct]");
@@ -211,6 +220,7 @@ class DimmerButtonCard extends HTMLElement {
     const on = this._isOn();
     const color = this._activeColor();
     const pct = brightnessPct(this._stateObj()) ?? (on ? 100 : 0);
+    const strength = on ? (0.25 + (clamp(pct, 1, 100) / 100) * 0.75) : 0;
 
     const hasCustomIcon = typeof config.icon === "string" && config.icon.trim();
     const iconInner = hasCustomIcon
@@ -224,10 +234,20 @@ class DimmerButtonCard extends HTMLElement {
       return `<button class="swatch ${selected ? "selected" : ""}" data-rgb="${escapeHtml(hex)}" data-r="${c.rgb[0]}" data-g="${c.rgb[1]}" data-b="${c.rgb[2]}" title="${escapeHtml(c.name)}" aria-label="${escapeHtml(c.name)}" style="background:${hex};"></button>`;
     }).join("");
 
+    const bgPct = (4 + 16 * strength).toFixed(1);
+    const borderPct = (8 + 28 * strength).toFixed(1);
+    const iconPct = (8 + 18 * strength).toFixed(1);
+    const iconColorPct = Math.round(60 + 40 * strength);
+
     this.shadowRoot.innerHTML = `
       <style>
-        :host { display:block; height:100%; --dimmer-accent: ${escapeHtml(color)}; }
+        :host { display:block; height:100%; }
         ha-card {
+          --dimmer-accent: ${escapeHtml(color)};
+          --dimmer-bg: ${bgPct}%;
+          --dimmer-border: ${borderPct}%;
+          --dimmer-icon: ${iconPct}%;
+          --dimmer-icon-color: ${iconColorPct}%;
           height:100%;
           border-radius: var(--ha-card-border-radius, 16px);
           background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
@@ -236,13 +256,13 @@ class DimmerButtonCard extends HTMLElement {
           overflow:hidden;
           border:1px solid color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
         }
-        ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) 28%, transparent); }
+        ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-border), transparent); }
         .button {
           box-sizing:border-box;
           display:flex; align-items:center; gap:12px;
           width:100%; min-height:62px; padding:12px 12px 12px 14px;
         }
-        .button.on { background: color-mix(in srgb, var(--dimmer-accent) 14%, var(--ha-card-background, var(--card-background-color,#1c1c1c))); }
+        .button.on { background: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-bg), var(--ha-card-background, var(--card-background-color,#1c1c1c))); }
         .main {
           all:unset; box-sizing:border-box;
           display:flex; align-items:center; gap:12px; flex:1 1 auto; min-width:0; cursor:pointer;
@@ -255,7 +275,7 @@ class DimmerButtonCard extends HTMLElement {
           background: color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
           color: var(--secondary-text-color,#9a9a9a); flex:0 0 auto;
         }
-        .button.on .icon-wrap { background: color-mix(in srgb, var(--dimmer-accent) 18%, transparent); color: var(--dimmer-accent); }
+        .button.on .icon-wrap { background: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-icon), transparent); color: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-icon-color), #b8b8b8); }
         .icon { width:20px; height:20px; display:block; --mdc-icon-size:20px; }
         .name { font-size:15px; font-weight:600; color: var(--primary-text-color,#e3e3e3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
         .button.on .name { color: var(--primary-text-color,#f6efe4); }

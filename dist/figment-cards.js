@@ -513,10 +513,19 @@
       const color = this._activeColor();
       const name = this._name();
       const pct = brightnessPct(this._stateObj());
+      const displayPct = pct ?? (on ? 100 : 0);
+      const strength = on ? 0.25 + clamp(displayPct, 1, 100) / 100 * 0.75 : 0;
       const card = this.shadowRoot.querySelector("ha-card");
       const btn = this.shadowRoot.querySelector(".button");
       const nameEl = this.shadowRoot.querySelector(".name");
-      if (card) card.classList.toggle("on", on);
+      if (card) {
+        card.classList.toggle("on", on);
+        card.style.setProperty("--dimmer-accent", color);
+        card.style.setProperty("--dimmer-bg", `${(4 + 16 * strength).toFixed(1)}%`);
+        card.style.setProperty("--dimmer-border", `${(8 + 28 * strength).toFixed(1)}%`);
+        card.style.setProperty("--dimmer-icon", `${(8 + 18 * strength).toFixed(1)}%`);
+        card.style.setProperty("--dimmer-icon-color", `${Math.round(60 + 40 * strength)}%`);
+      }
       if (btn) btn.classList.toggle("on", on);
       if (nameEl) nameEl.textContent = name;
       const pctLabel = this.shadowRoot.querySelector("[data-pct]");
@@ -543,6 +552,7 @@
       const on = this._isOn();
       const color = this._activeColor();
       const pct = brightnessPct(this._stateObj()) ?? (on ? 100 : 0);
+      const strength = on ? 0.25 + clamp(pct, 1, 100) / 100 * 0.75 : 0;
       const hasCustomIcon = typeof config.icon === "string" && config.icon.trim();
       const iconInner = hasCustomIcon ? `<ha-icon class="icon" icon="${escapeHtml2(config.icon.trim())}"></ha-icon>` : `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 21h6"/><path d="M10 17h4v4h-4z" fill="currentColor" fill-opacity="0.15"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6V17h5.4v-1.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3Z"/></svg>`;
       const currentRgb = rgbToHex(this._stateObj()?.attributes?.rgb_color);
@@ -551,10 +561,19 @@
         const selected = currentRgb && hex === currentRgb;
         return `<button class="swatch ${selected ? "selected" : ""}" data-rgb="${escapeHtml2(hex)}" data-r="${c4.rgb[0]}" data-g="${c4.rgb[1]}" data-b="${c4.rgb[2]}" title="${escapeHtml2(c4.name)}" aria-label="${escapeHtml2(c4.name)}" style="background:${hex};"></button>`;
       }).join("");
+      const bgPct = (4 + 16 * strength).toFixed(1);
+      const borderPct = (8 + 28 * strength).toFixed(1);
+      const iconPct = (8 + 18 * strength).toFixed(1);
+      const iconColorPct = Math.round(60 + 40 * strength);
       this.shadowRoot.innerHTML = `
       <style>
-        :host { display:block; height:100%; --dimmer-accent: ${escapeHtml2(color)}; }
+        :host { display:block; height:100%; }
         ha-card {
+          --dimmer-accent: ${escapeHtml2(color)};
+          --dimmer-bg: ${bgPct}%;
+          --dimmer-border: ${borderPct}%;
+          --dimmer-icon: ${iconPct}%;
+          --dimmer-icon-color: ${iconColorPct}%;
           height:100%;
           border-radius: var(--ha-card-border-radius, 16px);
           background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
@@ -563,13 +582,13 @@
           overflow:hidden;
           border:1px solid color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
         }
-        ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) 28%, transparent); }
+        ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-border), transparent); }
         .button {
           box-sizing:border-box;
           display:flex; align-items:center; gap:12px;
           width:100%; min-height:62px; padding:12px 12px 12px 14px;
         }
-        .button.on { background: color-mix(in srgb, var(--dimmer-accent) 14%, var(--ha-card-background, var(--card-background-color,#1c1c1c))); }
+        .button.on { background: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-bg), var(--ha-card-background, var(--card-background-color,#1c1c1c))); }
         .main {
           all:unset; box-sizing:border-box;
           display:flex; align-items:center; gap:12px; flex:1 1 auto; min-width:0; cursor:pointer;
@@ -582,7 +601,7 @@
           background: color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
           color: var(--secondary-text-color,#9a9a9a); flex:0 0 auto;
         }
-        .button.on .icon-wrap { background: color-mix(in srgb, var(--dimmer-accent) 18%, transparent); color: var(--dimmer-accent); }
+        .button.on .icon-wrap { background: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-icon), transparent); color: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-icon-color), #b8b8b8); }
         .icon { width:20px; height:20px; display:block; --mdc-icon-size:20px; }
         .name { font-size:15px; font-weight:600; color: var(--primary-text-color,#e3e3e3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
         .button.on .name { color: var(--primary-text-color,#f6efe4); }

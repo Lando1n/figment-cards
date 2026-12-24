@@ -7,7 +7,7 @@ A compact light button that toggles on tap and opens a simple popup for brightne
 ## What it shows
 
 - A compact button with icon and name (no state text).
-- The card lights up when the light is on.
+- The card lights up when the light is on, with intensity reflecting the light's brightness percentage.
 - A control button that opens a popup with:
   - a brightness slider
   - preset color swatches
@@ -32,3 +32,4 @@ name: Living Room
 - The brightness slider sends `light.turn_on` with `brightness_pct`.
 - Color swatches send `light.turn_on` with `rgb_color`.
 - The popup is a simple in-card modal (opened by the icon button).
+- Card brightness reflects the light's current brightness (dimmer = subtler tint, brighter = stronger tint).
