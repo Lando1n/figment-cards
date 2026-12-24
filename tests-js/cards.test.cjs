@@ -1179,6 +1179,7 @@ function throws(fn) {
       living_room: {
         area_id: "living_room",
         name: "Living Room",
+        icon: "mdi:sofa",
         temperature_entity_id: "sensor.living_room_temperature",
         humidity_entity_id: "sensor.living_room_humidity",
       },
@@ -1201,6 +1202,10 @@ function throws(fn) {
   check(
     "climate name rendered",
     climateEl.shadowRoot.querySelector(".name").textContent === "Living Room"
+  );
+  check(
+    "climate uses area icon when set",
+    climateEl.shadowRoot.querySelector(".icon-badge ha-icon")?.getAttribute("icon") === "mdi:sofa"
   );
   const climateMetrics = climateEl.shadowRoot.querySelectorAll(".metric");
   check("climate renders two metrics", climateMetrics.length === 2, String(climateMetrics.length));
@@ -1299,6 +1304,11 @@ function throws(fn) {
   check(
     "climate name falls back to area id",
     areaNameEl.shadowRoot.querySelector(".name").textContent === "office"
+  );
+  check(
+    "climate falls back to room svg icon when area has no icon",
+    !!areaNameEl.shadowRoot.querySelector(".icon-badge svg.icon") &&
+      !areaNameEl.shadowRoot.querySelector(".icon-badge ha-icon")
   );
 
   const onlyTempEl = makeClimateCard(

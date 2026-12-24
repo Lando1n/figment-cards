@@ -229,6 +229,11 @@ class ClimateCard extends HTMLElement {
       : [];
 
     const name = this._displayName();
+    const areaIcon = this._area()?.icon;
+    const badgeIcon =
+      typeof areaIcon === "string" && areaIcon.trim()
+        ? `<ha-icon class="icon" icon="${escapeHtml(areaIcon.trim())}" aria-hidden="true"></ha-icon>`
+        : roomIcon();
     const metrics = ordered
       .map((kind, index) => this._metricRow(kind, this._stateInfo(this._metricEntityId(kind)), index === 0))
       .join("");
@@ -279,6 +284,8 @@ class ClimateCard extends HTMLElement {
         .icon {
           width: 20px;
           height: 20px;
+          --mdc-icon-size: 20px;
+          color: inherit;
         }
         .name {
           min-width: 0;
@@ -425,7 +432,7 @@ class ClimateCard extends HTMLElement {
       <ha-card>
         <div class="header">
           <div class="icon-badge" aria-hidden="true">
-            ${roomIcon()}
+            ${badgeIcon}
           </div>
           <span class="name">${escapeHtml(name)}</span>
         </div>
