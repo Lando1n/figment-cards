@@ -2112,7 +2112,131 @@ function throws(fn) {
     cricketCard.shadowRoot.innerHTML
   );
 
-  console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
+
+  // --- Weather card ---
+  const WeatherCard = window.customElements.get("weather-card");
+  check("weather element registered", !!WeatherCard);
+  check(
+    "weather customCards entry",
+    window.customCards.some(
+      (card) =>
+        card.type === "weather-card" &&
+        card.name === "Weather" &&
+        card.preview === true
+    ),
+    JSON.stringify(window.customCards)
+  );
+
+  const weatherStub = WeatherCard.getStubConfig();
+  check(
+    "weather stub config",
+    weatherStub.entity === "" && weatherStub.name === "" && weatherStub.hours === 24,
+    JSON.stringify(weatherStub)
+  );
+
+  const weatherForm = WeatherCard.getConfigForm();
+  const weatherFieldNames = weatherForm.schema.map((field) => field.name);
+  check(
+    "weather config form fields",
+    ["entity", "name", "hours"].every((name) => weatherFieldNames.includes(name)) &&
+      weatherForm.schema.find((field) => field.name === "entity").required === true &&
+      weatherForm.schema.find((field) => field.name === "entity").selector?.entity?.domain === "weather",
+    JSON.stringify(weatherForm.schema)
+  );
+
+  const weatherCard = document.createElement("weather-card");
+  weatherCard.setConfig({ entity: "weather.home", name: "Home", hours: 24 });
+  check(
+    "weather grid options",
+    JSON.stringify(weatherCard.getGridOptions()) ===
+      JSON.stringify({ columns: 12, rows: 5, min_rows: 4 }),
+    JSON.stringify(weatherCard.getGridOptions())
+  );
+
+  const subs = [];
+  const weatherHass = {
+    locale: { language: "en" },
+    states: {
+      "weather.home": {
+        state: "partlycloudy",
+        attributes: {
+          friendly_name: "Home",
+          temperature: 72,
+          temperature_unit: "°F",
+          humidity: 48,
+          apparent_temperature: 70,
+          supported_features: 3,
+        },
+      },
+    },
+    connection: {
+      subscribeMessage: (callback, msg) => {
+        subs.push({ callback, msg });
+        return Promise.resolve(() => {});
+      },
+    },
+  };
+
+  weatherCard.hass = weatherHass;
+  await tick();
+  await tick();
+
+  check(
+    "weather subscribes to hourly and daily forecasts",
+    subs.some((s) => s.msg.type === "weather/subscribe_forecast" && s.msg.forecast_type === "hourly" && s.msg.entity_id === "weather.home") &&
+      subs.some((s) => s.msg.type === "weather/subscribe_forecast" && s.msg.forecast_type === "daily" && s.msg.entity_id === "weather.home"),
+    JSON.stringify(subs.map((s) => s.msg))
+  );
+
+  check(
+    "weather renders current temp and meta",
+    weatherCard.shadowRoot.textContent.includes("72") &&
+      weatherCard.shadowRoot.textContent.includes("Humidity") &&
+      weatherCard.shadowRoot.textContent.includes("48%") &&
+      weatherCard.shadowRoot.textContent.includes("Feels like") &&
+      weatherCard.shadowRoot.textContent.includes("70°"),
+    weatherCard.shadowRoot.textContent
+  );
+
+  const hourlySub = subs.find((s) => s.msg.forecast_type === "hourly");
+  const dailySub = subs.find((s) => s.msg.forecast_type === "daily");
+  const now = Date.now();
+  hourlySub.callback({
+    type: "hourly",
+    forecast: [
+      { datetime: new Date(now + 1 * 3600 * 1000).toISOString(), temperature: 58, condition: "cloudy" },
+      { datetime: new Date(now + 2 * 3600 * 1000).toISOString(), temperature: 64, condition: "sunny" },
+      { datetime: new Date(now + 3 * 3600 * 1000).toISOString(), temperature: 72, condition: "sunny" },
+      { datetime: new Date(now + 4 * 3600 * 1000).toISOString(), temperature: 76, condition: "partlycloudy" },
+    ],
+  });
+  dailySub.callback({
+    type: "daily",
+    forecast: [
+      { datetime: new Date(now).toISOString(), temperature: 78, templow: 61, condition: "partlycloudy" },
+      { datetime: new Date(now + 24 * 3600 * 1000).toISOString(), temperature: 82, templow: 63, condition: "sunny" },
+      { datetime: new Date(now + 2 * 24 * 3600 * 1000).toISOString(), temperature: 68, templow: 55, condition: "rainy" },
+    ],
+  });
+  await tick();
+
+  check(
+    "weather renders graph when hourly forecast arrives",
+    !!weatherCard.shadowRoot.querySelector(".graph-svg path"),
+    weatherCard.shadowRoot.innerHTML.slice(0, 500)
+  );
+
+  const dayRows = weatherCard.shadowRoot.querySelectorAll(".day");
+  check(
+    "weather renders daily forecast rows with highs and lows",
+    dayRows.length === 3 &&
+      weatherCard.shadowRoot.textContent.includes("Today") &&
+      weatherCard.shadowRoot.textContent.includes("78°") &&
+      weatherCard.shadowRoot.textContent.includes("61°"),
+    weatherCard.shadowRoot.textContent
+  );
+
+  console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((err) => {
   console.error("HARNESS ERROR", err);

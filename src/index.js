@@ -5,5 +5,6 @@ import "./cards/gas-price-card/index.js";
 import "./cards/proxmox-status-card/index.js";
 import "./cards/soil-moisture-card/index.js";
 import "./cards/teamtracker-card/index.js";
+import "./cards/weather-card/index.js";
 
 window.customCards = window.customCards || [];
