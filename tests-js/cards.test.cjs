@@ -74,7 +74,8 @@ function throws(fn) {
   const stub = SoilCard.getStubConfig();
   check(
     "soil moisture stub config",
-    stub.entity === "" &&
+    stub.entity === "sensor.soil_moisture" &&
+      stub.name === "Garden soil" &&
       stub.icon === "mdi:watering-can" &&
       stub.min === 30 &&
       stub.max === 60 &&
@@ -301,10 +302,10 @@ function throws(fn) {
   soilStubEl.setConfig(SoilCard.getStubConfig());
   document.body.appendChild(soilStubEl);
   check(
-    "soil moisture accepts stub config for preview",
-    soilStubEl.shadowRoot.querySelector("ha-card")?.dataset.zone === "unavailable" &&
-      soilStubEl.shadowRoot.querySelector(".name")?.textContent === "Soil Moisture" &&
-      soilStubEl.shadowRoot.querySelector(".value")?.textContent === "unavailable",
+    "soil moisture stub config renders demo preview",
+    soilStubEl.shadowRoot.querySelector("ha-card")?.dataset.zone === "safe" &&
+      soilStubEl.shadowRoot.querySelector(".name")?.textContent === "Garden soil" &&
+      soilStubEl.shadowRoot.querySelector(".value")?.textContent === "42%",
     soilStubEl.shadowRoot.innerHTML
   );
   soilStubEl.remove();
@@ -366,10 +367,10 @@ function throws(fn) {
   const gasStub = GasCard.getStubConfig();
   check(
     "gas price stub config",
-    gasStub.name === "" &&
-      gasStub.regular === "" &&
-      gasStub.midgrade === "" &&
-      gasStub.premium === "" &&
+    gasStub.name === "Gas station" &&
+      gasStub.regular === "sensor.regular_gas" &&
+      gasStub.midgrade === "sensor.midgrade_gas" &&
+      gasStub.premium === "sensor.premium_gas" &&
       gasStub.diesel === "" &&
       gasStub.days === 7,
     JSON.stringify(gasStub)
@@ -668,11 +669,13 @@ function throws(fn) {
   document.body.appendChild(gasStubEl);
   await tick();
   check(
-    "gas price accepts stub config for preview",
-    gasStubEl.shadowRoot.querySelector(".name")?.textContent === "Gas prices" &&
-      gasStubEl.shadowRoot.querySelector(".placeholder")?.textContent.includes(
-        "Select a gas price entity"
-      ),
+    "gas price stub config renders demo preview",
+    gasStubEl.shadowRoot.querySelector(".name")?.textContent === "Gas station" &&
+      gasStubEl.shadowRoot.querySelector('[data-fuel="regular"] .current')?.textContent ===
+        "$3.29" &&
+      gasStubEl.shadowRoot.querySelector('[data-fuel="regular"] .low-value')?.textContent ===
+        "$3.09" &&
+      !gasStubEl.shadowRoot.querySelector(".placeholder"),
     gasStubEl.shadowRoot.textContent
   );
   gasStubEl.remove();
@@ -1419,7 +1422,11 @@ function throws(fn) {
   );
 
   const teamStub = TeamCard.getStubConfig();
-  check("teamtracker stub config", teamStub.entity === "", JSON.stringify(teamStub));
+  check(
+    "teamtracker stub config",
+    teamStub.entity === "sensor.team_tracker",
+    JSON.stringify(teamStub)
+  );
   const teamForm = TeamCard.getConfigForm();
   const teamFieldNames = teamForm.schema.map((field) => field.name);
   const expectedTeamFields = [
@@ -1469,9 +1476,12 @@ function throws(fn) {
   document.body.appendChild(teamStubEl);
   await teamStubEl.updateComplete;
   check(
-    "teamtracker accepts stub config for preview",
-    teamStubEl.shadowRoot.textContent.includes("Select a Team Tracker sensor"),
-    teamStubEl.shadowRoot.innerHTML
+    "teamtracker stub config renders demo preview",
+    teamStubEl.shadowRoot.textContent.includes("Home") &&
+      teamStubEl.shadowRoot.textContent.includes("Away") &&
+      teamStubEl.shadowRoot.textContent.includes("21") &&
+      teamStubEl.shadowRoot.textContent.includes("17"),
+    teamStubEl.shadowRoot.textContent
   );
   teamStubEl.remove();
 

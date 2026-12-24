@@ -471,10 +471,10 @@
   var GasPriceCard = class extends HTMLElement {
     static getStubConfig() {
       return {
-        name: "",
-        regular: "",
-        midgrade: "",
-        premium: "",
+        name: "Gas station",
+        regular: "sensor.regular_gas",
+        midgrade: "sensor.midgrade_gas",
+        premium: "sensor.premium_gas",
         diesel: "",
         days: GAS_PRICE_DEFAULT_DAYS
       };
@@ -516,11 +516,19 @@
       this.attachShadow({ mode: "open" });
       this._hass = null;
       this._config = null;
+      this._preview = false;
       this._history = {};
       this._lastHistoryFetch = 0;
       this._historyFetchInFlight = false;
       this._historyRequestId = 0;
       this._render();
+    }
+    set preview(value) {
+      this._preview = !!value;
+      this._render();
+    }
+    get preview() {
+      return this._preview;
     }
     setConfig(config) {
       if (!config || typeof config !== "object") {
@@ -637,6 +645,9 @@
       return lowest;
     }
     _maybeFetchHistory() {
+      if (this._preview) {
+        return;
+      }
       if (!this._config || !this._hass?.connection?.sendMessagePromise) {
         return;
       }
@@ -719,11 +730,27 @@
       const days = this._config.days;
       const lowLabel = `${days}-day low`;
       const locale = this._hass?.locale?.language || this._hass?.language;
+      const demoPrices = {
+        regular: { current: 3.29, low: 3.09 },
+        midgrade: { current: 3.69, low: 3.49 },
+        premium: { current: 3.99, low: 3.79 },
+        diesel: { current: 3.59, low: 3.39 }
+      };
+      const hasRealData = fuels.some(
+        (fuel) => this._stateValue(fuel.entityId) !== null || this._history[fuel.entityId] != null
+      );
+      const showDemo = this._preview || !this._hass || !hasRealData;
       const rows = fuels.length ? fuels.map((fuel) => {
         const stateObj = this._hass?.states?.[fuel.entityId];
         const unit = stateObj?.attributes?.unit_of_measurement;
-        const current = this._stateValue(fuel.entityId);
-        const lowest = this._lowestValue(fuel.entityId);
+        let current = this._stateValue(fuel.entityId);
+        let lowest = this._lowestValue(fuel.entityId);
+        if (current === null && showDemo) {
+          current = demoPrices[fuel.key]?.current ?? null;
+          if (lowest === null) {
+            lowest = demoPrices[fuel.key]?.low ?? null;
+          }
+        }
         const currentText = current === null ? "\u2014" : formatPrice(current, unit, locale);
         const lowText = lowest === null ? "\u2014" : formatPrice(lowest, unit, locale);
         return `
@@ -1539,8 +1566,8 @@
   var SoilMoistureCard = class extends HTMLElement {
     static getStubConfig() {
       return {
-        entity: "",
-        name: "",
+        entity: "sensor.soil_moisture",
+        name: "Garden soil",
         icon: SOIL_DEFAULT_ICON,
         min: SOIL_DEFAULT_MIN,
         max: SOIL_DEFAULT_MAX,
@@ -1581,7 +1608,15 @@
       this.attachShadow({ mode: "open" });
       this._hass = null;
       this._config = null;
+      this._preview = false;
       this._render();
+    }
+    set preview(value) {
+      this._preview = !!value;
+      this._render();
+    }
+    get preview() {
+      return this._preview;
     }
     setConfig(config) {
       if (!config || typeof config !== "object") {
@@ -1630,18 +1665,24 @@
         min_rows: 1
       };
     }
+    _isPreview() {
+      return !!this._preview;
+    }
     _stateInfo() {
       const entityId = this._config?.entity || "";
       const stateObj = this._hass?.states?.[entityId];
-      if (!stateObj) {
-        return { value: null, label: "unavailable" };
+      if (stateObj) {
+        const raw = String(stateObj.state ?? "").trim();
+        const value = raw === "" ? NaN : Number(raw);
+        if (!Number.isFinite(value)) {
+          return { value: null, label: raw || "unknown" };
+        }
+        return { value, label: `${raw}%` };
       }
-      const raw = String(stateObj.state ?? "").trim();
-      const value = raw === "" ? NaN : Number(raw);
-      if (!Number.isFinite(value)) {
-        return { value: null, label: raw || "unknown" };
+      if (this._isPreview() || !this._hass || !entityId) {
+        return { value: 42, label: "42%", demo: true };
       }
-      return { value, label: `${raw}%` };
+      return { value: null, label: "unavailable" };
     }
     _zone(value) {
       if (value === null) {
@@ -5362,14 +5403,15 @@ ha-card { display: block; height: 100%; }
     static get properties() {
       return {
         hass: { attribute: false },
-        _config: { state: true }
+        _config: { state: true },
+        preview: { attribute: false }
       };
     }
     static get styles() {
       return cardStyles;
     }
     static getStubConfig() {
-      return { entity: "" };
+      return { entity: "sensor.team_tracker" };
     }
     static getConfigForm() {
       return {
@@ -5473,17 +5515,65 @@ ha-card { display: block; height: 100%; }
         min_rows: 3
       };
     }
+    _demoStateObj() {
+      return {
+        entity_id: this._config?.entity || "sensor.team_tracker",
+        state: "IN",
+        attributes: {
+          sport: "football",
+          league: "NFL",
+          league_logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+          team_name: "Home",
+          team_abbr: "HME",
+          team_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/sea.png",
+          team_score: "21",
+          team_colors: ["#002244", "#69be28"],
+          team_record: "10-2",
+          team_homeaway: "home",
+          team_win_probability: 0.62,
+          team_timeouts: 2,
+          opponent_name: "Away",
+          opponent_abbr: "AWY",
+          opponent_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/sf.png",
+          opponent_score: "17",
+          opponent_colors: ["#aa0000", "#b3995d"],
+          opponent_record: "8-4",
+          opponent_homeaway: "away",
+          opponent_win_probability: 0.38,
+          opponent_timeouts: 1,
+          quarter: 3,
+          clock: "8:42",
+          down_distance_text: "2nd & 6 at AWY 35",
+          possession: "1",
+          last_play: "Home pass complete for 12 yards",
+          kickoff_in: "In Progress",
+          event_name: "Home vs Away",
+          tv_network: "ESPN",
+          venue: "Stadium",
+          location: "City",
+          overview: "",
+          team_url: "",
+          opponent_url: "",
+          event_url: ""
+        }
+      };
+    }
     render() {
       if (!this._config) {
         return renderMissingConfig();
       }
-      if (!this._config.entity) {
-        return renderMissingObj("");
+      let hass = this.hass;
+      let stateObj = hass?.states?.[this._config.entity];
+      const showDemo = this.preview || !hass || !this._config.entity;
+      if (!stateObj && showDemo) {
+        stateObj = this._demoStateObj();
+        hass = hass || {
+          states: {},
+          locale: { language: "en", time_format: "language" },
+          language: "en",
+          themes: { darkMode: false }
+        };
       }
-      if (!this.hass) {
-        return renderMissingConfig();
-      }
-      const stateObj = this.hass.states?.[this._config.entity];
       if (!stateObj) {
         return renderMissingObj(this._config.entity);
       }
@@ -5503,15 +5593,15 @@ ha-card { display: block; height: 100%; }
       o6.show_timeouts = this._config.show_timeouts !== false;
       o6.show_rank = this._config.show_rank !== false;
       o6.debug = this._config.debug;
-      o6.darkMode = this.hass.themes?.darkMode;
+      o6.darkMode = hass.themes?.darkMode;
       let team = 1;
       let oppo = 2;
       if (o6.homeSide == "RIGHT" && stateObj.attributes.team_homeaway == "home" || o6.homeSide == "LEFT" && stateObj.attributes.opponent_homeaway == "home") {
         team = 2;
         oppo = 1;
       }
-      const lang = this.hass.selectedLanguage || this.hass.language || (typeof navigator !== "undefined" ? navigator.language : null) || "en";
-      const locale = this.hass.locale || {};
+      const lang = hass.selectedLanguage || hass.language || (typeof navigator !== "undefined" ? navigator.language : null) || "en";
+      const locale = hass.locale || {};
       const time_format = locale.time_format || "language";
       const t4 = new Translator(lang);
       let sport = stateObj.attributes.sport || "default";
@@ -5520,7 +5610,7 @@ ha-card { display: block; height: 100%; }
       }
       let server_time_zone = null;
       if (locale.time_zone == "server") {
-        server_time_zone = this.hass.config?.time_zone || null;
+        server_time_zone = hass.config?.time_zone || null;
       }
       initCardData(c4);
       setStartInfo(c4, stateObj, t4, lang, time_format, server_time_zone);

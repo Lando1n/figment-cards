@@ -65,10 +65,10 @@ function formatPrice(value, unit, locale) {
 class GasPriceCard extends HTMLElement {
   static getStubConfig() {
     return {
-      name: "",
-      regular: "",
-      midgrade: "",
-      premium: "",
+      name: "Gas station",
+      regular: "sensor.regular_gas",
+      midgrade: "sensor.midgrade_gas",
+      premium: "sensor.premium_gas",
       diesel: "",
       days: GAS_PRICE_DEFAULT_DAYS,
     };
@@ -112,11 +112,21 @@ class GasPriceCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._hass = null;
     this._config = null;
+    this._preview = false;
     this._history = {};
     this._lastHistoryFetch = 0;
     this._historyFetchInFlight = false;
     this._historyRequestId = 0;
     this._render();
+  }
+
+  set preview(value) {
+    this._preview = !!value;
+    this._render();
+  }
+
+  get preview() {
+    return this._preview;
   }
 
   setConfig(config) {
@@ -247,6 +257,9 @@ class GasPriceCard extends HTMLElement {
   }
 
   _maybeFetchHistory() {
+    if (this._preview) {
+      return;
+    }
     if (!this._config || !this._hass?.connection?.sendMessagePromise) {
       return;
     }
@@ -339,13 +352,30 @@ class GasPriceCard extends HTMLElement {
     const lowLabel = `${days}-day low`;
     const locale = this._hass?.locale?.language || this._hass?.language;
 
+    const demoPrices = {
+      regular: { current: 3.29, low: 3.09 },
+      midgrade: { current: 3.69, low: 3.49 },
+      premium: { current: 3.99, low: 3.79 },
+      diesel: { current: 3.59, low: 3.39 },
+    };
+    const hasRealData = fuels.some(
+      (fuel) => this._stateValue(fuel.entityId) !== null || this._history[fuel.entityId] != null
+    );
+    const showDemo = this._preview || !this._hass || !hasRealData;
+
     const rows = fuels.length
       ? fuels
           .map((fuel) => {
             const stateObj = this._hass?.states?.[fuel.entityId];
             const unit = stateObj?.attributes?.unit_of_measurement;
-            const current = this._stateValue(fuel.entityId);
-            const lowest = this._lowestValue(fuel.entityId);
+            let current = this._stateValue(fuel.entityId);
+            let lowest = this._lowestValue(fuel.entityId);
+            if (current === null && showDemo) {
+              current = demoPrices[fuel.key]?.current ?? null;
+              if (lowest === null) {
+                lowest = demoPrices[fuel.key]?.low ?? null;
+              }
+            }
             const currentText = current === null ? "—" : formatPrice(current, unit, locale);
             const lowText = lowest === null ? "—" : formatPrice(lowest, unit, locale);
             return `

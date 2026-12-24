@@ -40,8 +40,8 @@ function readNumber(value, fallback, name) {
 class SoilMoistureCard extends HTMLElement {
   static getStubConfig() {
     return {
-      entity: "",
-      name: "",
+      entity: "sensor.soil_moisture",
+      name: "Garden soil",
       icon: SOIL_DEFAULT_ICON,
       min: SOIL_DEFAULT_MIN,
       max: SOIL_DEFAULT_MAX,
@@ -84,7 +84,17 @@ class SoilMoistureCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._hass = null;
     this._config = null;
+    this._preview = false;
     this._render();
+  }
+
+  set preview(value) {
+    this._preview = !!value;
+    this._render();
+  }
+
+  get preview() {
+    return this._preview;
   }
 
   setConfig(config) {
@@ -146,18 +156,25 @@ class SoilMoistureCard extends HTMLElement {
     };
   }
 
+  _isPreview() {
+    return !!this._preview;
+  }
+
   _stateInfo() {
     const entityId = this._config?.entity || "";
     const stateObj = this._hass?.states?.[entityId];
-    if (!stateObj) {
-      return { value: null, label: "unavailable" };
+    if (stateObj) {
+      const raw = String(stateObj.state ?? "").trim();
+      const value = raw === "" ? NaN : Number(raw);
+      if (!Number.isFinite(value)) {
+        return { value: null, label: raw || "unknown" };
+      }
+      return { value, label: `${raw}%` };
     }
-    const raw = String(stateObj.state ?? "").trim();
-    const value = raw === "" ? NaN : Number(raw);
-    if (!Number.isFinite(value)) {
-      return { value: null, label: raw || "unknown" };
+    if (this._isPreview() || !this._hass || !entityId) {
+      return { value: 42, label: "42%", demo: true };
     }
-    return { value, label: `${raw}%` };
+    return { value: null, label: "unavailable" };
   }
 
   _zone(value) {

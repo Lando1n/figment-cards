@@ -23,6 +23,7 @@ export class TeamTrackerCard extends LitElement {
     return {
       hass: { attribute: false },
       _config: { state: true },
+      preview: { attribute: false },
     };
   }
 
@@ -31,7 +32,7 @@ export class TeamTrackerCard extends LitElement {
   }
 
   static getStubConfig() {
-    return { entity: "" };
+    return { entity: "sensor.team_tracker" };
   }
 
   static getConfigForm() {
@@ -145,18 +146,68 @@ export class TeamTrackerCard extends LitElement {
     };
   }
 
+  _demoStateObj() {
+    return {
+      entity_id: this._config?.entity || "sensor.team_tracker",
+      state: "IN",
+      attributes: {
+        sport: "football",
+        league: "NFL",
+        league_logo: "https://a.espncdn.com/i/teamlogos/leagues/500/nfl.png",
+        team_name: "Home",
+        team_abbr: "HME",
+        team_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/sea.png",
+        team_score: "21",
+        team_colors: ["#002244", "#69be28"],
+        team_record: "10-2",
+        team_homeaway: "home",
+        team_win_probability: 0.62,
+        team_timeouts: 2,
+        opponent_name: "Away",
+        opponent_abbr: "AWY",
+        opponent_logo: "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/sf.png",
+        opponent_score: "17",
+        opponent_colors: ["#aa0000", "#b3995d"],
+        opponent_record: "8-4",
+        opponent_homeaway: "away",
+        opponent_win_probability: 0.38,
+        opponent_timeouts: 1,
+        quarter: 3,
+        clock: "8:42",
+        down_distance_text: "2nd & 6 at AWY 35",
+        possession: "1",
+        last_play: "Home pass complete for 12 yards",
+        kickoff_in: "In Progress",
+        event_name: "Home vs Away",
+        tv_network: "ESPN",
+        venue: "Stadium",
+        location: "City",
+        overview: "",
+        team_url: "",
+        opponent_url: "",
+        event_url: "",
+      },
+    };
+  }
+
   render() {
     if (!this._config) {
       return renderMissingConfig();
     }
-    if (!this._config.entity) {
-      return renderMissingObj("");
-    }
-    if (!this.hass) {
-      return renderMissingConfig();
-    }
 
-    const stateObj = this.hass.states?.[this._config.entity];
+    let hass = this.hass;
+    let stateObj = hass?.states?.[this._config.entity];
+
+    const showDemo = this.preview || !hass || !this._config.entity;
+    if (!stateObj && showDemo) {
+      stateObj = this._demoStateObj();
+      hass = hass || {
+        states: {},
+        locale: { language: "en", time_format: "language" },
+        language: "en",
+        themes: { darkMode: false },
+      };
+    }
     if (!stateObj) {
       return renderMissingObj(this._config.entity);
     }
@@ -178,7 +229,7 @@ export class TeamTrackerCard extends LitElement {
     o.show_timeouts = this._config.show_timeouts !== false;
     o.show_rank = this._config.show_rank !== false;
     o.debug = this._config.debug;
-    o.darkMode = this.hass.themes?.darkMode;
+    o.darkMode = hass.themes?.darkMode;
 
     let team = 1;
     let oppo = 2;
@@ -191,11 +242,11 @@ export class TeamTrackerCard extends LitElement {
     }
 
     const lang =
-      this.hass.selectedLanguage ||
-      this.hass.language ||
+      hass.selectedLanguage ||
+      hass.language ||
       (typeof navigator !== "undefined" ? navigator.language : null) ||
       "en";
-    const locale = this.hass.locale || {};
+    const locale = hass.locale || {};
     const time_format = locale.time_format || "language";
     const t = new Translator(lang);
 
@@ -206,7 +257,7 @@ export class TeamTrackerCard extends LitElement {
 
     let server_time_zone = null;
     if (locale.time_zone == "server") {
-      server_time_zone = this.hass.config?.time_zone || null;
+      server_time_zone = hass.config?.time_zone || null;
     }
 
     initCardData(c);
