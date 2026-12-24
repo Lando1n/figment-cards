@@ -1,8 +1,8 @@
-# Button
+# Simple Button
 
 A compact entity button card. It shows an icon and name, and lights up when the entity is active.
 
-![Button card](images/button-card.png)
+![Simple Button card](images/simple-button-card.png)
 
 ## What it shows
 
@@ -25,7 +25,7 @@ A compact entity button card. It shows an icon and name, and lights up when the 
 Actions use standard Home Assistant action fields (`action`, `navigation_path`, `url_path`, `perform_action`/`service`, `target`, `data`).
 
 ```yaml
-type: custom:button-card
+type: custom:simple-button-card
 entity: light.living_room
 name: Living Room
 color: "#ffb454"

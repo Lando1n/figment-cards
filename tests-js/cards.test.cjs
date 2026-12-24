@@ -2274,18 +2274,18 @@ function throws(fn) {
   );
 
   
-  // --- Button card ---
-  const ButtonCard = window.customElements.get("button-card");
-  check("button element registered", !!ButtonCard);
+  // --- Simple Button card ---
+  const ButtonCard = window.customElements.get("simple-button-card");
+  check("simple-button element registered", !!ButtonCard);
   check(
-    "button customCards entry",
-    window.customCards.some((card) => card.type === "button-card" && card.name === "Button" && card.preview === true),
+    "simple-button customCards entry",
+    window.customCards.some((card) => card.type === "simple-button-card" && card.name === "Simple Button" && card.preview === true),
     JSON.stringify(window.customCards)
   );
 
   const buttonStub = ButtonCard.getStubConfig();
   check(
-    "button stub config",
+    "simple-button stub config",
     buttonStub.entity === "" &&
       buttonStub.color === "#ffb454" &&
       buttonStub.tap_action?.action === "toggle" &&
@@ -2297,14 +2297,14 @@ function throws(fn) {
   const buttonForm = ButtonCard.getConfigForm();
   const buttonFieldNames = buttonForm.schema.map((field) => field.name);
   check(
-    "button config form fields",
+    "simple-button config form fields",
     ["entity", "name", "icon", "color", "tap_action", "hold_action", "double_tap_action"].every((name) => buttonFieldNames.includes(name)) &&
       buttonForm.schema.find((field) => field.name === "entity").required === true &&
       buttonForm.schema.find((field) => field.name === "tap_action").selector?.ui_action !== undefined,
     JSON.stringify(buttonForm.schema)
   );
 
-  const buttonCard = document.createElement("button-card");
+  const buttonCard = document.createElement("simple-button-card");
   buttonCard.setConfig({ entity: "light.living_room", name: "Living Room", color: "#ffb454" });
   const serviceCalls = [];
   buttonCard.hass = {
@@ -2314,18 +2314,18 @@ function throws(fn) {
   await tick();
 
   check(
-    "button renders name without state text",
+    "simple-button renders name without state text",
     buttonCard.shadowRoot.textContent.includes("Living Room") &&
       !buttonCard.shadowRoot.textContent.includes("Off") &&
       !buttonCard.shadowRoot.textContent.includes("On"),
     buttonCard.shadowRoot.textContent
   );
-  check("button off state has off styling", !!buttonCard.shadowRoot.querySelector(".button.off"), buttonCard.shadowRoot.innerHTML);
+  check("simple-button off state has off styling", !!buttonCard.shadowRoot.querySelector(".button.off"), buttonCard.shadowRoot.innerHTML);
 
   buttonCard.shadowRoot.querySelector(".button").click();
   await tick();
   check(
-    "button default tap toggles entity",
+    "simple-button default tap toggles entity",
     serviceCalls.length === 1 &&
       serviceCalls[0].domain === "homeassistant" &&
       serviceCalls[0].service === "toggle" &&
@@ -2338,7 +2338,7 @@ function throws(fn) {
     callService: async () => {},
   };
   await tick();
-  check("button on state lights up", !!buttonCard.shadowRoot.querySelector(".button.on"), buttonCard.shadowRoot.innerHTML);
+  check("simple-button on state lights up", !!buttonCard.shadowRoot.querySelector(".button.on"), buttonCard.shadowRoot.innerHTML);
 
 console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
