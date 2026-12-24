@@ -88,4 +88,5 @@ New files use LF and `.gitattributes` enforces it. Preserve a file's existing en
 Load these on demand; each file is self-contained.
 
 - `.agents/skills/figment-cards/SKILL.md` covers building and testing the cards: bundle anatomy, card conventions, jsdom harness, docs, and screenshots.
+- `.agents/skills/card-mockup/SKILL.md` covers mocking up a new card before implementation: render a standalone HTML prototype, screenshot it, and show the image for approval.
 - `.agents/skills/release-ci/SKILL.md` covers workflows, SHA pinning, Dependabot, and release rules.
