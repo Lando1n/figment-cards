@@ -125,9 +125,6 @@
         }
         fuelEntities[fuel.key] = value.trim();
       }
-      if (!GAS_PRICE_FUELS.some((fuel) => fuelEntities[fuel.key])) {
-        throw new Error("at least one fuel entity is required");
-      }
       const days = readNumber(config.days, GAS_PRICE_DEFAULT_DAYS, "days");
       if (!Number.isInteger(days) || days < 1 || days > GAS_PRICE_MAX_DAYS) {
         throw new Error(`days must be a whole number between 1 and ${GAS_PRICE_MAX_DAYS}`);
@@ -294,7 +291,7 @@
       if (typeof friendly === "string" && friendly.trim()) {
         return friendly.trim();
       }
-      return firstEntityId || "";
+      return firstEntityId || "Gas prices";
     }
     _render() {
       if (!this.shadowRoot) {
@@ -309,7 +306,7 @@
       const days = this._config.days;
       const lowLabel = `${days}-day low`;
       const locale = this._hass?.locale?.language || this._hass?.language;
-      const rows = fuels.map((fuel) => {
+      const rows = fuels.length ? fuels.map((fuel) => {
         const stateObj = this._hass?.states?.[fuel.entityId];
         const unit = stateObj?.attributes?.unit_of_measurement;
         const current = this._stateValue(fuel.entityId);
@@ -346,7 +343,11 @@
             </div>
           </div>
         `;
-      }).join("");
+      }).join("") : `
+          <div class="placeholder" role="status">
+            Select a gas price entity to show prices.
+          </div>
+        `;
       this.shadowRoot.innerHTML = `
       <style>
         :host {
@@ -415,6 +416,12 @@
           flex-direction: column;
           justify-content: center;
           gap: 8px;
+        }
+        .placeholder {
+          padding: 10px 2px;
+          color: var(--secondary-text-color, #727272);
+          font-size: 0.95rem;
+          line-height: 1.3;
         }
         .row {
           display: flex;
@@ -623,9 +630,7 @@
       if (!config || typeof config !== "object") {
         throw new Error("Invalid configuration");
       }
-      if (typeof config.entity !== "string" || !config.entity.trim()) {
-        throw new Error("entity is required");
-      }
+      const entity = typeof config.entity === "string" ? config.entity.trim() : "";
       const min = readNumber2(config.min, SOIL_DEFAULT_MIN, "min");
       const max = readNumber2(config.max, SOIL_DEFAULT_MAX, "max");
       const buffer = readNumber2(config.buffer, SOIL_DEFAULT_BUFFER, "buffer");
@@ -639,7 +644,7 @@
         throw new Error("buffer must be at most half the range between min and max");
       }
       this._config = {
-        entity: config.entity.trim(),
+        entity,
         name: config.name == null ? "" : String(config.name),
         icon: typeof config.icon === "string" && config.icon.trim() ? config.icon.trim() : SOIL_DEFAULT_ICON,
         min,
@@ -724,7 +729,7 @@
       if (typeof friendly === "string" && friendly.trim()) {
         return friendly.trim();
       }
-      return this._config?.entity || "";
+      return this._config?.entity || "Soil Moisture";
     }
     _render() {
       if (!this.shadowRoot) {
@@ -1405,6 +1410,15 @@
     return htmlTemplate;
   }
   function renderMissingObj(entity) {
+    if (!entity) {
+      const htmlTemplate2 = b2`
+        <style>
+            ha-card {padding: 10px 16px;}
+        </style>
+        <ha-card>Select a Team Tracker sensor to show scores.</ha-card>
+        `;
+      return htmlTemplate2;
+    }
     const htmlTemplate = b2`
         <ha-card>Unknown entity: ${entity}</ha-card>
     `;
@@ -4453,10 +4467,8 @@ ha-card { display: block; height: 100%; }
       if (!config || typeof config !== "object") {
         throw new Error("Invalid configuration");
       }
-      if (typeof config.entity !== "string" || !config.entity.trim()) {
-        throw new Error("entity is required");
-      }
-      this._config = { ...config, entity: config.entity.trim() };
+      const entity = typeof config.entity === "string" ? config.entity.trim() : "";
+      this._config = { ...config, entity };
       this._actionConfig = {
         entity: this._config.entity,
         double_tap_action: {
@@ -4505,7 +4517,13 @@ ha-card { display: block; height: 100%; }
       };
     }
     render() {
-      if (!this.hass || !this._config) {
+      if (!this._config) {
+        return renderMissingConfig();
+      }
+      if (!this._config.entity) {
+        return renderMissingObj("");
+      }
+      if (!this.hass) {
         return renderMissingConfig();
       }
       const stateObj = this.hass.states?.[this._config.entity];

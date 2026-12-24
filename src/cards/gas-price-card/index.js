@@ -137,10 +137,6 @@ class GasPriceCard extends HTMLElement {
       fuelEntities[fuel.key] = value.trim();
     }
 
-    if (!GAS_PRICE_FUELS.some((fuel) => fuelEntities[fuel.key])) {
-      throw new Error("at least one fuel entity is required");
-    }
-
     const days = readNumber(config.days, GAS_PRICE_DEFAULT_DAYS, "days");
     if (!Number.isInteger(days) || days < 1 || days > GAS_PRICE_MAX_DAYS) {
       throw new Error(`days must be a whole number between 1 and ${GAS_PRICE_MAX_DAYS}`);
@@ -325,7 +321,7 @@ class GasPriceCard extends HTMLElement {
     if (typeof friendly === "string" && friendly.trim()) {
       return friendly.trim();
     }
-    return firstEntityId || "";
+    return firstEntityId || "Gas prices";
   }
 
   _render() {
@@ -343,15 +339,16 @@ class GasPriceCard extends HTMLElement {
     const lowLabel = `${days}-day low`;
     const locale = this._hass?.locale?.language || this._hass?.language;
 
-    const rows = fuels
-      .map((fuel) => {
-        const stateObj = this._hass?.states?.[fuel.entityId];
-        const unit = stateObj?.attributes?.unit_of_measurement;
-        const current = this._stateValue(fuel.entityId);
-        const lowest = this._lowestValue(fuel.entityId);
-        const currentText = current === null ? "—" : formatPrice(current, unit, locale);
-        const lowText = lowest === null ? "—" : formatPrice(lowest, unit, locale);
-        return `
+    const rows = fuels.length
+      ? fuels
+          .map((fuel) => {
+            const stateObj = this._hass?.states?.[fuel.entityId];
+            const unit = stateObj?.attributes?.unit_of_measurement;
+            const current = this._stateValue(fuel.entityId);
+            const lowest = this._lowestValue(fuel.entityId);
+            const currentText = current === null ? "—" : formatPrice(current, unit, locale);
+            const lowText = lowest === null ? "—" : formatPrice(lowest, unit, locale);
+            return `
           <div
             class="row"
             data-fuel="${escapeHtml(fuel.key)}"
@@ -381,8 +378,13 @@ class GasPriceCard extends HTMLElement {
             </div>
           </div>
         `;
-      })
-      .join("");
+          })
+          .join("")
+      : `
+          <div class="placeholder" role="status">
+            Select a gas price entity to show prices.
+          </div>
+        `;
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -452,6 +454,12 @@ class GasPriceCard extends HTMLElement {
           flex-direction: column;
           justify-content: center;
           gap: 8px;
+        }
+        .placeholder {
+          padding: 10px 2px;
+          color: var(--secondary-text-color, #727272);
+          font-size: 0.95rem;
+          line-height: 1.3;
         }
         .row {
           display: flex;

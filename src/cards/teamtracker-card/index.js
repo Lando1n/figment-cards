@@ -91,11 +91,9 @@ export class TeamTrackerCard extends LitElement {
     if (!config || typeof config !== "object") {
       throw new Error("Invalid configuration");
     }
-    if (typeof config.entity !== "string" || !config.entity.trim()) {
-      throw new Error("entity is required");
-    }
+    const entity = typeof config.entity === "string" ? config.entity.trim() : "";
 
-    this._config = { ...config, entity: config.entity.trim() };
+    this._config = { ...config, entity };
     this._actionConfig = {
       entity: this._config.entity,
       double_tap_action: {
@@ -148,7 +146,13 @@ export class TeamTrackerCard extends LitElement {
   }
 
   render() {
-    if (!this.hass || !this._config) {
+    if (!this._config) {
+      return renderMissingConfig();
+    }
+    if (!this._config.entity) {
+      return renderMissingObj("");
+    }
+    if (!this.hass) {
       return renderMissingConfig();
     }
 

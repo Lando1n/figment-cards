@@ -297,10 +297,17 @@ function throws(fn) {
     stringNumberEl.shadowRoot.querySelector("ha-card").getAttribute("style")
   );
 
+  const soilStubEl = document.createElement("soil-moisture-card");
+  soilStubEl.setConfig(SoilCard.getStubConfig());
+  document.body.appendChild(soilStubEl);
   check(
-    "soil moisture requires entity",
-    throws(() => document.createElement("soil-moisture-card").setConfig({}))
+    "soil moisture accepts stub config for preview",
+    soilStubEl.shadowRoot.querySelector("ha-card")?.dataset.zone === "unavailable" &&
+      soilStubEl.shadowRoot.querySelector(".name")?.textContent === "Soil Moisture" &&
+      soilStubEl.shadowRoot.querySelector(".value")?.textContent === "unavailable",
+    soilStubEl.shadowRoot.innerHTML
   );
+  soilStubEl.remove();
   check(
     "soil moisture rejects invalid range",
     throws(() =>
@@ -653,18 +660,22 @@ function throws(fn) {
   );
 
   check(
-    "gas price requires at least one fuel entity",
-    throws(() => document.createElement("gas-price-card").setConfig({})) &&
-      throws(() => document.createElement("gas-price-card").setConfig(null)) &&
-      throws(() =>
-        document.createElement("gas-price-card").setConfig({
-          regular: "",
-          midgrade: " ",
-          premium: " ",
-          diesel: null,
-        })
-      )
+    "gas price rejects invalid config object",
+    throws(() => document.createElement("gas-price-card").setConfig(null))
   );
+  const gasStubEl = document.createElement("gas-price-card");
+  gasStubEl.setConfig(GasCard.getStubConfig());
+  document.body.appendChild(gasStubEl);
+  await tick();
+  check(
+    "gas price accepts stub config for preview",
+    gasStubEl.shadowRoot.querySelector(".name")?.textContent === "Gas prices" &&
+      gasStubEl.shadowRoot.querySelector(".placeholder")?.textContent.includes(
+        "Select a gas price entity"
+      ),
+    gasStubEl.shadowRoot.textContent
+  );
+  gasStubEl.remove();
   check(
     "gas price rejects invalid days",
     throws(() =>
@@ -758,11 +769,19 @@ function throws(fn) {
       teamForm.schema.find((field) => field.name === "outline_color").selector.text !== undefined
   );
   check(
-    "teamtracker requires entity",
-    throws(() => document.createElement("teamtracker-card").setConfig({})) &&
-      throws(() => document.createElement("teamtracker-card").setConfig({ entity: "  " })) &&
-      throws(() => document.createElement("teamtracker-card").setConfig(null))
+    "teamtracker rejects invalid config object",
+    throws(() => document.createElement("teamtracker-card").setConfig(null))
   );
+  const teamStubEl = document.createElement("teamtracker-card");
+  teamStubEl.setConfig(TeamCard.getStubConfig());
+  document.body.appendChild(teamStubEl);
+  await teamStubEl.updateComplete;
+  check(
+    "teamtracker accepts stub config for preview",
+    teamStubEl.shadowRoot.textContent.includes("Select a Team Tracker sensor"),
+    teamStubEl.shadowRoot.innerHTML
+  );
+  teamStubEl.remove();
 
   function trackerAttrs(overrides = {}) {
     return {

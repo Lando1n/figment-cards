@@ -8,6 +8,15 @@ export function renderMissingConfig() {
 }
 
 export function renderMissingObj(entity) {
+    if (!entity) {
+        const htmlTemplate = html`
+        <style>
+            ha-card {padding: 10px 16px;}
+        </style>
+        <ha-card>Select a Team Tracker sensor to show scores.</ha-card>
+        `;
+        return htmlTemplate;
+    }
     const htmlTemplate = html`
         <ha-card>Unknown entity: ${entity}</ha-card>
     `;

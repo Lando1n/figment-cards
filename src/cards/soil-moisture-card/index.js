@@ -91,9 +91,7 @@ class SoilMoistureCard extends HTMLElement {
     if (!config || typeof config !== "object") {
       throw new Error("Invalid configuration");
     }
-    if (typeof config.entity !== "string" || !config.entity.trim()) {
-      throw new Error("entity is required");
-    }
+    const entity = typeof config.entity === "string" ? config.entity.trim() : "";
 
     const min = readNumber(config.min, SOIL_DEFAULT_MIN, "min");
     const max = readNumber(config.max, SOIL_DEFAULT_MAX, "max");
@@ -110,7 +108,7 @@ class SoilMoistureCard extends HTMLElement {
     }
 
     this._config = {
-      entity: config.entity.trim(),
+      entity,
       name: config.name == null ? "" : String(config.name),
       icon:
         typeof config.icon === "string" && config.icon.trim()
@@ -211,7 +209,7 @@ class SoilMoistureCard extends HTMLElement {
     if (typeof friendly === "string" && friendly.trim()) {
       return friendly.trim();
     }
-    return this._config?.entity || "";
+    return this._config?.entity || "Soil Moisture";
   }
 
   _render() {
