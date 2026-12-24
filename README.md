@@ -15,6 +15,10 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 | [Team Tracker](docs/teamtracker-card.md) | Shows live sports scores and game states from a `ha-teamtracker` sensor. |
 | [Weather](docs/weather-card.md) | Shows current weather, a temperature graph, and a daily forecast for a `weather` entity. |
 
+![Team Tracker card showing pre-game, in-game, and post-game states](docs/images/teamtracker-card.png)
+
+![Team Tracker card compact 1-row layout](docs/images/teamtracker-card-compact.png)
+
 The bundle installs as one Dashboard plugin. Cards appear in the picker and work without a backing integration when you point them at entities from your own sensors or helpers.
 
 ## Installation
