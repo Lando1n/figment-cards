@@ -5690,6 +5690,9 @@ ha-card { display: block; height: 100%; }
   var WEATHER_DEFAULT_HOURS = 24;
   var WEATHER_MAX_HOURS = 72;
   var WEATHER_MIN_HOURS = 6;
+  var WEATHER_DEFAULT_FORECAST_DAYS = 3;
+  var WEATHER_MAX_FORECAST_DAYS = 14;
+  var WEATHER_MIN_FORECAST_DAYS = 1;
   var WEATHER_ICON_PATHS = {
     "clear-night": {
       inner: '<path d="M14.5 3.5a7 7 0 1 0 6 10.2 6 6 0 0 1-6-10.2Z" fill="currentColor"/>'
@@ -5800,7 +5803,7 @@ ha-card { display: block; height: 100%; }
   }
   var WeatherCard = class extends HTMLElement {
     static getStubConfig() {
-      return { entity: "", name: "", hours: WEATHER_DEFAULT_HOURS };
+      return { entity: "", name: "", hours: WEATHER_DEFAULT_HOURS, forecast_days: WEATHER_DEFAULT_FORECAST_DAYS };
     }
     static getConfigForm() {
       return {
@@ -5816,6 +5819,11 @@ ha-card { display: block; height: 100%; }
             name: "hours",
             label: "Graph hours",
             selector: { number: { min: WEATHER_MIN_HOURS, max: WEATHER_MAX_HOURS, step: 1, mode: "box" } }
+          },
+          {
+            name: "forecast_days",
+            label: "Forecast days",
+            selector: { number: { min: WEATHER_MIN_FORECAST_DAYS, max: WEATHER_MAX_FORECAST_DAYS, step: 1, mode: "box" } }
           }
         ]
       };
@@ -5842,12 +5850,17 @@ ha-card { display: block; height: 100%; }
       if (hours < WEATHER_MIN_HOURS || hours > WEATHER_MAX_HOURS) {
         throw new Error(`hours must be between ${WEATHER_MIN_HOURS} and ${WEATHER_MAX_HOURS}`);
       }
+      const forecastDays = Math.round(readNumber3(config.forecast_days, WEATHER_DEFAULT_FORECAST_DAYS, "forecast_days"));
+      if (forecastDays < WEATHER_MIN_FORECAST_DAYS || forecastDays > WEATHER_MAX_FORECAST_DAYS) {
+        throw new Error(`forecast_days must be between ${WEATHER_MIN_FORECAST_DAYS} and ${WEATHER_MAX_FORECAST_DAYS}`);
+      }
       const nextEntity = entity;
       const entityChanged = this._config?.entity !== nextEntity;
       this._config = {
         entity: nextEntity,
         name: config.name == null ? "" : String(config.name),
-        hours
+        hours,
+        forecast_days: forecastDays
       };
       if (entityChanged) {
         this._resetForecasts();
@@ -6044,7 +6057,8 @@ ha-card { display: block; height: 100%; }
       if (!daily.length) {
         return `<div class="forecast-empty">No daily forecast available</div>`;
       }
-      const days = daily.slice(0, 7);
+      const count = this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS;
+      const days = daily.slice(0, count);
       const lows = days.map((d3) => Number(d3.templow)).filter(Number.isFinite);
       const highs = days.map((d3) => Number(d3.temperature)).filter(Number.isFinite);
       const gmin = (lows.length ? Math.min(...lows) : 0) - 2;
@@ -6331,7 +6345,7 @@ ha-card { display: block; height: 100%; }
           </div>
           <div class="divider"></div>
           <div class="forecast">
-            <div class="forecast-title">7-Day Forecast</div>
+            <div class="forecast-title">${escapeHtml5(String(this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS))}-Day Forecast</div>
             ${dailyHtml}
           </div>
         </div>

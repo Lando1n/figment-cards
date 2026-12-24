@@ -3,6 +3,9 @@
 const WEATHER_DEFAULT_HOURS = 24;
 const WEATHER_MAX_HOURS = 72;
 const WEATHER_MIN_HOURS = 6;
+const WEATHER_DEFAULT_FORECAST_DAYS = 3;
+const WEATHER_MAX_FORECAST_DAYS = 14;
+const WEATHER_MIN_FORECAST_DAYS = 1;
 
 const WEATHER_ICON_PATHS = {
   "clear-night": {
@@ -118,7 +121,7 @@ function formatDay(dateStr, locale) {
 
 class WeatherCard extends HTMLElement {
   static getStubConfig() {
-    return { entity: "", name: "", hours: WEATHER_DEFAULT_HOURS };
+    return { entity: "", name: "", hours: WEATHER_DEFAULT_HOURS, forecast_days: WEATHER_DEFAULT_FORECAST_DAYS };
   }
 
   static getConfigForm() {
@@ -135,6 +138,11 @@ class WeatherCard extends HTMLElement {
           name: "hours",
           label: "Graph hours",
           selector: { number: { min: WEATHER_MIN_HOURS, max: WEATHER_MAX_HOURS, step: 1, mode: "box" } },
+        },
+        {
+          name: "forecast_days",
+          label: "Forecast days",
+          selector: { number: { min: WEATHER_MIN_FORECAST_DAYS, max: WEATHER_MAX_FORECAST_DAYS, step: 1, mode: "box" } },
         },
       ],
     };
@@ -163,12 +171,17 @@ class WeatherCard extends HTMLElement {
     if (hours < WEATHER_MIN_HOURS || hours > WEATHER_MAX_HOURS) {
       throw new Error(`hours must be between ${WEATHER_MIN_HOURS} and ${WEATHER_MAX_HOURS}`);
     }
+    const forecastDays = Math.round(readNumber(config.forecast_days, WEATHER_DEFAULT_FORECAST_DAYS, "forecast_days"));
+    if (forecastDays < WEATHER_MIN_FORECAST_DAYS || forecastDays > WEATHER_MAX_FORECAST_DAYS) {
+      throw new Error(`forecast_days must be between ${WEATHER_MIN_FORECAST_DAYS} and ${WEATHER_MAX_FORECAST_DAYS}`);
+    }
     const nextEntity = entity;
     const entityChanged = this._config?.entity !== nextEntity;
     this._config = {
       entity: nextEntity,
       name: config.name == null ? "" : String(config.name),
       hours,
+      forecast_days: forecastDays,
     };
     if (entityChanged) {
       this._resetForecasts();
@@ -392,8 +405,8 @@ class WeatherCard extends HTMLElement {
     if (!daily.length) {
       return `<div class="forecast-empty">No daily forecast available</div>`;
     }
-    // Show up to 7 days
-    const days = daily.slice(0, 7);
+    const count = this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS;
+    const days = daily.slice(0, count);
     const lows = days.map((d) => Number(d.templow)).filter(Number.isFinite);
     const highs = days.map((d) => Number(d.temperature)).filter(Number.isFinite);
     const gmin = (lows.length ? Math.min(...lows) : 0) - 2;
@@ -690,7 +703,7 @@ class WeatherCard extends HTMLElement {
           </div>
           <div class="divider"></div>
           <div class="forecast">
-            <div class="forecast-title">7-Day Forecast</div>
+            <div class="forecast-title">${escapeHtml(String(this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS))}-Day Forecast</div>
             ${dailyHtml}
           </div>
         </div>

@@ -2130,7 +2130,7 @@ function throws(fn) {
   const weatherStub = WeatherCard.getStubConfig();
   check(
     "weather stub config",
-    weatherStub.entity === "" && weatherStub.name === "" && weatherStub.hours === 24,
+    weatherStub.entity === "" && weatherStub.name === "" && weatherStub.hours === 24 && weatherStub.forecast_days === 3,
     JSON.stringify(weatherStub)
   );
 
@@ -2138,7 +2138,7 @@ function throws(fn) {
   const weatherFieldNames = weatherForm.schema.map((field) => field.name);
   check(
     "weather config form fields",
-    ["entity", "name", "hours"].every((name) => weatherFieldNames.includes(name)) &&
+    ["entity", "name", "hours", "forecast_days"].every((name) => weatherFieldNames.includes(name)) &&
       weatherForm.schema.find((field) => field.name === "entity").required === true &&
       weatherForm.schema.find((field) => field.name === "entity").selector?.entity?.domain === "weather",
     JSON.stringify(weatherForm.schema)
@@ -2232,7 +2232,26 @@ function throws(fn) {
     dayRows.length === 3 &&
       weatherCard.shadowRoot.textContent.includes("Today") &&
       weatherCard.shadowRoot.textContent.includes("78°") &&
-      weatherCard.shadowRoot.textContent.includes("61°"),
+      weatherCard.shadowRoot.textContent.includes("61°") &&
+      weatherCard.shadowRoot.textContent.includes("3-Day Forecast"),
+    weatherCard.shadowRoot.textContent
+  );
+
+  weatherCard.setConfig({ entity: "weather.home", name: "Home", hours: 24, forecast_days: 2 });
+  weatherCard.hass = weatherHass;
+  dailySub.callback({
+    type: "daily",
+    forecast: [
+      { datetime: new Date(now).toISOString(), temperature: 78, templow: 61, condition: "partlycloudy" },
+      { datetime: new Date(now + 24 * 3600 * 1000).toISOString(), temperature: 82, templow: 63, condition: "sunny" },
+      { datetime: new Date(now + 2 * 24 * 3600 * 1000).toISOString(), temperature: 68, templow: 55, condition: "rainy" },
+    ],
+  });
+  await tick();
+  check(
+    "weather forecast_days limits displayed days",
+    weatherCard.shadowRoot.querySelectorAll(".day").length === 2 &&
+      weatherCard.shadowRoot.textContent.includes("2-Day Forecast"),
     weatherCard.shadowRoot.textContent
   );
 

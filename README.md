@@ -13,7 +13,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 | [Proxmox Status](docs/proxmox-status-card.md) | Shows Proxmox VE node statuses with each node's virtual machine statuses nested underneath. |
 | [Soil Moisture](docs/soil-moisture-card.md) | Shows a soil moisture sensor as a one-row tile with threshold-based background colours. |
 | [Team Tracker](docs/teamtracker-card.md) | Shows live sports scores and game states from a `ha-teamtracker` sensor. |
-| [Weather](docs/weather-card.md) | Shows current weather, a temperature graph, and a 7-day forecast for a `weather` entity. |
+| [Weather](docs/weather-card.md) | Shows current weather, a temperature graph, and a daily forecast for a `weather` entity. |
 
 The bundle installs as one Dashboard plugin. Cards appear in the picker and work without a backing integration when you point them at entities from your own sensors or helpers.
 
