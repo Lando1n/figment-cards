@@ -361,6 +361,7 @@ function throws(fn) {
     "gas price stub config",
     gasStub.name === "" &&
       gasStub.regular === "" &&
+      gasStub.midgrade === "" &&
       gasStub.premium === "" &&
       gasStub.diesel === "" &&
       gasStub.days === 7,
@@ -370,7 +371,7 @@ function throws(fn) {
   const gasFieldNames = gasForm.schema.map((field) => field.name);
   check(
     "gas price config form fields",
-    ["name", "regular", "premium", "diesel", "days"].every((name) =>
+    ["name", "regular", "midgrade", "premium", "diesel", "days"].every((name) =>
       gasFieldNames.includes(name)
     ) && gasForm.schema.every((field) => field.selector !== undefined),
     JSON.stringify(gasForm.schema)
@@ -425,6 +426,7 @@ function throws(fn) {
 
   const gasStates = {
     "sensor.station_regular": gasPriceState(3.49, "USD/gallon", "Shell Regular Gas"),
+    "sensor.station_midgrade": gasPriceState(3.79, "USD/gallon", "Shell Mid-grade Gas"),
     "sensor.station_premium": gasPriceState(4.19, "USD/gallon", "Shell Premium Gas"),
     "sensor.station_diesel": gasPriceState(4.59, "USD/gallon", "Shell Diesel"),
   };
@@ -499,22 +501,34 @@ function throws(fn) {
   const fullGasEl = makeGasCard({
     name: "All Grades",
     regular: "sensor.station_regular",
+    midgrade: "sensor.station_midgrade",
     premium: "sensor.station_premium",
     diesel: "sensor.station_diesel",
   });
+  fullGasEl.hass = firstGasHass.hass;
   const fullGasGrid = fullGasEl.getGridOptions();
   check(
     "gas price grid rows follow configured fuel count",
-    fullGasEl.getCardSize() === 4 &&
-      fullGasGrid.rows === 4 &&
-      fullGasGrid.min_rows === 4,
+    fullGasEl.getCardSize() === 5 &&
+      fullGasGrid.rows === 5 &&
+      fullGasGrid.min_rows === 5,
     JSON.stringify(fullGasGrid)
+  );
+  check(
+    "gas price renders mid-grade in grade order",
+    Array.from(fullGasEl.shadowRoot.querySelectorAll(".grade"))
+      .map((node) => node.textContent)
+      .join(",") === "Regular,Mid-grade,Premium,Diesel" &&
+      fullGasEl.shadowRoot.querySelector(".row[data-fuel='midgrade'] .current")
+        .textContent === "$3.79",
+    fullGasEl.shadowRoot.textContent
   );
   check(
     "gas price grades use distinct fuel accents",
     gasEl.shadowRoot.querySelector('.row[data-fuel="regular"]') &&
       gasEl.shadowRoot.querySelector('.row[data-fuel="premium"]') &&
       gasEl.shadowRoot.querySelector("style").textContent.includes("--fuel-color: #34d399") &&
+      gasEl.shadowRoot.querySelector("style").textContent.includes("--fuel-color: #c084fc") &&
       gasEl.shadowRoot.querySelector("style").textContent.includes("--fuel-color: #fbbf24") &&
       gasEl.shadowRoot.querySelector("style").textContent.includes("--fuel-color: #60a5fa")
   );
@@ -631,9 +645,10 @@ function throws(fn) {
   const euroEl = makeGasCard({ regular: "sensor.station_regular" }, euroHass.hass);
   await tick();
   check(
-    "gas price formats currency from unit of measurement",
+    "gas price formats currency with two decimals from unit of measurement",
     euroEl.shadowRoot.querySelector(".current").textContent.includes("€") &&
-      euroEl.shadowRoot.querySelector(".current").textContent.includes("1.899"),
+      euroEl.shadowRoot.querySelector(".current").textContent.includes("1.90") &&
+      !euroEl.shadowRoot.querySelector(".current").textContent.includes("1.899"),
     euroEl.shadowRoot.querySelector(".current").textContent
   );
 
@@ -644,6 +659,7 @@ function throws(fn) {
       throws(() =>
         document.createElement("gas-price-card").setConfig({
           regular: "",
+          midgrade: " ",
           premium: " ",
           diesel: null,
         })

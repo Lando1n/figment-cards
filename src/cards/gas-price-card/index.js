@@ -7,6 +7,7 @@ const GAS_PRICE_HISTORY_REFRESH_MS = 10 * 60 * 1000;
 
 const GAS_PRICE_FUELS = [
   { key: "regular", label: "Regular" },
+  { key: "midgrade", label: "Mid-grade" },
   { key: "premium", label: "Premium" },
   { key: "diesel", label: "Diesel" },
 ];
@@ -49,7 +50,7 @@ function formatPrice(value, unit, locale) {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-    maximumFractionDigits: 3,
+    maximumFractionDigits: 2,
   };
   try {
     return new Intl.NumberFormat(locale || undefined, options).format(value);
@@ -66,6 +67,7 @@ class GasPriceCard extends HTMLElement {
     return {
       name: "",
       regular: "",
+      midgrade: "",
       premium: "",
       diesel: "",
       days: GAS_PRICE_DEFAULT_DAYS,
@@ -79,6 +81,11 @@ class GasPriceCard extends HTMLElement {
         {
           name: "regular",
           label: "Regular gas entity",
+          selector: { entity: { domain: "sensor" } },
+        },
+        {
+          name: "midgrade",
+          label: "Mid-grade gas entity",
           selector: { entity: { domain: "sensor" } },
         },
         {
@@ -142,6 +149,7 @@ class GasPriceCard extends HTMLElement {
     this._config = {
       name: config.name == null ? "" : String(config.name),
       regular: fuelEntities.regular,
+      midgrade: fuelEntities.midgrade,
       premium: fuelEntities.premium,
       diesel: fuelEntities.diesel,
       days,
@@ -464,6 +472,10 @@ class GasPriceCard extends HTMLElement {
           --fuel-color: #34d399;
           --fuel-rgb: 52, 211, 153;
         }
+        .row[data-fuel="midgrade"] {
+          --fuel-color: #c084fc;
+          --fuel-rgb: 192, 132, 252;
+        }
         .row[data-fuel="premium"] {
           --fuel-color: #fbbf24;
           --fuel-rgb: 251, 191, 36;
@@ -564,6 +576,6 @@ window.customCards.push({
   type: "gas-price-card",
   name: "Gas Price",
   description:
-    "Show regular, premium, and diesel prices from GasBuddy sensors with the recent low.",
+    "Show regular, mid-grade, premium, and diesel prices from GasBuddy sensors with the recent low.",
   preview: true,
 });
