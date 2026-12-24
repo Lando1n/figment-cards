@@ -301,7 +301,7 @@ class ButtonCard extends HTMLElement {
           border-radius: inherit;
         }
         .button.on {
-          background: linear-gradient(135deg, color-mix(in srgb, ${escapeHtml(color)} 18%, transparent), transparent 70%);
+          background: color-mix(in srgb, ${escapeHtml(color)} 14%, var(--ha-card-background, var(--card-background-color, #1c1c1c)));
         }
         .icon-wrap {
           width: 36px;
