@@ -2412,6 +2412,165 @@ function throws(fn) {
     JSON.stringify(dimmerCalls)
   );
 
+  // --- Server Rack card ---
+  const ServerRackCard = window.customElements.get("server-rack-card");
+  check("server rack element registered", !!ServerRackCard);
+  check(
+    "server rack customCards entry",
+    window.customCards.some((card) => card.type === "server-rack-card" && card.name === "Server Rack" && card.preview === true),
+    JSON.stringify(window.customCards)
+  );
+
+  const rackStub = ServerRackCard.getStubConfig();
+  check(
+    "server rack stub config",
+    rackStub.name === "Server Rack" &&
+      rackStub.temperature_entity === "sensor.server_rack_temperature" &&
+      rackStub.humidity_entity === "sensor.server_rack_humidity" &&
+      rackStub.fan1_entity === "switch.server_rack_fan_1" &&
+      rackStub.fan2_entity === "switch.server_rack_fan_2",
+    JSON.stringify(rackStub)
+  );
+
+  const rackForm = ServerRackCard.getConfigForm();
+  const rackFieldNames = rackForm.schema.map((field) => field.name);
+  check(
+    "server rack config form fields",
+    ["name", "temperature_entity", "humidity_entity", "fan1_entity", "fan1_name", "fan2_entity", "fan2_name"].every((name) => rackFieldNames.includes(name)) &&
+      rackForm.schema.find((field) => field.name === "temperature_entity").required === true &&
+      rackForm.schema.find((field) => field.name === "humidity_entity").required === true &&
+      rackForm.schema.find((field) => field.name === "fan1_entity").required === true &&
+      rackForm.schema.find((field) => field.name === "fan2_entity").required === true,
+    JSON.stringify(rackForm.schema)
+  );
+
+  check(
+    "server rack requires temperature entity",
+    throws(() => { const el = document.createElement("server-rack-card"); el.setConfig({ name: "Rack", humidity_entity: "sensor.h", fan1_entity: "switch.f1", fan2_entity: "switch.f2" }); })
+  );
+  check(
+    "server rack requires fan entity",
+    throws(() => { const el = document.createElement("server-rack-card"); el.setConfig({ name: "Rack", temperature_entity: "sensor.t", humidity_entity: "sensor.h", fan1_entity: "switch.f1" }); })
+  );
+
+  const rackCard = document.createElement("server-rack-card");
+  rackCard.setConfig({
+    name: "Server Rack",
+    temperature_entity: "sensor.rack_temperature",
+    humidity_entity: "sensor.rack_humidity",
+    fan1_entity: "switch.rack_fan_1",
+    fan2_entity: "switch.rack_fan_2",
+  });
+  const rackCalls = [];
+  rackCard.hass = {
+    states: {
+      "sensor.rack_temperature": { state: "27.4", attributes: { unit_of_measurement: "°C" } },
+      "sensor.rack_humidity": { state: "45", attributes: { unit_of_measurement: "%" } },
+      "switch.rack_fan_1": { state: "on", attributes: { friendly_name: "Fan 1" } },
+      "switch.rack_fan_2": { state: "off", attributes: { friendly_name: "Fan 2" } },
+    },
+    callService: async (domain, service, data) => { rackCalls.push({ domain, service, data }); },
+  };
+  document.body.appendChild(rackCard);
+  await tick();
+
+  check(
+    "server rack renders name and sensor values",
+    rackCard.shadowRoot.textContent.includes("Server Rack") &&
+      rackCard.shadowRoot.textContent.includes("27.4 °C") &&
+      rackCard.shadowRoot.textContent.includes("45 %"),
+    rackCard.shadowRoot.textContent
+  );
+  check(
+    "server rack renders fan titles",
+    rackCard.shadowRoot.textContent.includes("Fan 1") && rackCard.shadowRoot.textContent.includes("Fan 2"),
+    rackCard.shadowRoot.textContent
+  );
+  check("server rack fan 1 is on", !!rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_1"].on'), rackCard.shadowRoot.innerHTML);
+  check("server rack fan 2 is off", !rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_2"].on'), rackCard.shadowRoot.innerHTML);
+
+  rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_1"]').click();
+  await tick();
+  check(
+    "server rack fan click toggles entity",
+    rackCalls.length === 1 &&
+      rackCalls[0].domain === "homeassistant" &&
+      rackCalls[0].service === "toggle" &&
+      rackCalls[0].data.entity_id === "switch.rack_fan_1",
+    JSON.stringify(rackCalls)
+  );
+
+  rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_2"]').click();
+  await tick();
+  check(
+    "server rack second fan click toggles other entity",
+    rackCalls.length === 2 &&
+      rackCalls[1].domain === "homeassistant" &&
+      rackCalls[1].service === "toggle" &&
+      rackCalls[1].data.entity_id === "switch.rack_fan_2",
+    JSON.stringify(rackCalls)
+  );
+
+  check(
+    "server rack grid options",
+    JSON.stringify(rackCard.getGridOptions()) === JSON.stringify({ columns: 12, rows: 1, min_rows: 1 }),
+    JSON.stringify(rackCard.getGridOptions())
+  );
+
+  const rackUnavailable = document.createElement("server-rack-card");
+  rackUnavailable.setConfig({
+    name: "Server Rack",
+    temperature_entity: "sensor.rack_temperature_missing",
+    humidity_entity: "sensor.rack_humidity_missing",
+    fan1_entity: "switch.rack_fan_1_missing",
+    fan2_entity: "switch.rack_fan_2_missing",
+  });
+  rackUnavailable.hass = { states: {}, callService: async () => {} };
+  document.body.appendChild(rackUnavailable);
+  await tick();
+  check(
+    "server rack unavailable sensors show Unavailable",
+    rackUnavailable.shadowRoot.textContent.includes("Unavailable"),
+    rackUnavailable.shadowRoot.textContent
+  );
+  const unavailableFanBtn = rackUnavailable.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_1_missing"]');
+  check(
+    "server rack unavailable fan is disabled",
+    !!unavailableFanBtn && unavailableFanBtn.disabled === true,
+    rackUnavailable.shadowRoot.innerHTML
+  );
+
+  const rackNamed = document.createElement("server-rack-card");
+  rackNamed.setConfig({
+    name: "Server Rack",
+    temperature_entity: "sensor.rack_temperature",
+    humidity_entity: "sensor.rack_humidity",
+    fan1_entity: "switch.rack_fan_1",
+    fan1_name: "Exhaust",
+    fan2_entity: "switch.rack_fan_2",
+    fan2_name: "Intake",
+  });
+  rackNamed.hass = {
+    states: {
+      "sensor.rack_temperature": { state: "27.4", attributes: { unit_of_measurement: "°C" } },
+      "sensor.rack_humidity": { state: "45", attributes: { unit_of_measurement: "%" } },
+      "switch.rack_fan_1": { state: "on", attributes: { friendly_name: "Fan 1" } },
+      "switch.rack_fan_2": { state: "off", attributes: { friendly_name: "Fan 2" } },
+    },
+    callService: async () => {},
+  };
+  document.body.appendChild(rackNamed);
+  await tick();
+  check(
+    "server rack uses configured fan names",
+    rackNamed.shadowRoot.textContent.includes("Exhaust") &&
+      rackNamed.shadowRoot.textContent.includes("Intake") &&
+      !rackNamed.shadowRoot.textContent.includes("Fan 1") &&
+      !rackNamed.shadowRoot.textContent.includes("Fan 2"),
+    rackNamed.shadowRoot.textContent
+  );
+
+
 console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((err) => {
