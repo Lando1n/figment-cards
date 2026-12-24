@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { JSDOM } = require("jsdom");
 
-const BUNDLE_PATH = path.join(__dirname, "..", "dist", "hass-cards.js");
+const BUNDLE_PATH = path.join(__dirname, "..", "dist", "figment-cards.js");
 
 let failures = 0;
 function check(name, condition, detail) {

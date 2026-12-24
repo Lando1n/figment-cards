@@ -8,10 +8,10 @@ description: Building, changing, testing, or documenting dashboard cards in this
 ## Bundle anatomy
 
 - `src/index.js` is the entry point for the single IIFE bundle. Import every card entry from `src/cards/<card-name>/index.js` here.
-- `npm run build` runs `scripts/build.cjs`, which calls esbuild and writes `dist/hass-cards.js`. Commit the rebuilt file with the source change.
-- `dist/hass-cards.js` is the HACS plugin file. HACS requires a JS file matching the repository name, `hass-cards.js`, in `dist/` or the repo root.
+- `npm run build` runs `scripts/build.cjs`, which calls esbuild and writes `dist/figment-cards.js`. Commit the rebuilt file with the source change.
+- `dist/figment-cards.js` is the HACS plugin file. HACS requires a JS file matching the repository name, `figment-cards.js`, in `dist/` or the repo root.
 - `src/index.js` ensures `window.customCards` is an array. Each card module pushes one entry with `type`, `name`, `description`, and `preview: true`, and defines the matching custom element.
-- Cards define custom elements named `<card-name>-card` without a `hass-cards-` prefix (for example `soil-moisture-card` and `teamtracker-card`). `package.json` has no runtime dependencies; Lit is bundled into `dist/hass-cards.js` by esbuild and stays in `devDependencies`.
+- Cards define custom elements named `<card-name>-card` without a `hass-cards-` prefix (for example `soil-moisture-card` and `teamtracker-card`). `package.json` has no runtime dependencies; Lit is bundled into `dist/figment-cards.js` by esbuild and stays in `devDependencies`.
 
 ## Card module template
 
@@ -106,9 +106,9 @@ Edit the template to match the real config and behavior. Do not leave placeholde
 ## Testing
 
 - `npm run test:cards` rebuilds the bundle through `pretest:cards`, then runs `tests-js/cards.test.cjs` in jsdom.
-- The harness loads `dist/hass-cards.js` and checks the `window.customCards` registration. Add a section per card that creates the element, assigns a mock `hass`, and asserts DOM and payload behavior through recorded `callService` and `callWS` calls.
+- The harness loads `dist/figment-cards.js` and checks the `window.customCards` registration. Add a section per card that creates the element, assigns a mock `hass`, and asserts DOM and payload behavior through recorded `callService` and `callWS` calls.
 - The `tick()` helper waits 10 ms regardless of arguments. Use explicit `setTimeout` sleeps for timing checks.
-- CI rebuilds the bundle and fails if `dist/hass-cards.js` differs from the committed file.
+- CI rebuilds the bundle and fails if `dist/figment-cards.js` differs from the committed file.
 
 ## Docs and screenshots
 
