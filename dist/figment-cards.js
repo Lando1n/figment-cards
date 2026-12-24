@@ -2495,9 +2495,12 @@
           align-items: center;
           min-height: 100%;
           height: 100%;
+          width: 100%;
+          min-width: 0;
           padding: 10px 16px;
           box-sizing: border-box;
           gap: 0;
+          overflow: hidden;
         }
         .cell {
           display: flex;
@@ -2505,23 +2508,24 @@
           min-width: 0;
         }
         .cell-name {
-          flex: 1 1 0;
+          flex: 1 1 120px;
           padding-right: 16px;
-          min-width: 120px;
+          min-width: 0;
           gap: 12px;
         }
         .cell-metric {
-          flex: 0 0 auto;
-          padding: 0 20px;
+          flex: 0 1 auto;
+          padding: 0 16px;
           border-left: 1px solid var(--divider-color, rgba(255,255,255,0.12));
           gap: 10px;
-          min-width: 120px;
+          min-width: 0;
         }
         .cell-fans {
-          flex: 0 0 auto;
+          flex: 0 1 auto;
           padding-left: 16px;
           border-left: 1px solid var(--divider-color, rgba(255,255,255,0.12));
           gap: 10px;
+          min-width: 0;
         }
         .name-icon {
           width: 32px;
@@ -2578,6 +2582,9 @@
           letter-spacing: -0.02em;
           color: var(--primary-text-color, #e1e1e1);
           font-variant-numeric: tabular-nums;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          min-width: 0;
         }
         .metric-value.unavailable {
           color: var(--secondary-text-color, #9b9b9b);
@@ -2592,6 +2599,9 @@
           color: var(--secondary-text-color, #9b9b9b);
           border-radius: 12px;
           width: 72px;
+          min-width: 0;
+          max-width: 72px;
+          flex: 0 1 72px;
           min-height: 52px;
           padding: 6px 4px;
           box-sizing: border-box;
