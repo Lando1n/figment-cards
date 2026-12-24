@@ -166,7 +166,7 @@
       if (typeof areaName === "string" && areaName.trim()) {
         return areaName.trim();
       }
-      return this._config?.area || "Climate";
+      return this._config?.area || "Area Climate";
     }
     _formatValue(info) {
       if (info.raw === null) {
@@ -408,7 +408,7 @@
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "climate-card",
-    name: "Climate",
+    name: "Area Climate Card",
     description: "Show an area's temperature and humidity from Area settings.",
     preview: true
   });

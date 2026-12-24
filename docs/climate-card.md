@@ -1,14 +1,14 @@
-# Climate card
+# Area Climate card
 
 Shows an area's temperature and humidity using the sensors configured in Home Assistant Area settings. The metric you choose is displayed prominently.
 
 In the sections view, the card starts 2 grid rows high and 12 columns wide. Use Home Assistant's native card resize controls to change its size.
 
-![Climate card showing temperature as the primary metric and humidity as the primary metric](images/climate-card.png)
+![Area Climate card showing temperature as the primary metric and humidity as the primary metric](images/climate-card.png)
 
 The screenshot shows a living room with temperature as the primary metric, and a bathroom with humidity as the primary metric.
 
-Add the card from the dashboard card picker as **Climate**, or paste YAML:
+Add the card from the dashboard card picker as **Area Climate Card**, or paste YAML:
 
 ```yaml
 type: custom:climate-card

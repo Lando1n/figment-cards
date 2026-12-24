@@ -1112,7 +1112,7 @@ function throws(fn) {
     (window.customCards || []).some(
       (card) =>
         card.type === "climate-card" &&
-        card.name === "Climate" &&
+        card.name === "Area Climate Card" &&
         card.description.toLowerCase().includes("area") &&
         card.preview === true
     )
