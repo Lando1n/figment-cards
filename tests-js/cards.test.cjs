@@ -1113,8 +1113,7 @@ function throws(fn) {
       (card) =>
         card.type === "climate-card" &&
         card.name === "Climate" &&
-        card.description.includes("temperature") &&
-        card.description.includes("humidity") &&
+        card.description.toLowerCase().includes("area") &&
         card.preview === true
     )
   );
@@ -1122,9 +1121,8 @@ function throws(fn) {
   const climateStub = ClimateCard.getStubConfig();
   check(
     "climate stub config",
-    climateStub.name === "" &&
-      climateStub.temperature_entity === "" &&
-      climateStub.humidity_entity === "" &&
+    climateStub.area === "" &&
+      climateStub.name === "" &&
       climateStub.primary === "temperature",
     JSON.stringify(climateStub)
   );
@@ -1132,15 +1130,14 @@ function throws(fn) {
   const climateFieldNames = climateForm.schema.map((field) => field.name);
   check(
     "climate config form fields",
-    ["name", "temperature_entity", "humidity_entity", "primary"].every((name) =>
-      climateFieldNames.includes(name)
-    ) && climateForm.schema.every((field) => field.selector !== undefined),
+    ["area", "name", "primary"].every((name) => climateFieldNames.includes(name)) &&
+      climateForm.schema.every((field) => field.selector !== undefined),
     JSON.stringify(climateForm.schema)
   );
   check(
-    "climate config form required entities",
-    climateForm.schema.find((field) => field.name === "temperature_entity").required === true &&
-      climateForm.schema.find((field) => field.name === "humidity_entity").required === true &&
+    "climate config form uses area selector",
+    climateForm.schema.find((field) => field.name === "area").required === true &&
+      climateForm.schema.find((field) => field.name === "area").selector?.area !== undefined &&
       climateForm.schema.find((field) => field.name === "primary").required === true,
     JSON.stringify(climateForm.schema)
   );
@@ -1155,8 +1152,8 @@ function throws(fn) {
       ])
   );
 
-  function makeClimateHass(states = {}) {
-    return { states };
+  function makeClimateHass({ areas = {}, states = {} } = {}) {
+    return { areas, states };
   }
 
   function makeClimateCard(config, hass) {
@@ -1170,19 +1167,28 @@ function throws(fn) {
   }
 
   const climateConfig = {
+    area: "living_room",
     name: "Living Room",
-    temperature_entity: "sensor.living_room_temperature",
-    humidity_entity: "sensor.living_room_humidity",
     primary: "temperature",
   };
   const climateHass = makeClimateHass({
-    "sensor.living_room_temperature": {
-      state: "72",
-      attributes: { friendly_name: "Living Room Temperature", unit_of_measurement: "°F" },
+    areas: {
+      living_room: {
+        area_id: "living_room",
+        name: "Living Room",
+        temperature_entity_id: "sensor.living_room_temperature",
+        humidity_entity_id: "sensor.living_room_humidity",
+      },
     },
-    "sensor.living_room_humidity": {
-      state: "45",
-      attributes: { friendly_name: "Living Room Humidity", unit_of_measurement: "%" },
+    states: {
+      "sensor.living_room_temperature": {
+        state: "72",
+        attributes: { friendly_name: "Living Room Temperature", unit_of_measurement: "°F" },
+      },
+      "sensor.living_room_humidity": {
+        state: "45",
+        attributes: { friendly_name: "Living Room Humidity", unit_of_measurement: "%" },
+      },
     },
   });
   const climateEl = makeClimateCard(climateConfig, climateHass);
@@ -1230,13 +1236,23 @@ function throws(fn) {
   const humidityPrimaryEl = makeClimateCard(
     { ...climateConfig, primary: "humidity", name: "Bathroom" },
     makeClimateHass({
-      "sensor.living_room_temperature": {
-        state: "68.4",
-        attributes: { friendly_name: "Bathroom Temperature", unit_of_measurement: "°F" },
+      areas: {
+        living_room: {
+          area_id: "living_room",
+          name: "Living Room",
+          temperature_entity_id: "sensor.living_room_temperature",
+          humidity_entity_id: "sensor.living_room_humidity",
+        },
       },
-      "sensor.living_room_humidity": {
-        state: "61",
-        attributes: { friendly_name: "Bathroom Humidity", unit_of_measurement: "%" },
+      states: {
+        "sensor.living_room_temperature": {
+          state: "68.4",
+          attributes: { friendly_name: "Bathroom Temperature", unit_of_measurement: "°F" },
+        },
+        "sensor.living_room_humidity": {
+          state: "61",
+          attributes: { friendly_name: "Bathroom Humidity", unit_of_measurement: "%" },
+        },
       },
     })
   );
@@ -1252,41 +1268,116 @@ function throws(fn) {
     humidityPrimaryEl.shadowRoot.innerHTML
   );
 
-  const fallbackNameEl = makeClimateCard(
-    {
-      temperature_entity: "sensor.office_temperature",
-      humidity_entity: "sensor.office_humidity",
-      primary: "temperature",
-    },
+  const areaNameEl = makeClimateCard(
+    { area: "office", primary: "temperature" },
     makeClimateHass({
-      "sensor.office_temperature": {
-        state: "21",
-        attributes: { friendly_name: "Office Temperature", unit_of_measurement: "°C" },
+      areas: {
+        office: {
+          area_id: "office",
+          name: "Office",
+          temperature_entity_id: "sensor.office_temperature",
+          humidity_entity_id: "sensor.office_humidity",
+        },
       },
-      "sensor.office_humidity": {
-        state: "39",
-        attributes: { friendly_name: "Office Humidity", unit_of_measurement: "%" },
+      states: {
+        "sensor.office_temperature": { state: "21", attributes: { unit_of_measurement: "°C" } },
+        "sensor.office_humidity": { state: "39", attributes: { unit_of_measurement: "%" } },
       },
     })
   );
   check(
-    "climate name falls back to primary entity friendly name",
-    fallbackNameEl.shadowRoot.querySelector(".name").textContent === "Office Temperature"
+    "climate name falls back to area name",
+    areaNameEl.shadowRoot.querySelector(".name").textContent === "Office"
   );
-  fallbackNameEl.hass = makeClimateHass({
-    "sensor.office_temperature": { state: "21", attributes: {} },
-    "sensor.office_humidity": { state: "39", attributes: {} },
+  areaNameEl.hass = makeClimateHass({
+    areas: { office: { area_id: "office", name: "", temperature_entity_id: "sensor.office_temperature", humidity_entity_id: null } },
+    states: { "sensor.office_temperature": { state: "21", attributes: { unit_of_measurement: "°C" } } },
   });
   check(
-    "climate name falls back to entity id",
-    fallbackNameEl.shadowRoot.querySelector(".name").textContent === "sensor.office_temperature"
+    "climate name falls back to area id",
+    areaNameEl.shadowRoot.querySelector(".name").textContent === "office"
+  );
+
+  const onlyTempEl = makeClimateCard(
+    { area: "garage", primary: "humidity" },
+    makeClimateHass({
+      areas: {
+        garage: {
+          area_id: "garage",
+          name: "Garage",
+          temperature_entity_id: "sensor.garage_temperature",
+          humidity_entity_id: null,
+        },
+      },
+      states: {
+        "sensor.garage_temperature": { state: "55", attributes: { unit_of_measurement: "°F" } },
+      },
+    })
+  );
+  const onlyTempMetrics = onlyTempEl.shadowRoot.querySelectorAll(".metric");
+  check(
+    "climate shows only configured temperature metric",
+    onlyTempMetrics.length === 1 &&
+      onlyTempMetrics[0].dataset.metric === "temperature" &&
+      onlyTempMetrics[0].classList.contains("metric-primary") &&
+      onlyTempEl.shadowRoot.querySelector(".metrics").classList.contains("single"),
+    onlyTempEl.shadowRoot.innerHTML
+  );
+
+  const onlyHumidityEl = makeClimateCard(
+    { area: "bath", primary: "temperature" },
+    makeClimateHass({
+      areas: {
+        bath: {
+          area_id: "bath",
+          name: "Bath",
+          temperature_entity_id: null,
+          humidity_entity_id: "sensor.bath_humidity",
+        },
+      },
+      states: {
+        "sensor.bath_humidity": { state: "61", attributes: { unit_of_measurement: "%" } },
+      },
+    })
+  );
+  const onlyHumidityMetrics = onlyHumidityEl.shadowRoot.querySelectorAll(".metric");
+  check(
+    "climate shows only configured humidity metric",
+    onlyHumidityMetrics.length === 1 &&
+      onlyHumidityMetrics[0].dataset.metric === "humidity" &&
+      onlyHumidityMetrics[0].classList.contains("metric-primary"),
+    onlyHumidityEl.shadowRoot.innerHTML
+  );
+
+  const noSensorsEl = makeClimateCard(
+    { area: "closet", primary: "temperature" },
+    makeClimateHass({
+      areas: { closet: { area_id: "closet", name: "Closet" } },
+      states: {},
+    })
+  );
+  check(
+    "climate shows empty message when no area sensors are set",
+    noSensorsEl.shadowRoot.querySelectorAll(".metric").length === 0 &&
+      noSensorsEl.shadowRoot.querySelector(".empty").textContent === "No area temperature or humidity sensor set",
+    noSensorsEl.shadowRoot.innerHTML
   );
 
   const climateUnavailableEl = makeClimateCard(
     climateConfig,
     makeClimateHass({
-      "sensor.living_room_temperature": { state: "unavailable", attributes: { unit_of_measurement: "°F" } },
-      "sensor.living_room_humidity": { state: "unknown", attributes: { unit_of_measurement: "%" } },
+      areas: {
+        living_room: {
+          area_id: "living_room",
+          name: "Living Room",
+          temperature_entity_id: "sensor.living_room_temperature",
+          humidity_entity_id: "sensor.living_room_humidity",
+        },
+      },
+      states: {
+        "sensor.living_room_temperature": { state: "unavailable", attributes: { unit_of_measurement: "°F" } },
+        "sensor.living_room_humidity": { state: "unknown", attributes: { unit_of_measurement: "%" } },
+      },
     })
   );
   const climateUnavailableMetrics = climateUnavailableEl.shadowRoot.querySelectorAll(".metric");
@@ -1298,27 +1389,17 @@ function throws(fn) {
       climateUnavailableMetrics[1].querySelector(".metric-value").textContent === "unknown",
     climateUnavailableEl.shadowRoot.innerHTML
   );
-  climateUnavailableEl.hass = makeClimateHass({});
-  check(
-    "climate missing entities show unavailable",
-    climateUnavailableEl.shadowRoot.querySelectorAll(".metric.unavailable").length === 2 &&
-      climateUnavailableEl.shadowRoot.querySelector(".metric-primary .metric-value").textContent === "unavailable"
-  );
 
   check(
-    "climate requires temperature entity",
-    throws(() => document.createElement("climate-card").setConfig({ humidity_entity: "sensor.h" }))
-  );
-  check(
-    "climate requires humidity entity",
-    throws(() => document.createElement("climate-card").setConfig({ temperature_entity: "sensor.t" }))
+    "climate requires area",
+    throws(() => document.createElement("climate-card").setConfig({})) &&
+      throws(() => document.createElement("climate-card").setConfig({ area: "" }))
   );
   check(
     "climate rejects invalid primary",
     throws(() =>
       document.createElement("climate-card").setConfig({
-        temperature_entity: "sensor.t",
-        humidity_entity: "sensor.h",
+        area: "living_room",
         primary: "pressure",
       })
     )
