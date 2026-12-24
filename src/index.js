@@ -5,6 +5,7 @@ import "./cards/dimmer-button-card/index.js";
 import "./cards/climate-card/index.js";
 import "./cards/gas-price-card/index.js";
 import "./cards/proxmox-status-card/index.js";
+import "./cards/server-rack-card/index.js";
 import "./cards/soil-moisture-card/index.js";
 import "./cards/teamtracker-card/index.js";
 import "./cards/weather-card/index.js";
