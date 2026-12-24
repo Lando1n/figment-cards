@@ -701,6 +701,396 @@ function throws(fn) {
     )
   );
 
+  // ---- Proxmox status card ----
+  const ProxmoxCard = window.customElements.get("proxmox-status-card");
+  check("proxmox status element registered", !!ProxmoxCard);
+  check(
+    "proxmox status customCards entry",
+    (window.customCards || []).some(
+      (card) =>
+        card.type === "proxmox-status-card" &&
+        card.name === "Proxmox Status" &&
+        card.description.includes("Proxmox") &&
+        card.description.includes("virtual machine") &&
+        card.preview === true
+    )
+  );
+
+  const proxStub = ProxmoxCard.getStubConfig();
+  check(
+    "proxmox status stub config",
+    Array.isArray(proxStub.nodes) && proxStub.nodes.length === 0,
+    JSON.stringify(proxStub)
+  );
+
+  const proxForm = ProxmoxCard.getConfigForm();
+  const proxNodesField = proxForm.schema.find((field) => field.name === "nodes");
+  const proxNodeObject = proxNodesField?.selector?.object;
+  const proxNodeFields = proxNodeObject?.fields || {};
+  const proxVmObject = proxNodeFields.vms?.selector?.object;
+  const proxVmFields = proxVmObject?.fields || {};
+  check(
+    "proxmox status config form nested node and VM lists",
+    proxForm.schema.length === 1 &&
+      proxNodesField?.required === true &&
+      proxNodeObject?.multiple === true &&
+      proxNodeFields.entity?.required === true &&
+      JSON.stringify(proxNodeFields.entity?.selector?.entity?.domain) ===
+        JSON.stringify(["sensor", "binary_sensor"]) &&
+      proxNodeFields.name?.selector?.text !== undefined &&
+      proxVmObject?.multiple === true &&
+      proxVmFields.entity?.required === true &&
+      JSON.stringify(proxVmFields.entity?.selector?.entity?.domain) ===
+        JSON.stringify(["sensor", "binary_sensor"]) &&
+      proxVmFields.name?.selector?.text !== undefined,
+    JSON.stringify(proxNodesField)
+  );
+
+  check(
+    "proxmox status requires at least one node entity",
+    throws(() => document.createElement("proxmox-status-card").setConfig({})) &&
+      throws(() => document.createElement("proxmox-status-card").setConfig(null)) &&
+      throws(() => document.createElement("proxmox-status-card").setConfig([])) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({ nodes: [] })
+      ) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({
+          nodes: "binary_sensor.pve1_status",
+        })
+      ) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({ nodes: [null] })
+      ) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({
+          nodes: [{ entity: "  " }],
+        })
+      ) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({
+          nodes: [{ entity: 42 }],
+        })
+      )
+  );
+  check(
+    "proxmox status validates nested VM entries",
+    throws(() =>
+      document.createElement("proxmox-status-card").setConfig({
+        nodes: [{ entity: "binary_sensor.pve1_status", vms: "nope" }],
+      })
+    ) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({
+          nodes: [{ entity: "binary_sensor.pve1_status", vms: [null] }],
+        })
+      ) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({
+          nodes: [{ entity: "binary_sensor.pve1_status", vms: [{}] }],
+        })
+      ) &&
+      throws(() =>
+        document.createElement("proxmox-status-card").setConfig({
+          nodes: [
+            {
+              entity: "binary_sensor.pve1_status",
+              vms: [{ entity: " " }],
+            },
+          ],
+        })
+      )
+  );
+
+  function proxState(state, friendlyName = "") {
+    return {
+      state,
+      attributes: friendlyName ? { friendly_name: friendlyName } : {},
+    };
+  }
+
+  const proxStates = {
+    "binary_sensor.pve1_status": proxState("on", "pve1 Status"),
+    "binary_sensor.pve2_status": proxState("off", "pve2 Status"),
+    "sensor.pve3_status": proxState("unknown", "pve3 Status"),
+    "sensor.pve4_status": proxState("online"),
+    "binary_sensor.vm_home_status": proxState("on", "Home Assistant Status"),
+    "sensor.vm_db_status": proxState("suspended", "Database Status"),
+    "binary_sensor.vm_media_status": proxState("off", "Media Server Status"),
+    "sensor.vm_build_status": proxState("paused", "Build Agent Status"),
+    "sensor.vm_stopped_status": proxState("stopped", "Stopped VM Status"),
+    "sensor.vm_running_status": proxState("running", "Running VM Status"),
+    "sensor.vm_error_status": proxState("io-error", "Error VM Status"),
+  };
+
+  function makeProxmoxCard(config, states) {
+    const el = document.createElement("proxmox-status-card");
+    el.setConfig(config);
+    document.body.appendChild(el);
+    if (states) {
+      el.hass = { states };
+    }
+    return el;
+  }
+
+  const proxConfig = {
+    nodes: [
+      {
+        entity: "binary_sensor.pve1_status",
+        name: "Node One",
+        vms: [
+          { entity: "binary_sensor.vm_home_status", name: "Home Assistant" },
+          { entity: "sensor.vm_db_status" },
+          { entity: "binary_sensor.vm_missing_status", name: "Missing VM" },
+          { entity: "sensor.vm_stopped_status" },
+          { entity: "sensor.vm_running_status" },
+          { entity: "sensor.vm_error_status" },
+        ],
+      },
+      {
+        entity: "binary_sensor.pve2_status",
+        vms: [{ entity: "binary_sensor.vm_media_status" }],
+      },
+      {
+        entity: "sensor.pve3_status",
+      },
+      {
+        entity: "sensor.pve4_status",
+      },
+      {
+        entity: "binary_sensor.pve5_missing_status",
+      },
+    ],
+  };
+  const proxEl = makeProxmoxCard(proxConfig, proxStates);
+  let proxRoot = proxEl.shadowRoot;
+  check("proxmox status shadow root exists", !!proxRoot);
+  check(
+    "proxmox status renders ha-card with Proxmox header",
+    !!proxRoot.querySelector("ha-card") &&
+      proxRoot.querySelector(".title").textContent === "Proxmox" &&
+      !!proxRoot.querySelector(".badge svg.icon")
+  );
+  check(
+    "proxmox status header counts online nodes and running VMs",
+    proxRoot.querySelector(".summary").textContent === "2/5 nodes · 2/7 VMs" &&
+      proxRoot.querySelector(".summary").getAttribute("aria-label") ===
+        "2 of 5 nodes online, 2 of 7 VMs running",
+    proxRoot.querySelector(".summary").textContent
+  );
+  const proxNodes = proxRoot.querySelectorAll(".node");
+  check(
+    "proxmox status renders each configured node",
+    proxNodes.length === 5,
+    String(proxNodes.length)
+  );
+  check(
+    "proxmox status node online and name override",
+    proxNodes[0].dataset.status === "online" &&
+      proxNodes[0].dataset.tone === "up" &&
+      proxNodes[0].querySelector(".node-name").textContent === "Node One" &&
+      proxNodes[0].querySelector(".status-label").textContent === "Online",
+    proxNodes[0].innerHTML
+  );
+  check(
+    "proxmox status node offline and friendly name fallback",
+    proxNodes[1].dataset.status === "offline" &&
+      proxNodes[1].dataset.tone === "down" &&
+      proxNodes[1].querySelector(".node-name").textContent === "pve2 Status" &&
+      proxNodes[1].querySelector(".status-label").textContent === "Offline",
+    proxNodes[1].innerHTML
+  );
+  check(
+    "proxmox status node unknown state",
+    proxNodes[2].dataset.status === "unknown" &&
+      proxNodes[2].dataset.tone === "unknown" &&
+      proxNodes[2].querySelector(".node-name").textContent === "pve3 Status" &&
+      proxNodes[2].querySelector(".status-label").textContent === "Unknown" &&
+      !proxNodes[2].querySelector(".vms"),
+    proxNodes[2].innerHTML
+  );
+  check(
+    "proxmox status node sensor online and entity id fallback",
+    proxNodes[3].dataset.status === "online" &&
+      proxNodes[3].dataset.tone === "up" &&
+      proxNodes[3].querySelector(".node-name").textContent === "sensor.pve4_status" &&
+      proxNodes[3].querySelector(".status-label").textContent === "Online",
+    proxNodes[3].innerHTML
+  );
+  check(
+    "proxmox status missing node shows unavailable",
+    proxNodes[4].dataset.status === "unavailable" &&
+      proxNodes[4].dataset.tone === "unknown" &&
+      proxNodes[4].querySelector(".node-name").textContent ===
+        "binary_sensor.pve5_missing_status" &&
+      proxNodes[4].querySelector(".status-label").textContent === "Unavailable",
+    proxNodes[4].innerHTML
+  );
+
+  const nodeOneVms = proxNodes[0].querySelectorAll(".vm");
+  const nodeTwoVms = proxNodes[1].querySelectorAll(".vm");
+  check(
+    "proxmox status renders VMs nested inside their node",
+    nodeOneVms.length === 6 && nodeTwoVms.length === 1,
+    `${nodeOneVms.length} / ${nodeTwoVms.length}`
+  );
+  check(
+    "proxmox status running VM via binary sensor and configured name",
+    nodeOneVms[0].dataset.status === "running" &&
+      nodeOneVms[0].dataset.tone === "up" &&
+      nodeOneVms[0].querySelector(".vm-name").textContent === "Home Assistant" &&
+      nodeOneVms[0].querySelector(".status-label").textContent === "Running",
+    nodeOneVms[0].innerHTML
+  );
+  check(
+    "proxmox status suspended VM sensor state",
+    nodeOneVms[1].dataset.status === "suspended" &&
+      nodeOneVms[1].dataset.tone === "idle" &&
+      nodeOneVms[1].querySelector(".vm-name").textContent === "Database Status" &&
+      nodeOneVms[1].querySelector(".status-label").textContent === "Suspended",
+    nodeOneVms[1].innerHTML
+  );
+  check(
+    "proxmox status missing VM shows unavailable",
+    nodeOneVms[2].dataset.status === "unavailable" &&
+      nodeOneVms[2].dataset.tone === "unknown" &&
+      nodeOneVms[2].querySelector(".vm-name").textContent === "Missing VM" &&
+      nodeOneVms[2].querySelector(".status-label").textContent === "Unavailable",
+    nodeOneVms[2].innerHTML
+  );
+  check(
+    "proxmox status stopped VM sensor state",
+    nodeOneVms[3].dataset.status === "stopped" &&
+      nodeOneVms[3].dataset.tone === "down" &&
+      nodeOneVms[3].querySelector(".vm-name").textContent === "Stopped VM Status" &&
+      nodeOneVms[3].querySelector(".status-label").textContent === "Stopped",
+    nodeOneVms[3].innerHTML
+  );
+  check(
+    "proxmox status running VM sensor state",
+    nodeOneVms[4].dataset.status === "running" &&
+      nodeOneVms[4].dataset.tone === "up" &&
+      nodeOneVms[4].querySelector(".status-label").textContent === "Running",
+    nodeOneVms[4].innerHTML
+  );
+  check(
+    "proxmox status other VM run state is shown as text",
+    nodeOneVms[5].dataset.status === "io-error" &&
+      nodeOneVms[5].dataset.tone === "idle" &&
+      nodeOneVms[5].querySelector(".status-label").textContent === "Io Error",
+    nodeOneVms[5].innerHTML
+  );
+  check(
+    "proxmox status off VM binary sensor shows not running",
+    nodeTwoVms[0].dataset.status === "not_running" &&
+      nodeTwoVms[0].dataset.tone === "down" &&
+      nodeTwoVms[0].querySelector(".vm-name").textContent === "Media Server Status" &&
+      nodeTwoVms[0].querySelector(".status-label").textContent === "Not running",
+    nodeTwoVms[0].innerHTML
+  );
+
+  check(
+    "proxmox status uses inline currentColor SVG icons",
+    proxRoot.querySelector(".badge svg.icon").getAttribute("stroke") === "currentColor" &&
+      proxRoot.querySelector(".node-icon svg.icon").getAttribute("stroke") === "currentColor" &&
+      proxRoot.querySelector("svg.vm-icon").getAttribute("stroke") === "currentColor"
+  );
+  check(
+    "proxmox status card fills its grid cell height",
+    proxRoot.querySelector("style").textContent.includes("height: 100%") &&
+      proxRoot.querySelector("style").textContent.includes("display: flex")
+  );
+  const proxGrid = proxEl.getGridOptions();
+  check(
+    "proxmox status grid rows follow node and VM counts",
+    proxEl.getCardSize() === 13 &&
+      proxGrid.columns === 12 &&
+      proxGrid.rows === 13 &&
+      proxGrid.min_rows === 13,
+    JSON.stringify(proxGrid)
+  );
+
+  const proxUpdatedStates = {
+    ...proxStates,
+    "binary_sensor.pve2_status": proxState("on", "pve2 Status"),
+    "sensor.pve3_status": proxState("offline", "pve3 Status"),
+    "sensor.vm_db_status": proxState("running", "Database Status"),
+    "binary_sensor.vm_media_status": proxState("on", "Media Server Status"),
+    "sensor.vm_stopped_status": proxState("off", "Stopped VM Status"),
+  };
+  proxEl.hass = { states: proxUpdatedStates };
+  proxRoot = proxEl.shadowRoot;
+  const updatedNodes = proxRoot.querySelectorAll(".node");
+  check(
+    "proxmox status hass updates refresh statuses and summary",
+    proxRoot.querySelector(".summary").textContent === "3/5 nodes · 4/7 VMs" &&
+      updatedNodes[1].dataset.status === "online" &&
+      updatedNodes[1].dataset.tone === "up" &&
+      updatedNodes[1].querySelector(".status-label").textContent === "Online" &&
+      updatedNodes[2].dataset.status === "offline" &&
+      updatedNodes[2].dataset.tone === "down" &&
+      updatedNodes[2].querySelector(".status-label").textContent === "Offline" &&
+      updatedNodes[0].querySelectorAll(".vm")[1].querySelector(".status-label").textContent ===
+        "Running" &&
+      updatedNodes[0].querySelectorAll(".vm")[3].querySelector(".status-label").textContent ===
+        "Not running" &&
+      updatedNodes[1].querySelector(".vm .status-label").textContent === "Running",
+    proxRoot.querySelector(".summary").textContent
+  );
+
+  const emptyVmsEl = makeProxmoxCard({
+    nodes: [{ entity: "binary_sensor.pve1_status", name: "Single" }],
+  });
+  emptyVmsEl.hass = { states: proxStates };
+  const emptyVmsRoot = emptyVmsEl.shadowRoot;
+  check(
+    "proxmox status node without VMs renders compact card without summary VM count",
+    emptyVmsRoot.querySelectorAll(".node").length === 1 &&
+      !emptyVmsRoot.querySelector(".vms") &&
+      emptyVmsRoot.querySelector(".summary").textContent === "1/1 node" &&
+      emptyVmsRoot.querySelector(".summary").getAttribute("aria-label") ===
+        "1 of 1 node online" &&
+      emptyVmsEl.getCardSize() === 2 &&
+      emptyVmsEl.getGridOptions().rows === 2 &&
+      emptyVmsEl.getGridOptions().min_rows === 2,
+    emptyVmsRoot.querySelector(".summary").textContent
+  );
+
+  const escapingEl = makeProxmoxCard({
+    nodes: [
+      {
+        entity: "binary_sensor.pve1_status",
+        name: "<b>Node & Co</b>",
+        vms: [{ entity: "sensor.vm_error_status", name: "\"Quoted\" VM" }],
+      },
+    ],
+  });
+  escapingEl.hass = {
+    states: {
+      "binary_sensor.pve1_status": proxState("on"),
+      "sensor.vm_error_status": proxState("<img src=x onerror=alert(1)>"),
+    },
+  };
+  const escapingRoot = escapingEl.shadowRoot;
+  check(
+    "proxmox status escapes configured and state text",
+    escapingRoot.querySelector(".node-name").textContent === "<b>Node & Co</b>" &&
+      escapingRoot.querySelector(".vm-name").textContent === '"Quoted" VM' &&
+      !escapingRoot.querySelector(".node-name b") &&
+      !escapingRoot.querySelector("img") &&
+      escapingRoot.querySelector(".vm .status-label").textContent.length > 0,
+    escapingRoot.innerHTML
+  );
+  escapingEl.hass = { states: {} };
+  check(
+    "proxmox status missing state falls back to configured name",
+    escapingEl.shadowRoot.querySelector(".node-name").textContent ===
+      "<b>Node & Co</b>" &&
+      escapingEl.shadowRoot.querySelector(".vm-name").textContent === '"Quoted" VM' &&
+      escapingEl.shadowRoot.querySelector(".node .status-label").textContent ===
+        "Unavailable"
+  );
+
   // ---- Teamtracker card ----
   const TeamCard = window.customElements.get("teamtracker-card");
   check("teamtracker element registered", !!TeamCard);
