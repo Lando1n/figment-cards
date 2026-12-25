@@ -290,11 +290,11 @@ class ButtonCard extends HTMLElement {
           box-sizing: border-box;
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           width: 100%;
           height: 100%;
-          min-height: 56px;
-          padding: 12px 14px;
+          min-height: 0;
+          padding: 8px 12px;
           cursor: pointer;
           position: relative;
           transition: background-color 120ms ease, border-color 120ms ease;
@@ -308,8 +308,8 @@ class ButtonCard extends HTMLElement {
           background: color-mix(in srgb, ${escapeHtml(color)} 14%, var(--ha-card-background, var(--card-background-color, #1c1c1c)));
         }
         .icon-wrap {
-          width: 34px;
-          height: 34px;
+          width: 32px;
+          height: 32px;
           border-radius: 10px;
           display: inline-flex;
           align-items: center;
