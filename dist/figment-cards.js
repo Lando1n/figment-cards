@@ -262,11 +262,11 @@
           box-sizing: border-box;
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           width: 100%;
           height: 100%;
-          min-height: 56px;
-          padding: 12px 14px;
+          min-height: 0;
+          padding: 8px 12px;
           cursor: pointer;
           position: relative;
           transition: background-color 120ms ease, border-color 120ms ease;
@@ -280,8 +280,8 @@
           background: color-mix(in srgb, ${escapeHtml(color)} 14%, var(--ha-card-background, var(--card-background-color, #1c1c1c)));
         }
         .icon-wrap {
-          width: 34px;
-          height: 34px;
+          width: 32px;
+          height: 32px;
           border-radius: 10px;
           display: inline-flex;
           align-items: center;
@@ -585,8 +585,8 @@
         ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-border), transparent); }
         .button {
           box-sizing:border-box;
-          display:flex; align-items:center; gap:12px;
-          width:100%; min-height:62px; padding:12px 12px 12px 14px;
+          display:flex; align-items:center; gap:10px;
+          width:100%; height:100%; min-height:0; padding:8px 10px 8px 12px;
         }
         .button.on { background: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-bg), var(--ha-card-background, var(--card-background-color,#1c1c1c))); }
         .main {
@@ -597,7 +597,7 @@
           outline:2px solid var(--primary-color, #4ea1ff); outline-offset:2px;
         }
         .icon-wrap {
-          width:34px; height:34px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
+          width:32px; height:32px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
           background: color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
           color: var(--secondary-text-color,#9a9a9a); flex:0 0 auto;
         }
@@ -606,7 +606,7 @@
         .name { font-size:15px; font-weight:600; color: var(--primary-text-color,#e3e3e3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
         .button.on .name { color: var(--primary-text-color,#f6efe4); }
         .controls-btn {
-          width:34px; height:34px; border-radius:10px; border:1px solid rgba(255,255,255,0.08);
+          width:32px; height:32px; border-radius:10px; border:1px solid rgba(255,255,255,0.08);
           background: rgba(255,255,255,0.04); color: var(--secondary-text-color,#a8a8a8);
           display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto; padding:0;
         }
