@@ -241,9 +241,8 @@ class DimmerButtonCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        :host { display:block; height:100%; }
+        :host { display:block; height:100%; --dimmer-accent: ${escapeHtml(color)}; }
         ha-card {
-          --dimmer-accent: ${escapeHtml(color)};
           --dimmer-bg: ${bgPct}%;
           --dimmer-border: ${borderPct}%;
           --dimmer-icon: ${iconPct}%;
@@ -269,7 +268,7 @@ class DimmerButtonCard extends HTMLElement {
           all:unset; box-sizing:border-box;
           display:flex; align-items:center; gap:12px; flex:1 1 auto; min-width:0; cursor:pointer;
         }
-        .main:focus-visible, .controls-btn:focus-visible, .swatch:focus-visible, .close:focus-visible, .done:focus-visible {
+        .main:focus-visible, .controls-btn:focus-visible, .swatch:focus-visible, .done:focus-visible {
           outline:2px solid var(--primary-color, #4ea1ff); outline-offset:2px;
         }
         .icon-wrap {
@@ -308,11 +307,6 @@ class DimmerButtonCard extends HTMLElement {
         .modal-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
         .modal-title { font-size:15px; font-weight:600; color: var(--primary-text-color,#f0f0f0); }
         .modal-sub { font-size:12px; color: var(--secondary-text-color,#9b9b9b); margin-top:2px; }
-        .close {
-          width:28px; height:28px; border-radius:8px; border:0; background:rgba(255,255,255,0.06);
-          color: var(--secondary-text-color,#bdbdbd); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
-        }
-        .close svg { width:16px; height:16px; display:block; }
         .section-label { font-size:12px; color: var(--secondary-text-color,#a8a8a8); margin:0 0 8px; }
         .slider-row { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
         .brightness {
@@ -359,9 +353,6 @@ class DimmerButtonCard extends HTMLElement {
                 <div class="modal-title">${escapeHtml(name)}</div>
                 <div class="modal-sub">Brightness & color</div>
               </div>
-              <button class="close" type="button" data-close="true" aria-label="Close">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
-              </button>
             </div>
             <p class="section-label">Brightness</p>
             <div class="slider-row">
