@@ -446,12 +446,7 @@ class ProxmoxStatusCard extends HTMLElement {
           padding: 10px;
           box-sizing: border-box;
           border-radius: 12px;
-          border: 1px solid
-            color-mix(
-              in srgb,
-              var(--status-color) 24%,
-              var(--divider-color, rgba(127, 127, 127, 0.24))
-            );
+          border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.24));
           background: color-mix(
             in srgb,
             var(--status-color) 6%,
@@ -511,7 +506,7 @@ class ProxmoxStatusCard extends HTMLElement {
           gap: 6px;
           margin-left: 5px;
           padding-left: 12px;
-          border-left: 2px solid color-mix(in srgb, var(--status-color) 24%, transparent);
+          border-left: 2px solid var(--divider-color, rgba(127, 127, 127, 0.24));
         }
         .vm {
           display: flex;

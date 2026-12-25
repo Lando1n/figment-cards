@@ -407,12 +407,9 @@ class UptimeTimelineCard extends HTMLElement {
           box-sizing: border-box;
           padding: 12px 14px;
           border-radius: var(--ha-card-border-radius, 16px);
-          border: 1px solid
-            color-mix(
-              in srgb,
-              var(--status-color) 22%,
-              var(--divider-color, rgba(127, 127, 127, 0.24))
-            );
+          --ha-card-border-width: 0;
+          --ha-card-border-color: transparent;
+          border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.24));
           background: color-mix(
             in srgb,
             var(--status-color) 6%,
