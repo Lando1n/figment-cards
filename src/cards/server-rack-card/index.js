@@ -530,14 +530,14 @@ class ServerRackCard extends HTMLElement {
             height: 20px;
           }
           .metric-value {
-            font-size: 1.125rem;
-            letter-spacing: -0.02em;
+            font-size: 1.55rem;
+            letter-spacing: -0.03em;
           }
           .metric-value.unavailable {
-            font-size: 0.72rem;
+            font-size: 0.82rem;
           }
           .unit {
-            font-size: 0.58em;
+            font-size: 0.52em;
           }
           .cell-fans {
             gap: 4px;
