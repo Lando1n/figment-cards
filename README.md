@@ -17,6 +17,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 | [Soil Moisture](docs/soil-moisture-card.md) | Shows a soil moisture sensor as a one-row tile with threshold-based background colours. |
 | [Team Tracker](docs/teamtracker-card.md) | Shows live sports scores and game states from a `ha-teamtracker` sensor. |
 | [Weather](docs/weather-card.md) | Shows current weather, a temperature graph, and a daily forecast for a `weather` entity. |
+| [Uptime Timeline](docs/uptime-timeline-card.md) | Shows a binary sensor's recent on/off history as a minimal timeline bar. |
 
 The bundle installs as one Dashboard plugin. Cards appear in the picker and work without a backing integration when you point them at entities from your own sensors or helpers.
 

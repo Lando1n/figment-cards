@@ -51,6 +51,27 @@ This repository is Lando1n's Figment Cards collection of Home Assistant dashboar
 - Do not put card renderings/screenshots in the top-level `README.md`. Keep card screenshots in the card's own docs page (`docs/<card-name>.md`).
 - Whenever you make a visual change to a card, update every rendered look that represents it: regenerate `docs/images/` screenshots, refresh any README references/previews that show the card, and update the card's docs page if the appearance changed. Do not leave stale visuals after a visual change.
 
+### Visual design baseline
+
+Before writing or restyling a card, inspect at least two comparable cards in `src/cards/` and their screenshots in `docs/images/`. Match the existing visual language instead of inventing a new one. The main reference cards are:
+
+- **Proxmox Status** for the standard card shell, icon badge, title, status pill, and tinted status panels.
+- **Server Rack** for compact single-row cards with dividers.
+- **Gas Price** for stacked tinted rows with header badge and pills.
+- **Soil Moisture** for full-card threshold coloring.
+
+Use these patterns by default:
+
+- **Card shell:** `ha-card` has `height: 100%`, `box-sizing: border-box`, `padding: 12px 14px`, `border-radius: var(--ha-card-border-radius, 16px)`, `background: var(--ha-card-background, var(--card-background-color, #fff))`, `color: var(--primary-text-color, #212121)`, and `overflow: hidden`. Do not use a bare custom dark background or custom padding.
+- **Header:** a `32x32` tinted icon badge (`border-radius: 10px`, primary color at ~16% mix, `20px` inline SVG), a `1.05rem` `600` title with `letter-spacing: -0.01em` and ellipsis, then a right-aligned status pill (`3px 8px` padding, `999px` radius, `7px` dot, status color at ~14% mix, `0.74rem` `600`). Hide the entity ID and omit redundant subtitles unless the design needs them.
+- **Status panels:** group timeline/metric content in an inner panel with `padding: 10px`, `border-radius: 12px`, a `1px` border mixed from the status color (~22%) and `--divider-color`, and a background mixed from the status color (~6%) and the card background.
+- **Colors:** use HA variables with light/dark fallbacks: `--primary-text-color`, `--secondary-text-color`, `--divider-color`, `--primary-color`, `--success-color`, `--error-color`, `--warning-color`, `--disabled-text-color`. Use `color-mix(in srgb, var(--success-color, #43a047) 14%, transparent)` style tints instead of hard-coded dark-theme hex colors.
+- **Typography and metrics:** keep text hierarchy small and clear. Metric values use `font-weight: 700` and `font-variant-numeric: tabular-nums`; labels use the secondary text color at about `0.76rem`. Avoid tiny text below `0.72rem`.
+- **Icons:** inline SVG only, `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="1.8"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, sized `18-20px`. No emoji or raster icons.
+- **Minimalism:** show only what the card needs to communicate. Do not add decorative subtitles, duplicate headings, extra axis labels, oversized background numbers, or pill backgrounds around every element. Use whitespace, hierarchy, and subtle tints instead.
+- **Resizable layout:** fill the host and `ha-card` height, use `min-width: 0` and ellipsis on text, and use `clamp()` or container queries for compact rows. Keep `getGridOptions()` numeric and appropriate to the content.
+- **Verify the look:** build the bundle, render the card from shipped code with mock data, and inspect the actual image next to the existing `docs/images/` screenshots. If it looks flatter or more generic than the reference cards, restyle before finishing.
+
 ## Development workflow
 
 Node 22. Always use the committed lockfile:
