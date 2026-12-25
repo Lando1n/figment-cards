@@ -2312,12 +2312,20 @@
   }
   function fanIcon() {
     return `
-    <svg class="fan-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <svg class="fan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
       <path d="M12 12c2.2-2.2 5.5-2.2 6.8-.9 1.3 1.3.4 3.6-2 4.4-1.5.5-3.3.2-4.8-1.2"/>
       <path d="M12 12c-2.2 2.2-5.5 2.2-6.8.9-1.3-1.3-.4-3.6 2-4.4 1.5-.5 3.3-.2 4.8 1.2"/>
       <path d="M12 12c2.2 2.2 2.2 5.5.9 6.8-1.3 1.3-3.6.4-4.4-2-.5-1.5-.2-3.3 1.2-4.8"/>
       <path d="M12 12c-2.2-2.2-2.2-5.5-.9-6.8 1.3-1.3 3.6-.4 4.4 2 .5 1.5.2 3.3-1.2 4.8"/>
       <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+    </svg>
+  `;
+  }
+  function fanArrowIcon(direction) {
+    const paths = direction === "up" ? '<path d="M12 19V5"/><path d="M6.5 10.5 12 5l5.5 5.5"/>' : '<path d="M12 5v14"/><path d="M6.5 13.5 12 19l5.5-5.5"/>';
+    return `
+    <svg class="fan-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      ${paths}
     </svg>
   `;
   }
@@ -2350,18 +2358,18 @@
           },
           {
             name: "fan1_entity",
-            label: "Fan 1 entity",
+            label: "Top fan entity",
             required: true,
             selector: { entity: { domain: ["switch", "fan", "input_boolean"] } }
           },
-          { name: "fan1_name", label: "Fan 1 name (optional)", selector: { text: {} } },
+          { name: "fan1_name", label: "Top fan name (optional)", selector: { text: {} } },
           {
             name: "fan2_entity",
-            label: "Fan 2 entity",
+            label: "Bottom fan entity",
             required: true,
             selector: { entity: { domain: ["switch", "fan", "input_boolean"] } }
           },
-          { name: "fan2_name", label: "Fan 2 name (optional)", selector: { text: {} } }
+          { name: "fan2_name", label: "Bottom fan name (optional)", selector: { text: {} } }
         ]
       };
     }
@@ -2425,27 +2433,29 @@
     }
     _sensorDisplay(entityId) {
       const stateObj = this._stateObj(entityId);
-      if (!stateObj) return { label: "Unavailable", unavailable: true };
+      if (!stateObj) return { raw: "", unit: "", unavailable: true };
       const raw = String(stateObj.state ?? "").trim();
       if (!raw || raw === "unknown" || raw === "unavailable") {
-        return { label: "Unavailable", unavailable: true };
+        return { raw: "", unit: "", unavailable: true };
       }
       const unit = String(stateObj.attributes?.unit_of_measurement ?? "").trim();
-      return { label: unit ? `${raw} ${unit}` : raw, unavailable: false };
+      return { raw, unit, unavailable: false };
+    }
+    _formatSensor(info) {
+      if (info.unavailable) {
+        return "Unavailable";
+      }
+      const unit = info.unit ? `<span class="unit"> ${escapeHtml6(info.unit)}</span>` : "";
+      return `${escapeHtml6(info.raw)}${unit}`;
     }
     _fanState(entityId) {
       const stateObj = this._stateObj(entityId);
-      if (!stateObj) return { on: false, unavailable: true, name: "" };
+      if (!stateObj) return { on: false, unavailable: true };
       const raw = String(stateObj.state ?? "").trim().toLowerCase();
       if (!raw || raw === "unknown" || raw === "unavailable") {
-        return { on: false, unavailable: true, name: "" };
+        return { on: false, unavailable: true };
       }
-      const friendly = typeof stateObj.attributes?.friendly_name === "string" ? stateObj.attributes.friendly_name.trim() : "";
-      return { on: !OFF_STATES.has(raw), unavailable: false, name: friendly };
-    }
-    _fanName(entityId, fallback) {
-      const state = this._fanState(entityId);
-      return state.name || fallback;
+      return { on: !OFF_STATES.has(raw), unavailable: false };
     }
     async _toggle(entityId) {
       if (!entityId || !this._hass) return;
@@ -2473,8 +2483,10 @@
       const hum = this._sensorDisplay(this._config.humidity_entity);
       const fan1 = this._fanState(this._config.fan1_entity);
       const fan2 = this._fanState(this._config.fan2_entity);
-      const fan1Name = this._config.fan1_name || fan1.name || "Fan 1";
-      const fan2Name = this._config.fan2_name || fan2.name || "Fan 2";
+      const fan1Label = this._config.fan1_name ? `${this._config.fan1_name} (Top fan)` : "Top fan";
+      const fan2Label = this._config.fan2_name ? `${this._config.fan2_name} (Bottom fan)` : "Bottom fan";
+      const tempAria = temp.unavailable ? "Unavailable" : `${temp.raw} ${temp.unit}`.trim();
+      const humAria = hum.unavailable ? "Unavailable" : `${hum.raw} ${hum.unit}`.trim();
       this.shadowRoot.innerHTML = `
       <style>
         :host {
@@ -2482,267 +2494,352 @@
           height: 100%;
         }
         ha-card {
-          display: block;
+          display: flex;
+          align-items: center;
           height: 100%;
           box-sizing: border-box;
+          padding: 12px 14px;
           overflow: hidden;
           border-radius: var(--ha-card-border-radius, 16px);
-          background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
-          color: var(--primary-text-color, #e1e1e1);
+          border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 8%, transparent);
+          background: var(--ha-card-background, var(--card-background-color, #fff));
+          background: linear-gradient(
+            135deg,
+            color-mix(in srgb, #ff8a4c 8%, var(--ha-card-background, var(--card-background-color, #fff))),
+            var(--ha-card-background, var(--card-background-color, #fff)) 42%,
+            color-mix(in srgb, #4fc3f7 8%, var(--ha-card-background, var(--card-background-color, #fff)))
+          );
+          color: var(--primary-text-color, #212121);
           container-type: inline-size;
         }
         .rack-card {
           display: flex;
           align-items: center;
-          min-height: 100%;
-          height: 100%;
           width: 100%;
-          min-width: 0;
-          padding: 8px 10px;
-          box-sizing: border-box;
-          gap: 0;
-          overflow: hidden;
-        }
-        .cell {
-          display: flex;
-          align-items: center;
           min-width: 0;
         }
         .cell-name {
-          flex: 1 1 56px;
-          padding-right: 8px;
-          min-width: 0;
+          display: flex;
+          align-items: center;
           gap: 8px;
-        }
-        .cell-metric {
           flex: 0 1 auto;
-          padding: 0 8px;
-          border-left: 1px solid var(--divider-color, rgba(255,255,255,0.12));
-          gap: 6px;
           min-width: 0;
-        }
-        .cell-fans {
-          flex: 0 1 auto;
-          padding-left: 8px;
-          border-left: 1px solid var(--divider-color, rgba(255,255,255,0.12));
-          gap: 6px;
-          min-width: 0;
+          max-width: 190px;
         }
         .name-icon {
-          width: 28px;
-          height: 28px;
+          width: 30px;
+          height: 30px;
           border-radius: 9px;
-          background: rgba(79, 195, 247, 0.12);
-          color: var(--primary-color, #4fc3f7);
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           flex: 0 0 auto;
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+          color: var(--primary-color, #03a9f4);
         }
-        .name-icon.unavailable {
-          background: rgba(255,255,255,0.06);
-          color: var(--secondary-text-color, #9b9b9b);
-        }
-        .name-icon-svg,
-        .fan-icon-svg {
+        .name-icon-svg {
           width: 18px;
           height: 18px;
           display: block;
         }
         .name {
-          font-size: clamp(0.78rem, 2.5vw, 1rem);
-          font-weight: 600;
-          line-height: 1.2;
-          white-space: nowrap;
+          min-width: 0;
           overflow: hidden;
           text-overflow: ellipsis;
-          color: var(--primary-text-color, #e1e1e1);
+          white-space: nowrap;
+          font-size: 1rem;
+          font-weight: 600;
+          line-height: 1.2;
+          letter-spacing: -0.01em;
+        }
+        .divider {
+          display: none;
+          flex: 0 0 1px;
+          width: 1px;
+          height: 44px;
+          background: color-mix(in srgb, var(--divider-color, rgba(127, 127, 127, 0.24)) 70%, transparent);
+        }
+        .metric {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex: 0 0 auto;
+          min-width: 0;
+          margin-left: 14px;
+        }
+        .metric-temp {
+          --metric-accent: #ff8a4c;
+        }
+        .metric-hum {
+          --metric-accent: #4fc3f7;
         }
         .metric-icon-wrap {
-          width: 20px;
-          height: 20px;
-          color: var(--secondary-text-color, #9b9b9b);
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           flex: 0 0 auto;
-        }
-        .metric-icon-wrap.unavailable {
-          opacity: 0.6;
+          color: var(--metric-accent, var(--primary-color, #03a9f4));
         }
         .metric-icon {
-          width: 20px;
-          height: 20px;
+          width: 22px;
+          height: 22px;
           display: block;
         }
+        .metric.unavailable .metric-icon-wrap {
+          opacity: 0.5;
+        }
         .metric-value {
-          font-size: clamp(0.95rem, 4.5vw, 1.45rem);
-          font-weight: 700;
-          line-height: 1;
-          white-space: nowrap;
-          letter-spacing: -0.02em;
-          color: var(--primary-text-color, #e1e1e1);
-          font-variant-numeric: tabular-nums;
+          min-width: 0;
           overflow: hidden;
           text-overflow: ellipsis;
-          min-width: 0;
+          white-space: nowrap;
+          color: var(--primary-text-color, #212121);
+          font-size: 1.25rem;
+          font-weight: 700;
+          line-height: 1;
+          letter-spacing: -0.03em;
+          font-variant-numeric: tabular-nums;
         }
         .metric-value.unavailable {
-          color: var(--secondary-text-color, #9b9b9b);
-          font-weight: 500;
-          font-size: clamp(0.72rem, 2.8vw, 1rem);
+          font-size: 0.95rem;
+          font-weight: 600;
           letter-spacing: normal;
+          color: var(--secondary-text-color, #727272);
+        }
+        .unit {
+          font-size: 0.58em;
+          font-weight: 700;
+          letter-spacing: normal;
+          color: var(--secondary-text-color, #727272);
+        }
+        .cell-fans {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex: 0 0 auto;
+          margin-left: auto;
         }
         .fan-btn {
+          position: relative;
           appearance: none;
-          border: 1px solid rgba(255,255,255,0.08);
-          background: rgba(255,255,255,0.04);
-          color: var(--secondary-text-color, #9b9b9b);
-          border-radius: 10px;
-          width: 52px;
-          min-width: 0;
-          max-width: 72px;
-          flex: 0 1 52px;
-          min-height: 44px;
-          padding: 4px 2px;
           box-sizing: border-box;
           display: inline-flex;
-          flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 2px;
+          width: 56px;
+          height: 50px;
+          padding: 0;
+          border-radius: 12px;
+          border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 10%, transparent);
+          background: color-mix(in srgb, var(--primary-text-color, #fff) 4%, transparent);
+          color: var(--secondary-text-color, #9b9b9b);
           font: inherit;
           cursor: pointer;
           transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
         }
         .fan-btn:hover:not(:disabled) {
-          background: rgba(255,255,255,0.07);
+          background: color-mix(in srgb, var(--primary-text-color, #fff) 7%, transparent);
         }
         .fan-btn:focus-visible {
-          outline: 2px solid var(--primary-color, #4fc3f7);
+          outline: 2px solid var(--primary-color, #03a9f4);
           outline-offset: 2px;
         }
         .fan-btn.on {
-          background: rgba(79, 195, 247, 0.14);
-          border-color: rgba(79, 195, 247, 0.35);
-          color: #8fd8ff;
-        }
-        .fan-btn.on .fan-icon {
-          color: #7fd3ff;
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+          border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 42%, transparent);
+          color: color-mix(in srgb, var(--primary-color, #03a9f4) 72%, #fff);
         }
         .fan-btn.unavailable {
-          opacity: 0.6;
           border-style: dashed;
+          border-color: color-mix(in srgb, var(--disabled-text-color, #9e9e9e) 28%, transparent);
+          background: color-mix(in srgb, var(--primary-text-color, #fff) 2%, transparent);
+          color: var(--disabled-text-color, #9e9e9e);
           cursor: default;
         }
         .fan-icon {
-          width: 18px;
-          height: 18px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex: 0 0 auto;
+          width: 30px;
+          height: 30px;
+          display: block;
+          transform: translate(-2px, 2px);
         }
-        .fan-title {
-          font-size: 0.62rem;
-          font-weight: 500;
-          line-height: 1.1;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          max-width: 100%;
+        .fan-arrow {
+          position: absolute;
+          top: 6px;
+          right: 7px;
+          width: 11px;
+          height: 11px;
+          display: block;
         }
 
-        @container (min-width: 620px) {
-          .rack-card { padding: 10px 16px; }
-          .cell-name { flex-basis: 90px; padding-right: 12px; gap: 10px; }
-          .name-icon { width: 32px; height: 32px; }
-          .name-icon-svg, .fan-icon-svg { width: 20px; height: 20px; }
-          .metric-icon-wrap, .metric-icon { width: 22px; height: 22px; }
-          .name { font-size: 1rem; }
-          .cell-metric { padding: 0 14px; gap: 8px; }
-          .metric-value { font-size: 1.45rem; }
-          .cell-fans { padding-left: 12px; gap: 8px; }
-          .fan-btn { width: 72px; max-width: 72px; flex-basis: 72px; min-height: 52px; gap: 4px; border-radius: 12px; padding: 6px 4px; }
-          .fan-icon { width: 20px; height: 20px; }
-          .fan-title { font-size: 0.72rem; }
+        @container (min-width: 650px) {
+          .cell-name {
+            flex: 0 0 162px;
+            gap: 10px;
+            max-width: none;
+          }
+          .name-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+          }
+          .name-icon-svg {
+            width: 20px;
+            height: 20px;
+          }
+          .name {
+            font-size: 1.05rem;
+          }
+          .divider {
+            display: block;
+            margin: 0 18px;
+          }
+          .cell-name + .divider {
+            margin-left: 0;
+          }
+          .divider-fans {
+            margin-left: auto;
+            margin-right: 17px;
+          }
+          .metric {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+            min-height: 0;
+            margin-left: 0;
+          }
+          .metric-icon {
+            width: 32px;
+            height: 32px;
+          }
+          .metric-value {
+            font-size: 1.875rem;
+            letter-spacing: -0.035em;
+          }
+          .metric-value.unavailable {
+            font-size: 0.9rem;
+            line-height: 30px;
+          }
+          .unit {
+            font-size: 0.5em;
+          }
+          .cell-fans {
+            margin-left: 0;
+            gap: 8px;
+          }
+          .fan-btn {
+            width: 72px;
+            height: 54px;
+            border-radius: 13px;
+          }
+          .fan-icon {
+            width: 48px;
+            height: 48px;
+            transform: translate(-3px, 2px);
+          }
+          .fan-arrow {
+            top: 8px;
+            right: 9px;
+            width: 13px;
+            height: 13px;
+          }
         }
 
-        @container (max-width: 430px) {
-          .rack-card { padding: 6px 8px; }
-          .name-icon { display: none; }
-          .cell-name { flex-basis: 44px; padding-right: 6px; gap: 0; }
-          .name { font-size: 0.76rem; }
-          .cell-metric { padding: 0 6px; gap: 4px; }
-          .metric-icon-wrap { display: none; }
-          .metric-value { font-size: 0.95rem; }
-          .metric-value.unavailable { font-size: 0.72rem; }
-          .cell-fans { padding-left: 6px; gap: 4px; }
-          .fan-btn { width: 42px; max-width: 42px; flex-basis: 42px; min-height: 40px; padding: 3px 2px; gap: 2px; border-radius: 9px; }
-          .fan-icon { width: 16px; height: 16px; }
-          .fan-icon-svg { width: 16px; height: 16px; }
-          .fan-title { font-size: 0.56rem; }
-        }
-
-        @media (max-width: 450px) {
-          .rack-card { padding: 6px 8px; }
-          .name-icon { display: none; }
-          .cell-name { flex-basis: 44px; padding-right: 6px; gap: 0; }
-          .cell-metric { padding: 0 6px; gap: 4px; }
-          .metric-icon-wrap { display: none; }
-          .metric-value { font-size: 0.95rem; }
-          .cell-fans { padding-left: 6px; gap: 4px; }
-          .fan-btn { width: 42px; max-width: 42px; flex-basis: 42px; min-height: 40px; padding: 3px 2px; gap: 2px; }
-          .fan-title { font-size: 0.56rem; }
+        @container (max-width: 490px) {
+          ha-card {
+            padding: 8px;
+          }
+          .cell-name {
+            max-width: 132px;
+            gap: 0;
+          }
+          .name-icon {
+            display: none;
+          }
+          .name {
+            font-size: 0.76rem;
+          }
+          .metric {
+            gap: 5px;
+            margin-left: 10px;
+          }
+          .metric-icon {
+            width: 20px;
+            height: 20px;
+          }
+          .metric-value {
+            font-size: 1.125rem;
+            letter-spacing: -0.02em;
+          }
+          .metric-value.unavailable {
+            font-size: 0.72rem;
+          }
+          .unit {
+            font-size: 0.58em;
+          }
+          .cell-fans {
+            gap: 4px;
+            margin-left: auto;
+          }
+          .fan-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 11px;
+          }
+          .fan-icon {
+            width: 34px;
+            height: 34px;
+            transform: translate(-2px, 1.5px);
+          }
+          .fan-arrow {
+            top: 6px;
+            right: 5px;
+            width: 11px;
+            height: 11px;
+          }
         }
       </style>
       <ha-card>
         <div class="rack-card">
           <div class="cell cell-name">
-            <div class="name-icon ${temp.unavailable && hum.unavailable ? "unavailable" : ""}" aria-hidden="true">
-              ${rackIcon()}
-            </div>
+            <div class="name-icon" aria-hidden="true">${rackIcon()}</div>
             <div class="name" title="${escapeHtml6(name)}">${escapeHtml6(name)}</div>
           </div>
-
-          <div class="cell cell-metric" aria-label="Temperature ${escapeHtml6(temp.label)}">
-            <div class="metric-icon-wrap ${temp.unavailable ? "unavailable" : ""}" aria-hidden="true">
-              ${temperatureIcon()}
-            </div>
-            <div class="metric-value ${temp.unavailable ? "unavailable" : ""}">${escapeHtml6(temp.label)}</div>
+          <div class="divider" aria-hidden="true"></div>
+          <div class="metric metric-temp${temp.unavailable ? " unavailable" : ""}" aria-label="Temperature ${escapeHtml6(tempAria)}">
+            <span class="metric-icon-wrap" aria-hidden="true">${temperatureIcon()}</span>
+            <div class="metric-value${temp.unavailable ? " unavailable" : ""}">${this._formatSensor(temp)}</div>
           </div>
-
-          <div class="cell cell-metric" aria-label="Humidity ${escapeHtml6(hum.label)}">
-            <div class="metric-icon-wrap ${hum.unavailable ? "unavailable" : ""}" aria-hidden="true">
-              ${humidityIcon()}
-            </div>
-            <div class="metric-value ${hum.unavailable ? "unavailable" : ""}">${escapeHtml6(hum.label)}</div>
+          <div class="divider" aria-hidden="true"></div>
+          <div class="metric metric-hum${hum.unavailable ? " unavailable" : ""}" aria-label="Humidity ${escapeHtml6(humAria)}">
+            <span class="metric-icon-wrap" aria-hidden="true">${humidityIcon()}</span>
+            <div class="metric-value${hum.unavailable ? " unavailable" : ""}">${this._formatSensor(hum)}</div>
           </div>
-
+          <div class="divider divider-fans" aria-hidden="true"></div>
           <div class="cell cell-fans">
             <button
               class="fan-btn ${fan1.on ? "on" : ""} ${fan1.unavailable ? "unavailable" : ""}"
               type="button"
               data-fan-entity="${escapeHtml6(this._config.fan1_entity)}"
+              aria-label="${escapeHtml6(fan1Label)}"
+              title="${escapeHtml6(fan1Label)}"
               aria-pressed="${fan1.on ? "true" : "false"}"
-              aria-label="${escapeHtml6(fan1Name)}"
-              title="${escapeHtml6(fan1Name)}"
               ${fan1.unavailable ? "disabled" : ""}
             >
-              <span class="fan-icon" aria-hidden="true">${fanIcon()}</span>
-              <span class="fan-title">${escapeHtml6(fan1Name)}</span>
+              ${fanIcon()}
+              ${fanArrowIcon("up")}
             </button>
             <button
               class="fan-btn ${fan2.on ? "on" : ""} ${fan2.unavailable ? "unavailable" : ""}"
               type="button"
               data-fan-entity="${escapeHtml6(this._config.fan2_entity)}"
+              aria-label="${escapeHtml6(fan2Label)}"
+              title="${escapeHtml6(fan2Label)}"
               aria-pressed="${fan2.on ? "true" : "false"}"
-              aria-label="${escapeHtml6(fan2Name)}"
-              title="${escapeHtml6(fan2Name)}"
               ${fan2.unavailable ? "disabled" : ""}
             >
-              <span class="fan-icon" aria-hidden="true">${fanIcon()}</span>
-              <span class="fan-title">${escapeHtml6(fan2Name)}</span>
+              ${fanIcon()}
+              ${fanArrowIcon("down")}
             </button>
           </div>
         </div>
@@ -2755,7 +2852,7 @@
   window.customCards.push({
     type: "server-rack-card",
     name: "Server Rack",
-    description: "Compact server rack status row with temperature, humidity, and fan toggles.",
+    description: "Compact server rack status row with temperature, humidity, and top/bottom fan toggles.",
     preview: true
   });
 
