@@ -2571,6 +2571,203 @@ function throws(fn) {
   );
 
 
+  // ---- Uptime timeline card ----
+  const UptimeCard = window.customElements.get("uptime-timeline-card");
+  check("uptime timeline element registered", !!UptimeCard);
+  check(
+    "uptime timeline customCards entry",
+    (window.customCards || []).some(
+      (card) =>
+        card.type === "uptime-timeline-card" &&
+        card.name === "Uptime Timeline" &&
+        typeof card.description === "string" &&
+        card.description.length > 0 &&
+        card.preview === true
+    )
+  );
+
+  const uptimeStub = UptimeCard.getStubConfig();
+  check(
+    "uptime timeline stub config",
+    uptimeStub.entity === "binary_sensor.website" &&
+      uptimeStub.name === "" &&
+      uptimeStub.hours === 24,
+    JSON.stringify(uptimeStub)
+  );
+  const uptimeForm = UptimeCard.getConfigForm();
+  const uptimeFieldNames = uptimeForm.schema.map((field) => field.name);
+  check(
+    "uptime timeline config form fields",
+    ["entity", "name", "hours"].every((name) => uptimeFieldNames.includes(name)) &&
+      uptimeForm.schema.find((field) => field.name === "entity")?.required === true &&
+      uptimeForm.schema.every((field) => field.selector !== undefined),
+    JSON.stringify(uptimeForm.schema)
+  );
+  const uptimeHoursField = uptimeForm.schema.find((field) => field.name === "hours");
+  check(
+    "uptime timeline hours bounds",
+    uptimeHoursField?.selector?.number?.min === 1 &&
+      uptimeHoursField?.selector?.number?.max === 168 &&
+      uptimeHoursField?.selector?.number?.step === 1,
+    JSON.stringify(uptimeHoursField)
+  );
+
+  function makeUptimeHass(state, friendlyName = "Website", historyResolver) {
+    const calls = [];
+    return {
+      calls,
+      hass: {
+        states: {
+          "binary_sensor.website_http": {
+            state,
+            attributes: { friendly_name: friendlyName },
+          },
+        },
+        connection: {
+          sendMessagePromise(message) {
+            calls.push(message);
+            if (historyResolver) {
+              return Promise.resolve(historyResolver(message));
+            }
+            return Promise.resolve({ "binary_sensor.website_http": [] });
+          },
+        },
+      },
+    };
+  }
+
+  function makeUptimeCard(config, hass) {
+    const el = document.createElement("uptime-timeline-card");
+    el.setConfig(config);
+    document.body.appendChild(el);
+    if (hass) {
+      el.hass = hass;
+    }
+    return el;
+  }
+
+  const uptimeNow = Date.now();
+  const uptimeHistory = {
+    "binary_sensor.website_http": [
+      { s: "on", lu: (uptimeNow - 23 * 60 * 60 * 1000) / 1000 },
+      { s: "off", lu: (uptimeNow - 2 * 60 * 60 * 1000) / 1000 },
+      { s: "on", lu: (uptimeNow - 1 * 60 * 60 * 1000) / 1000 },
+    ],
+  };
+  const uptimeCtx = makeUptimeHass("on", "Website", () => uptimeHistory);
+  const uptimeEl = makeUptimeCard(
+    { entity: "binary_sensor.website_http", name: "Website", hours: 24 },
+    uptimeCtx.hass
+  );
+  await tick();
+  check("uptime timeline shadow root exists", !!uptimeEl.shadowRoot);
+  check("uptime timeline renders ha-card", !!uptimeEl.shadowRoot.querySelector("ha-card"));
+  check(
+    "uptime timeline renders configured name",
+    uptimeEl.shadowRoot.querySelector(".name")?.textContent === "Website",
+    uptimeEl.shadowRoot.querySelector(".name")?.textContent
+  );
+  check(
+    "uptime timeline shows online status",
+    uptimeEl.shadowRoot.textContent.includes("Online"),
+    uptimeEl.shadowRoot.textContent
+  );
+  check(
+    "uptime timeline renders timeline segments",
+    uptimeEl.shadowRoot.querySelectorAll(".timeline .seg").length >= 2,
+    String(uptimeEl.shadowRoot.querySelectorAll(".timeline .seg").length)
+  );
+  check(
+    "uptime timeline renders uptime percent",
+    /Uptime\s+\d/.test(uptimeEl.shadowRoot.textContent),
+    uptimeEl.shadowRoot.textContent
+  );
+  check(
+    "uptime timeline requested history for entity",
+    uptimeCtx.calls.some(
+      (msg) =>
+        msg.type === "history/history_during_period" &&
+        Array.isArray(msg.entity_ids) &&
+        msg.entity_ids.length === 1 &&
+        msg.entity_ids[0] === "binary_sensor.website_http" &&
+        msg.include_start_time_state === true &&
+        msg.significant_changes_only === false &&
+        msg.no_attributes === true
+    ),
+    JSON.stringify(uptimeCtx.calls)
+  );
+
+  // Offline state
+  const offlineCtx = makeUptimeHass("off", "Website", () => ({
+    "binary_sensor.website_http": [
+      { s: "on", lu: (uptimeNow - 5 * 60 * 60 * 1000) / 1000 },
+      { s: "off", lu: (uptimeNow - 30 * 60 * 1000) / 1000 },
+    ],
+  }));
+  const offlineEl = makeUptimeCard(
+    { entity: "binary_sensor.website_http", name: "Website", hours: 24 },
+    offlineCtx.hass
+  );
+  await tick();
+  check(
+    "uptime timeline shows offline status",
+    offlineEl.shadowRoot.textContent.includes("Offline") &&
+      !!offlineEl.shadowRoot.querySelector(".status.down"),
+    offlineEl.shadowRoot.textContent
+  );
+
+  // Unavailable state
+  const uptimeUnavailableCtx = makeUptimeHass("unavailable", "Website", () => ({
+    "binary_sensor.website_http": [],
+  }));
+  const uptimeUnavailableEl = makeUptimeCard(
+    { entity: "binary_sensor.website_http", hours: 24 },
+    uptimeUnavailableCtx.hass
+  );
+  await tick();
+  check(
+    "uptime timeline shows unavailable status",
+    uptimeUnavailableEl.shadowRoot.textContent.includes("Unavailable") &&
+      !!uptimeUnavailableEl.shadowRoot.querySelector(".status.unknown"),
+    uptimeUnavailableEl.shadowRoot.textContent
+  );
+
+  // Config validation
+  check(
+    "uptime timeline rejects invalid config",
+    throws(() => document.createElement("uptime-timeline-card").setConfig(null)) &&
+      throws(() =>
+        document.createElement("uptime-timeline-card").setConfig({
+          entity: "binary_sensor.website_http",
+          hours: 0,
+        })
+      ) &&
+      throws(() =>
+        document.createElement("uptime-timeline-card").setConfig({
+          entity: "binary_sensor.website_http",
+          hours: 999,
+        })
+      ) &&
+      throws(() =>
+        document.createElement("uptime-timeline-card").setConfig({
+          entity: "binary_sensor.website_http",
+          hours: "nope",
+        })
+      )
+  );
+
+  // Grid options
+  const uptimeGrid = document.createElement("uptime-timeline-card");
+  uptimeGrid.setConfig({ entity: "binary_sensor.website_http", hours: 24 });
+  const uptimeGridOpts = uptimeGrid.getGridOptions();
+  check(
+    "uptime timeline grid options",
+    uptimeGridOpts.columns === 12 &&
+      uptimeGridOpts.rows === 2 &&
+      uptimeGridOpts.min_rows === 2,
+    JSON.stringify(uptimeGridOpts)
+  );
+
 console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((err) => {

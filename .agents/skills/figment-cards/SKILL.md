@@ -103,6 +103,19 @@ Edit the template to match the real config and behavior. Do not leave placeholde
 - Use inline SVG icons with `currentColor`. Do not use color emoji as UI icons.
 - Keep config options minimal and exact. Verify service names and entity attributes against the integration or library before using them.
 
+## Visual design checklist
+
+For any new card or visual restyle, do this before judging the result:
+
+1. Open two comparable cards in `src/cards/` and their images in `docs/images/`. Use Proxmox Status for headers/pills/panels, Server Rack for compact rows, Gas Price for tinted rows, and Soil Moisture for threshold colors.
+2. Reuse the standard shell: `ha-card` with `12px 14px` padding, `var(--ha-card-border-radius, 16px)`, `var(--ha-card-background, var(--card-background-color, #fff))`, `var(--primary-text-color, #212121)`, and `overflow: hidden`.
+3. Build the header as `32x32` tinted primary icon badge + `1.05rem/600` title + compact status pill (`3px 8px`, `999px`, dot + status color tint). Do not show entity IDs or extra subtitles by default.
+4. Put metrics/history in a tinted panel: `padding: 10px`, `border-radius: 12px`, status-color/divider border and status-color/card-background fill using `color-mix(in srgb, ...)`.
+5. Use HA CSS variables with fallbacks for all text, status, divider, and background colors. Never hard-code a dark-only palette.
+6. Use inline `24x24` stroke SVG icons (`stroke="currentColor"`, `stroke-width="1.8"`), `tabular-nums` bold metric values, and secondary-color labels around `0.76rem`.
+7. Keep it minimal: no decorative axis labels, duplicate titles, entity IDs, or excessive pills. Show only the card's core information.
+8. Build, render the actual card from `dist/figment-cards.js` with mock data, view the image, and compare it with the existing screenshots. Iterate once if it looks generic or visually inconsistent.
+
 ## Testing
 
 - `npm run test:cards` rebuilds the bundle through `pretest:cards`, then runs `tests-js/cards.test.cjs` in jsdom.
