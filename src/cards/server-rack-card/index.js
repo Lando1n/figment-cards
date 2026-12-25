@@ -260,6 +260,7 @@ class ServerRackCard extends HTMLElement {
           padding: 12px 14px;
           overflow: hidden;
           border-radius: var(--ha-card-border-radius, 16px);
+          border: 1px solid rgba(127, 127, 127, 0.22);
           border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 8%, transparent);
           background: var(--ha-card-background, var(--card-background-color, #fff));
           background: linear-gradient(
@@ -389,6 +390,7 @@ class ServerRackCard extends HTMLElement {
           height: 50px;
           padding: 0;
           border-radius: 12px;
+          border: 1px solid rgba(127, 127, 127, 0.2);
           border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 10%, transparent);
           background: color-mix(in srgb, var(--primary-text-color, #fff) 4%, transparent);
           color: var(--secondary-text-color, #9b9b9b);
