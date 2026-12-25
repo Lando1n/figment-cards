@@ -254,7 +254,7 @@
           overflow: hidden;
           --ha-card-border-width: 0;
           --ha-card-border-color: transparent;
-          border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.22));
+          border: 1px solid transparent;
           border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 8%, transparent);
         }
         ha-card.on {
@@ -585,7 +585,7 @@
           overflow:hidden;
           --ha-card-border-width: 0;
           --ha-card-border-color: transparent;
-          border:1px solid var(--divider-color, rgba(127, 127, 127, 0.22));
+          border:1px solid transparent;
           border:1px solid color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
         }
         ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-border), transparent); }
@@ -2509,7 +2509,7 @@
           border-radius: var(--ha-card-border-radius, 16px);
           --ha-card-border-width: 0;
           --ha-card-border-color: transparent;
-          border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.22));
+          border: 1px solid transparent;
           border: 1px solid color-mix(in srgb, var(--primary-text-color, #fff) 8%, transparent);
           background: var(--ha-card-background, var(--card-background-color, #fff));
           background: linear-gradient(
