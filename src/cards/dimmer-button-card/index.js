@@ -254,6 +254,7 @@ class DimmerButtonCard extends HTMLElement {
           color: var(--primary-text-color, #e1e1e1);
           box-sizing:border-box;
           overflow:hidden;
+          border:1px solid rgba(127, 127, 127, 0.22);
           border:1px solid color-mix(in srgb, var(--primary-text-color,#fff) 8%, transparent);
         }
         ha-card.on { border-color: color-mix(in srgb, var(--dimmer-accent) var(--dimmer-border), transparent); }
