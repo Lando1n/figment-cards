@@ -256,7 +256,7 @@ class ServerRackCard extends HTMLElement {
           height: 100%;
           width: 100%;
           min-width: 0;
-          padding: 10px 16px;
+          padding: 8px 10px;
           box-sizing: border-box;
           gap: 0;
           overflow: hidden;
@@ -267,29 +267,29 @@ class ServerRackCard extends HTMLElement {
           min-width: 0;
         }
         .cell-name {
-          flex: 1 1 90px;
-          padding-right: 12px;
+          flex: 1 1 56px;
+          padding-right: 8px;
           min-width: 0;
-          gap: 10px;
+          gap: 8px;
         }
         .cell-metric {
           flex: 0 1 auto;
-          padding: 0 14px;
+          padding: 0 8px;
           border-left: 1px solid var(--divider-color, rgba(255,255,255,0.12));
-          gap: 8px;
+          gap: 6px;
           min-width: 0;
         }
         .cell-fans {
           flex: 0 1 auto;
-          padding-left: 12px;
+          padding-left: 8px;
           border-left: 1px solid var(--divider-color, rgba(255,255,255,0.12));
-          gap: 8px;
+          gap: 6px;
           min-width: 0;
         }
         .name-icon {
-          width: 32px;
-          height: 32px;
-          border-radius: 10px;
+          width: 28px;
+          height: 28px;
+          border-radius: 9px;
           background: rgba(79, 195, 247, 0.12);
           color: var(--primary-color, #4fc3f7);
           display: flex;
@@ -302,14 +302,13 @@ class ServerRackCard extends HTMLElement {
           color: var(--secondary-text-color, #9b9b9b);
         }
         .name-icon-svg,
-        .metric-icon,
         .fan-icon-svg {
-          width: 20px;
-          height: 20px;
+          width: 18px;
+          height: 18px;
           display: block;
         }
         .name {
-          font-size: 1rem;
+          font-size: clamp(0.78rem, 2.5vw, 1rem);
           font-weight: 600;
           line-height: 1.2;
           white-space: nowrap;
@@ -318,8 +317,8 @@ class ServerRackCard extends HTMLElement {
           color: var(--primary-text-color, #e1e1e1);
         }
         .metric-icon-wrap {
-          width: 22px;
-          height: 22px;
+          width: 20px;
+          height: 20px;
           color: var(--secondary-text-color, #9b9b9b);
           display: flex;
           align-items: center;
@@ -330,11 +329,12 @@ class ServerRackCard extends HTMLElement {
           opacity: 0.6;
         }
         .metric-icon {
-          width: 22px;
-          height: 22px;
+          width: 20px;
+          height: 20px;
+          display: block;
         }
         .metric-value {
-          font-size: 1.45rem;
+          font-size: clamp(0.95rem, 4.5vw, 1.45rem);
           font-weight: 700;
           line-height: 1;
           white-space: nowrap;
@@ -348,7 +348,7 @@ class ServerRackCard extends HTMLElement {
         .metric-value.unavailable {
           color: var(--secondary-text-color, #9b9b9b);
           font-weight: 500;
-          font-size: 1rem;
+          font-size: clamp(0.72rem, 2.8vw, 1rem);
           letter-spacing: normal;
         }
         .fan-btn {
@@ -356,117 +356,22 @@ class ServerRackCard extends HTMLElement {
           border: 1px solid rgba(255,255,255,0.08);
           background: rgba(255,255,255,0.04);
           color: var(--secondary-text-color, #9b9b9b);
-          border-radius: 12px;
-          width: 72px;
+          border-radius: 10px;
+          width: 52px;
           min-width: 0;
           max-width: 72px;
-          flex: 0 1 72px;
-          min-height: 52px;
-          padding: 6px 4px;
+          flex: 0 1 52px;
+          min-height: 44px;
+          padding: 4px 2px;
           box-sizing: border-box;
           display: inline-flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 4px;
+          gap: 2px;
           font: inherit;
           cursor: pointer;
           transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-        }
-        @container (max-width: 560px) {
-          .rack-card {
-            padding: 8px 10px;
-          }
-          .cell-name {
-            flex-basis: 72px;
-            padding-right: 8px;
-            gap: 8px;
-          }
-          .name-icon {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-          }
-          .name-icon-svg,
-          .metric-icon,
-          .fan-icon-svg {
-            width: 18px;
-            height: 18px;
-          }
-          .metric-icon-wrap,
-          .metric-icon {
-            width: 18px;
-            height: 18px;
-          }
-          .name {
-            font-size: 0.9rem;
-          }
-          .cell-metric {
-            padding: 0 8px;
-            gap: 6px;
-          }
-          .metric-value {
-            font-size: 1.1rem;
-          }
-          .metric-value.unavailable {
-            font-size: 0.85rem;
-          }
-          .cell-fans {
-            padding-left: 8px;
-            gap: 6px;
-          }
-          .fan-btn {
-            width: 56px;
-            max-width: 56px;
-            flex-basis: 56px;
-            min-height: 46px;
-            gap: 2px;
-          }
-          .fan-title {
-            font-size: 0.65rem;
-          }
-        }
-        @container (max-width: 420px) {
-          .rack-card {
-            padding: 6px 8px;
-          }
-          .name-icon {
-            display: none;
-          }
-          .cell-name {
-            flex-basis: 56px;
-            padding-right: 6px;
-          }
-          .name {
-            font-size: 0.82rem;
-          }
-          .cell-metric {
-            padding: 0 6px;
-            gap: 4px;
-          }
-          .metric-icon-wrap {
-            display: none;
-          }
-          .metric-value {
-            font-size: 0.98rem;
-          }
-          .metric-value.unavailable {
-            font-size: 0.75rem;
-          }
-          .cell-fans {
-            padding-left: 6px;
-            gap: 4px;
-          }
-          .fan-btn {
-            width: 48px;
-            max-width: 48px;
-            flex-basis: 48px;
-            min-height: 42px;
-            border-radius: 10px;
-          }
-          .fan-title {
-            font-size: 0.6rem;
-          }
         }
         .fan-btn:hover:not(:disabled) {
           background: rgba(255,255,255,0.07);
@@ -489,21 +394,64 @@ class ServerRackCard extends HTMLElement {
           cursor: default;
         }
         .fan-icon {
-          width: 20px;
-          height: 20px;
+          width: 18px;
+          height: 18px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex: 0 0 auto;
         }
         .fan-title {
-          font-size: 0.72rem;
+          font-size: 0.62rem;
           font-weight: 500;
           line-height: 1.1;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
           max-width: 100%;
+        }
+
+        @container (min-width: 620px) {
+          .rack-card { padding: 10px 16px; }
+          .cell-name { flex-basis: 90px; padding-right: 12px; gap: 10px; }
+          .name-icon { width: 32px; height: 32px; }
+          .name-icon-svg, .fan-icon-svg { width: 20px; height: 20px; }
+          .metric-icon-wrap, .metric-icon { width: 22px; height: 22px; }
+          .name { font-size: 1rem; }
+          .cell-metric { padding: 0 14px; gap: 8px; }
+          .metric-value { font-size: 1.45rem; }
+          .cell-fans { padding-left: 12px; gap: 8px; }
+          .fan-btn { width: 72px; max-width: 72px; flex-basis: 72px; min-height: 52px; gap: 4px; border-radius: 12px; padding: 6px 4px; }
+          .fan-icon { width: 20px; height: 20px; }
+          .fan-title { font-size: 0.72rem; }
+        }
+
+        @container (max-width: 430px) {
+          .rack-card { padding: 6px 8px; }
+          .name-icon { display: none; }
+          .cell-name { flex-basis: 44px; padding-right: 6px; gap: 0; }
+          .name { font-size: 0.76rem; }
+          .cell-metric { padding: 0 6px; gap: 4px; }
+          .metric-icon-wrap { display: none; }
+          .metric-value { font-size: 0.95rem; }
+          .metric-value.unavailable { font-size: 0.72rem; }
+          .cell-fans { padding-left: 6px; gap: 4px; }
+          .fan-btn { width: 42px; max-width: 42px; flex-basis: 42px; min-height: 40px; padding: 3px 2px; gap: 2px; border-radius: 9px; }
+          .fan-icon { width: 16px; height: 16px; }
+          .fan-icon-svg { width: 16px; height: 16px; }
+          .fan-title { font-size: 0.56rem; }
+        }
+
+        @media (max-width: 450px) {
+          .rack-card { padding: 6px 8px; }
+          .name-icon { display: none; }
+          .cell-name { flex-basis: 44px; padding-right: 6px; gap: 0; }
+          .cell-metric { padding: 0 6px; gap: 4px; }
+          .metric-icon-wrap { display: none; }
+          .metric-value { font-size: 0.95rem; }
+          .cell-fans { padding-left: 6px; gap: 4px; }
+          .fan-btn { width: 42px; max-width: 42px; flex-basis: 42px; min-height: 40px; padding: 3px 2px; gap: 2px; }
+          .fan-title { font-size: 0.56rem; }
         }
       </style>
       <ha-card>
