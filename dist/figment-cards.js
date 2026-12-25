@@ -734,6 +734,300 @@
     preview: true
   });
 
+  // src/cards/routine-button-card/index.js
+  var DEFAULT_COLOR = "#7aa7ff";
+  var RUN_MS = 2e3;
+  var DEFAULT_ICONS = {
+    scene: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5l2 3M14 5l2 3M3 9h18"/>',
+    script: '<path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="m9 13 2 2 4-5"/>',
+    default: '<path d="M8 5l10 7-10 7V5Z"/>'
+  };
+  function escapeHtml3(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => {
+      switch (char) {
+        case "&":
+          return "&amp;";
+        case "<":
+          return "&lt;";
+        case ">":
+          return "&gt;";
+        case '"':
+          return "&quot;";
+        default:
+          return "&#39;";
+      }
+    });
+  }
+  var RoutineButtonCard = class extends HTMLElement {
+    static getStubConfig() {
+      return { entity: "", name: "", icon: "", color: DEFAULT_COLOR, show_name: true };
+    }
+    static getConfigForm() {
+      return {
+        schema: [
+          { name: "entity", label: "Entity", required: true, selector: { entity: { domain: ["script", "scene"] } } },
+          { name: "name", label: "Name (optional)", selector: { text: {} } },
+          { name: "icon", label: "Icon (optional)", selector: { icon: {} } },
+          { name: "color", label: "Accent color", selector: { text: {} } },
+          { name: "show_name", label: "Show name", selector: { boolean: {} } }
+        ]
+      };
+    }
+    constructor() {
+      super();
+      this.attachShadow({ mode: "open" });
+      this._hass = null;
+      this._config = null;
+      this._running = false;
+      this._runTimer = null;
+      this._onClick = this._onClick.bind(this);
+      this._onKeyDown = this._onKeyDown.bind(this);
+    }
+    setConfig(config) {
+      if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+      const entity = typeof config.entity === "string" ? config.entity.trim() : "";
+      if (config.entity !== void 0 && config.entity !== null && config.entity !== "" && !entity) {
+        throw new Error("entity must be an entity ID");
+      }
+      this._config = {
+        entity,
+        name: config.name == null ? "" : String(config.name),
+        icon: config.icon == null ? "" : String(config.icon),
+        color: typeof config.color === "string" && config.color.trim() ? config.color.trim() : DEFAULT_COLOR,
+        show_name: config.show_name !== false
+      };
+      this._render();
+    }
+    set hass(hass) {
+      this._hass = hass;
+      if (!this.shadowRoot?.querySelector("ha-card")) this._render();
+    }
+    get hass() {
+      return this._hass;
+    }
+    connectedCallback() {
+      if (!this.shadowRoot?.querySelector("ha-card")) this._render();
+    }
+    disconnectedCallback() {
+      clearTimeout(this._runTimer);
+      this._runTimer = null;
+      this._running = false;
+    }
+    getCardSize() {
+      return 2;
+    }
+    getGridOptions() {
+      return { columns: 6, rows: 2, min_rows: 1, min_columns: 2, max_rows: 4 };
+    }
+    _name() {
+      if (this._config?.name) return this._config.name;
+      const entity = this._config?.entity;
+      if (!entity) return "Routine";
+      const s4 = this._hass?.states?.[entity];
+      return s4?.attributes?.friendly_name || entity.split(".").slice(1).join(" ").replace(/_/g, " ") || "Routine";
+    }
+    _domain() {
+      const entity = this._config?.entity || "";
+      return entity.split(".")[0];
+    }
+    _iconInner() {
+      const icon = typeof this._config?.icon === "string" ? this._config.icon.trim() : "";
+      if (icon) {
+        return `<ha-icon class="icon" icon="${escapeHtml3(icon)}"></ha-icon>`;
+      }
+      const domain = this._domain();
+      const path = DEFAULT_ICONS[domain] || DEFAULT_ICONS.default;
+      return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${path}</svg>`;
+    }
+    _startRun() {
+      this._running = true;
+      this._render();
+      clearTimeout(this._runTimer);
+      this._runTimer = setTimeout(() => {
+        this._running = false;
+        this._runTimer = null;
+        this._render();
+      }, RUN_MS);
+    }
+    async _activate() {
+      const entity = this._config?.entity;
+      if (!entity || !this._hass) return;
+      this._startRun();
+      try {
+        await this._hass.callService("homeassistant", "turn_on", { entity_id: entity });
+      } catch (err) {
+        console.error("Routine button action failed", err);
+        this._running = false;
+        clearTimeout(this._runTimer);
+        this._runTimer = null;
+        this._render();
+      }
+    }
+    _onClick(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this._activate();
+    }
+    _onKeyDown(ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        this._activate();
+      }
+    }
+    _render() {
+      if (!this.shadowRoot) return;
+      const config = this._config || {};
+      const name = this._name();
+      const showName = config.show_name !== false;
+      const hasName = showName && name !== "";
+      const color = config.color || DEFAULT_COLOR;
+      const running = this._running;
+      const label = name || config.entity || "Routine";
+      this.shadowRoot.innerHTML = `
+      <style>
+        :host { display: block; height: 100%; }
+        ha-card {
+          --routine-accent: ${escapeHtml3(color)};
+          height: 100%;
+          border-radius: var(--ha-card-border-radius, 16px);
+          background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+          color: var(--primary-text-color, #e1e1e1);
+          box-sizing: border-box;
+          overflow: hidden;
+          position: relative;
+          --ha-card-border-width: 0;
+          --ha-card-border-color: transparent;
+          border: 1px solid transparent;
+        }
+        ha-card.running {
+          border-color: color-mix(in srgb, var(--routine-accent) 28%, transparent);
+        }
+        .run-border {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          z-index: 2;
+          overflow: visible;
+        }
+        .run-border rect {
+          fill: none;
+          stroke: var(--routine-accent);
+          stroke-width: 2.5;
+          stroke-linecap: round;
+          stroke-dasharray: 22 78;
+          stroke-dashoffset: 100;
+          vector-effect: non-scaling-stroke;
+          animation: routine-border-run 1.4s linear infinite;
+        }
+        @keyframes routine-border-run {
+          to { stroke-dashoffset: 0; }
+        }
+        .button {
+          all: unset;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          width: 100%;
+          height: 100%;
+          min-height: 56px;
+          padding: 16px;
+          cursor: pointer;
+          position: relative;
+          z-index: 1;
+          border-radius: inherit;
+          transition: background-color 120ms ease;
+        }
+        .button:hover {
+          background: color-mix(in srgb, var(--primary-text-color, #fff) 4%, transparent);
+        }
+        .button:focus-visible {
+          outline: 2px solid var(--primary-color, #4ea1ff);
+          outline-offset: -2px;
+        }
+        .button.running {
+          background: color-mix(in srgb, var(--routine-accent) 10%, transparent);
+        }
+        .icon-wrap {
+          width: 44px;
+          height: 44px;
+          border-radius: 14px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: color-mix(in srgb, var(--routine-accent) 14%, transparent);
+          color: color-mix(in srgb, var(--routine-accent) 82%, #cfcfcf);
+          flex: 0 0 auto;
+        }
+        .button.running .icon-wrap {
+          background: color-mix(in srgb, var(--routine-accent) 22%, transparent);
+          color: color-mix(in srgb, var(--routine-accent) 92%, #ffffff);
+        }
+        .icon {
+          width: 22px;
+          height: 22px;
+          display: block;
+          --mdc-icon-size: 22px;
+          stroke: currentColor;
+          stroke-width: 1.8;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          fill: none;
+        }
+        .name {
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--primary-text-color, #e3e3e3);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          max-width: 100%;
+          text-align: center;
+          line-height: 1.2;
+          letter-spacing: 0.01em;
+        }
+        .empty {
+          padding: 14px 16px;
+          color: var(--secondary-text-color, #9b9b9b);
+          font-size: 13px;
+        }
+      </style>
+      <ha-card class="${running ? "running" : ""}">
+        ${running ? `
+          <svg class="run-border" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="1" y="1" width="98" height="98" rx="6" ry="6" pathLength="100" />
+          </svg>
+        ` : ""}
+        ${!config.entity ? `
+          <div class="empty">Select a script or scene.</div>
+        ` : `
+          <button class="button ${running ? "running" : ""}" type="button" aria-label="${escapeHtml3(label)}">
+            <span class="icon-wrap">${this._iconInner()}</span>
+            ${hasName ? `<span class="name">${escapeHtml3(name)}</span>` : ""}
+          </button>
+        `}
+      </ha-card>
+    `;
+      const btn = this.shadowRoot.querySelector(".button");
+      if (btn) {
+        btn.addEventListener("click", this._onClick);
+        btn.addEventListener("keydown", this._onKeyDown);
+      }
+    }
+  };
+  customElements.define("routine-button-card", RoutineButtonCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "routine-button-card",
+    name: "Routine Button",
+    description: "Centered button for scripts and scenes with a run animation.",
+    preview: true
+  });
+
   // src/cards/climate-card/index.js
   var DEFAULT_PRIMARY = "temperature";
   var PRIMARY_OPTIONS = /* @__PURE__ */ new Set(["temperature", "humidity"]);
@@ -747,7 +1041,7 @@
       label: "Humidity"
     }
   };
-  var escapeHtml3 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml4 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -903,10 +1197,10 @@
     }
     _formatValue(info) {
       if (info.raw === null) {
-        return escapeHtml3(info.label);
+        return escapeHtml4(info.label);
       }
-      const value = escapeHtml3(info.label);
-      const unit = info.unit ? `<span class="unit">${escapeHtml3(info.unit)}</span>` : "";
+      const value = escapeHtml4(info.label);
+      const unit = info.unit ? `<span class="unit">${escapeHtml4(info.unit)}</span>` : "";
       return `${value}${unit}`;
     }
     _metricRow(kind, info, isPrimary) {
@@ -914,10 +1208,10 @@
       const unavailable = info.raw === null ? " unavailable" : "";
       const role = isPrimary ? "primary" : "secondary";
       return `
-      <div class="metric metric-${escapeHtml3(role)}${unavailable}" data-metric="${escapeHtml3(kind)}" aria-label="${escapeHtml3(metric.label)} ${escapeHtml3(info.label)}${info.unit ? ` ${escapeHtml3(info.unit)}` : ""}">
+      <div class="metric metric-${escapeHtml4(role)}${unavailable}" data-metric="${escapeHtml4(kind)}" aria-label="${escapeHtml4(metric.label)} ${escapeHtml4(info.label)}${info.unit ? ` ${escapeHtml4(info.unit)}` : ""}">
         <div class="metric-label">
           ${metricIcon(kind)}
-          <span>${escapeHtml3(metric.label)}</span>
+          <span>${escapeHtml4(metric.label)}</span>
         </div>
         <div class="metric-value">${this._formatValue(info)}</div>
       </div>
@@ -936,7 +1230,7 @@
       const ordered = available.length > 0 ? [primary, ...available.filter((kind) => kind !== primary)] : [];
       const name = this._displayName();
       const areaIcon = this._area()?.icon;
-      const badgeIcon = typeof areaIcon === "string" && areaIcon.trim() ? `<ha-icon class="icon" icon="${escapeHtml3(areaIcon.trim())}" aria-hidden="true"></ha-icon>` : roomIcon();
+      const badgeIcon = typeof areaIcon === "string" && areaIcon.trim() ? `<ha-icon class="icon" icon="${escapeHtml4(areaIcon.trim())}" aria-hidden="true"></ha-icon>` : roomIcon();
       const metrics = ordered.map((kind, index) => this._metricRow(kind, this._stateInfo(this._metricEntityId(kind)), index === 0)).join("");
       this.shadowRoot.innerHTML = `
       <style>
@@ -1134,7 +1428,7 @@
           <div class="icon-badge" aria-hidden="true">
             ${badgeIcon}
           </div>
-          <span class="name">${escapeHtml3(name)}</span>
+          <span class="name">${escapeHtml4(name)}</span>
         </div>
         ${metrics ? `<div class="metrics${ordered.length === 1 ? " single" : ""}">${metrics}</div>` : `<div class="empty">No area temperature or humidity sensor set</div>`}
       </ha-card>
@@ -1160,7 +1454,7 @@
     { key: "premium", label: "Premium" },
     { key: "diesel", label: "Diesel" }
   ];
-  var escapeHtml4 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml5 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -1493,13 +1787,13 @@
         return `
           <div
             class="row"
-            data-fuel="${escapeHtml4(fuel.key)}"
+            data-fuel="${escapeHtml5(fuel.key)}"
             role="group"
-            aria-label="${escapeHtml4(`${fuel.label} price ${currentText}, ${lowLabel} ${lowText}`)}"
+            aria-label="${escapeHtml5(`${fuel.label} price ${currentText}, ${lowLabel} ${lowText}`)}"
           >
-            <span class="grade">${escapeHtml4(fuel.label)}</span>
+            <span class="grade">${escapeHtml5(fuel.label)}</span>
             <div class="price-block">
-              <span class="current">${escapeHtml4(currentText)}</span>
+              <span class="current">${escapeHtml5(currentText)}</span>
               <span class="low">
                 <svg
                   class="low-icon"
@@ -1514,8 +1808,8 @@
                 >
                   <path d="M12 5v14m0 0-6-6m6 6 6-6" />
                 </svg>
-                <span class="low-label">${escapeHtml4(lowLabel)}</span>
-                <span class="low-value">${escapeHtml4(lowText)}</span>
+                <span class="low-label">${escapeHtml5(lowLabel)}</span>
+                <span class="low-value">${escapeHtml5(lowText)}</span>
               </span>
             </div>
           </div>
@@ -1708,7 +2002,7 @@
               <path d="M14 10h2a2 2 0 0 1 2 2v6a2 2 0 0 0 4 0v-8l-2-3" />
             </svg>
           </div>
-          <span class="name">${escapeHtml4(name)}</span>
+          <span class="name">${escapeHtml5(name)}</span>
         </div>
         <div class="rows">${rows}</div>
       </ha-card>
@@ -1761,7 +2055,7 @@
     <path d="M8 20h8M12 16v4" />
   </svg>
 `;
-  var escapeHtml5 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml6 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -2013,14 +2307,14 @@
           (vm) => `
               <div
                 class="vm"
-                data-status="${escapeHtml5(vm.info.key)}"
-                data-tone="${escapeHtml5(vm.info.tone)}"
+                data-status="${escapeHtml6(vm.info.key)}"
+                data-tone="${escapeHtml6(vm.info.tone)}"
               >
                 ${PROXMOX_VM_ICON}
-                <span class="vm-name">${escapeHtml5(vm.name)}</span>
+                <span class="vm-name">${escapeHtml6(vm.name)}</span>
                 <span class="vm-status">
                   <span class="dot" aria-hidden="true"></span>
-                  <span class="status-label">${escapeHtml5(vm.info.label)}</span>
+                  <span class="status-label">${escapeHtml6(vm.info.label)}</span>
                 </span>
               </div>
             `
@@ -2028,15 +2322,15 @@
         return `
           <section
             class="node"
-            data-status="${escapeHtml5(node.info.key)}"
-            data-tone="${escapeHtml5(node.info.tone)}"
+            data-status="${escapeHtml6(node.info.key)}"
+            data-tone="${escapeHtml6(node.info.tone)}"
           >
             <div class="node-head">
               <span class="node-icon">${PROXMOX_SERVER_ICON}</span>
-              <span class="node-name">${escapeHtml5(node.name)}</span>
+              <span class="node-name">${escapeHtml6(node.name)}</span>
               <span class="status-pill">
                 <span class="dot" aria-hidden="true"></span>
-                <span class="status-label">${escapeHtml5(node.info.label)}</span>
+                <span class="status-label">${escapeHtml6(node.info.label)}</span>
               </span>
             </div>
             ${node.vms.length > 0 ? `<div class="vms">${vmsHtml}</div>` : ""}
@@ -2251,8 +2545,8 @@
           <span class="title">Proxmox</span>
           <span
             class="summary"
-            aria-label="${escapeHtml5(summaryAria.join(", "))}"
-          >${escapeHtml5(summaryParts.join(" \xB7 "))}</span>
+            aria-label="${escapeHtml6(summaryAria.join(", "))}"
+          >${escapeHtml6(summaryParts.join(" \xB7 "))}</span>
         </div>
         <div class="nodes">${nodesHtml}</div>
       </ha-card>
@@ -2269,7 +2563,7 @@
   });
 
   // src/cards/server-rack-card/index.js
-  function escapeHtml6(value) {
+  function escapeHtml7(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => {
       switch (char) {
         case "&":
@@ -2449,8 +2743,8 @@
       if (info.unavailable) {
         return "Unavailable";
       }
-      const unit = info.unit ? `<span class="unit"> ${escapeHtml6(info.unit)}</span>` : "";
-      return `${escapeHtml6(info.raw)}${unit}`;
+      const unit = info.unit ? `<span class="unit"> ${escapeHtml7(info.unit)}</span>` : "";
+      return `${escapeHtml7(info.raw)}${unit}`;
     }
     _fanState(entityId) {
       const stateObj = this._stateObj(entityId);
@@ -2810,15 +3104,15 @@
         <div class="rack-card">
           <div class="cell cell-name">
             <div class="name-icon" aria-hidden="true">${rackIcon()}</div>
-            <div class="name" title="${escapeHtml6(name)}">${escapeHtml6(name)}</div>
+            <div class="name" title="${escapeHtml7(name)}">${escapeHtml7(name)}</div>
           </div>
           <div class="divider" aria-hidden="true"></div>
-          <div class="metric metric-temp${temp.unavailable ? " unavailable" : ""}" aria-label="Temperature ${escapeHtml6(tempAria)}">
+          <div class="metric metric-temp${temp.unavailable ? " unavailable" : ""}" aria-label="Temperature ${escapeHtml7(tempAria)}">
             <span class="metric-icon-wrap" aria-hidden="true">${temperatureIcon()}</span>
             <div class="metric-value${temp.unavailable ? " unavailable" : ""}">${this._formatSensor(temp)}</div>
           </div>
           <div class="divider" aria-hidden="true"></div>
-          <div class="metric metric-hum${hum.unavailable ? " unavailable" : ""}" aria-label="Humidity ${escapeHtml6(humAria)}">
+          <div class="metric metric-hum${hum.unavailable ? " unavailable" : ""}" aria-label="Humidity ${escapeHtml7(humAria)}">
             <span class="metric-icon-wrap" aria-hidden="true">${humidityIcon()}</span>
             <div class="metric-value${hum.unavailable ? " unavailable" : ""}">${this._formatSensor(hum)}</div>
           </div>
@@ -2827,9 +3121,9 @@
             <button
               class="fan-btn ${fan1.on ? "on" : ""} ${fan1.unavailable ? "unavailable" : ""}"
               type="button"
-              data-fan-entity="${escapeHtml6(this._config.fan1_entity)}"
-              aria-label="${escapeHtml6(fan1Label)}"
-              title="${escapeHtml6(fan1Label)}"
+              data-fan-entity="${escapeHtml7(this._config.fan1_entity)}"
+              aria-label="${escapeHtml7(fan1Label)}"
+              title="${escapeHtml7(fan1Label)}"
               aria-pressed="${fan1.on ? "true" : "false"}"
               ${fan1.unavailable ? "disabled" : ""}
             >
@@ -2839,9 +3133,9 @@
             <button
               class="fan-btn ${fan2.on ? "on" : ""} ${fan2.unavailable ? "unavailable" : ""}"
               type="button"
-              data-fan-entity="${escapeHtml6(this._config.fan2_entity)}"
-              aria-label="${escapeHtml6(fan2Label)}"
-              title="${escapeHtml6(fan2Label)}"
+              data-fan-entity="${escapeHtml7(this._config.fan2_entity)}"
+              aria-label="${escapeHtml7(fan2Label)}"
+              title="${escapeHtml7(fan2Label)}"
               aria-pressed="${fan2.on ? "true" : "false"}"
               ${fan2.unavailable ? "disabled" : ""}
             >
@@ -2869,7 +3163,7 @@
   var SOIL_DEFAULT_BUFFER = 5;
   var SOIL_DEFAULT_ICON = "mdi:watering-can";
   var SOIL_NEUTRAL_BACKGROUND = "hsla(0, 0%, 50%, 0.2)";
-  var escapeHtml7 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml8 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -3136,11 +3430,11 @@
           pointer-events: none;
         }
       </style>
-      <ha-card data-zone="${escapeHtml7(zone)}" style="background-color: ${escapeHtml7(background)}">
+      <ha-card data-zone="${escapeHtml8(zone)}" style="background-color: ${escapeHtml8(background)}">
         <div class="content">
-          <ha-icon class="icon" icon="${escapeHtml7(icon)}" aria-hidden="true"></ha-icon>
-          <span class="name">${escapeHtml7(name)}</span>
-          <span class="value">${escapeHtml7(info.label)}</span>
+          <ha-icon class="icon" icon="${escapeHtml8(icon)}" aria-hidden="true"></ha-icon>
+          <span class="name">${escapeHtml8(name)}</span>
+          <span class="value">${escapeHtml8(info.label)}</span>
         </div>
       </ha-card>
     `;
@@ -7243,7 +7537,7 @@ ha-card {
   var MIN_HOURS = 1;
   var MAX_HOURS = 168;
   var HISTORY_REFRESH_MS = 5 * 60 * 1e3;
-  var escapeHtml8 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
+  var escapeHtml9 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
         return "&amp;";
@@ -7581,7 +7875,7 @@ ha-card {
       const segmentsHtml = segments.map((seg) => {
         const cls = seg.status === "on" ? "on" : seg.status === "off" ? "off" : "na";
         const flex = Math.max(seg.duration, 1e-3);
-        return `<div class="seg ${cls}" style="flex:${flex}" title="${escapeHtml8(stateLabel(seg.status))}"></div>`;
+        return `<div class="seg ${cls}" style="flex:${flex}" title="${escapeHtml9(stateLabel(seg.status))}"></div>`;
       }).join("");
       this.shadowRoot.innerHTML = `
       <style>
@@ -7731,8 +8025,8 @@ ha-card {
       <ha-card data-status="${statusCls}">
         <div
           class="card"
-          data-entity="${escapeHtml8(entityId)}"
-          data-hours="${escapeHtml8(String(hours))}"
+          data-entity="${escapeHtml9(entityId)}"
+          data-hours="${escapeHtml9(String(hours))}"
           data-demo="${isDemo ? "true" : "false"}"
         >
           <div class="header">
@@ -7742,13 +8036,13 @@ ha-card {
                 <path d="M3 12h4l2-4 3 8 2-4h7"/>
               </svg>
             </span>
-            <span class="name" title="${escapeHtml8(name)}">${escapeHtml8(name)}</span>
-            <span class="status ${statusCls}"><span class="dot" aria-hidden="true"></span><span>${escapeHtml8(statusText)}</span></span>
+            <span class="name" title="${escapeHtml9(name)}">${escapeHtml9(name)}</span>
+            <span class="status ${statusCls}"><span class="dot" aria-hidden="true"></span><span>${escapeHtml9(statusText)}</span></span>
           </div>
-          <div class="timeline" role="img" aria-label="Uptime timeline for the last ${escapeHtml8(String(hours))} hours">${segmentsHtml}</div>
+          <div class="timeline" role="img" aria-label="Uptime timeline for the last ${escapeHtml9(String(hours))} hours">${segmentsHtml}</div>
           <div class="meta">
-            <span class="uptime ${uptimeClass}">Uptime <strong>${escapeHtml8(uptimeText)}</strong></span>
-            <span class="window">${escapeHtml8(windowLabel)}</span>
+            <span class="uptime ${uptimeClass}">Uptime <strong>${escapeHtml9(uptimeText)}</strong></span>
+            <span class="window">${escapeHtml9(windowLabel)}</span>
           </div>
         </div>
       </ha-card>
@@ -7835,7 +8129,7 @@ ha-card {
     windy: "Windy",
     "windy-variant": "Windy"
   };
-  function escapeHtml9(value) {
+  function escapeHtml10(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => {
       switch (char) {
         case "&":
@@ -8160,8 +8454,8 @@ ha-card {
         const icon = this._icon(cond);
         return `
         <div class="day">
-          <div class="day-name ${isToday ? "today" : ""}">${escapeHtml9(label)}</div>
-          <div class="day-icon" title="${escapeHtml9(this._conditionLabel(cond))}">${icon}</div>
+          <div class="day-name ${isToday ? "today" : ""}">${escapeHtml10(label)}</div>
+          <div class="day-icon" title="${escapeHtml10(this._conditionLabel(cond))}">${icon}</div>
           <div class="day-lo">${loLabel}</div>
           <div class="bar"><div class="bar-fill" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${barColor};"></div></div>
           <div class="day-hi">${hiLabel}</div>
@@ -8180,9 +8474,9 @@ ha-card {
       const unit = this._tempUnit();
       const locale = this._hass?.locale?.language || void 0;
       const hasTemp = Number.isFinite(temp);
-      const tempDisplay = hasTemp ? `${Math.round(temp)}<span class="unit">${escapeHtml9(unit.replace("\xB0", ""))}\xB0</span>` : `<span class="temp-empty">\u2014</span>`;
+      const tempDisplay = hasTemp ? `${Math.round(temp)}<span class="unit">${escapeHtml10(unit.replace("\xB0", ""))}\xB0</span>` : `<span class="temp-empty">\u2014</span>`;
       const tempMain = hasTemp ? `${Math.round(temp)}` : "\u2014";
-      const tempUnit = hasTemp ? `\xB0${escapeHtml9(unit.replace("\xB0", ""))}` : "";
+      const tempUnit = hasTemp ? `\xB0${escapeHtml10(unit.replace("\xB0", ""))}` : "";
       const conditionLabel = this._conditionLabel(condition);
       const conditionIcon = this._icon(condition || "exceptional");
       const humidityLabel = Number.isFinite(humidity) ? `${Math.round(humidity)}%` : "\u2014";
@@ -8404,11 +8698,11 @@ ha-card {
               <div class="left">
                 <div class="condition">
                   ${conditionIcon}
-                  <span>${escapeHtml9(unavailable ? "Unavailable" : conditionLabel)}</span>
+                  <span>${escapeHtml10(unavailable ? "Unavailable" : conditionLabel)}</span>
                 </div>
                 <div class="temp">${tempMain}<span class="unit">${tempUnit}</span></div>
               </div>
-              <div class="name">${escapeHtml9(name)}</div>
+              <div class="name">${escapeHtml10(name)}</div>
             </div>
             <div class="meta">
               <div class="meta-item" title="Humidity">
@@ -8416,14 +8710,14 @@ ha-card {
                   <path d="M12 3.5c-2.8 3.2-5.5 6.7-5.5 9.8a5.5 5.5 0 1 0 11 0c0-3.1-2.7-6.6-5.5-9.8Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
                   <path d="M9.2 14.2c.2 1.4 1.3 2.5 2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
                 </svg>
-                <span>Humidity <strong>${escapeHtml9(humidityLabel)}</strong></span>
+                <span>Humidity <strong>${escapeHtml10(humidityLabel)}</strong></span>
               </div>
-              ${showFeels ? `<div class="meta-item">Feels like <strong>${escapeHtml9(feelsLabel)}</strong></div>` : `<div></div>`}
+              ${showFeels ? `<div class="meta-item">Feels like <strong>${escapeHtml10(feelsLabel)}</strong></div>` : `<div></div>`}
             </div>
           </div>
           <div class="divider"></div>
           <div class="forecast">
-            <div class="forecast-title">${escapeHtml9(String(this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS))}-Day Forecast</div>
+            <div class="forecast-title">${escapeHtml10(String(this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS))}-Day Forecast</div>
             ${dailyHtml}
           </div>
         </div>

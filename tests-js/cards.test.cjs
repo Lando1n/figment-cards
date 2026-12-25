@@ -2341,6 +2341,92 @@ function throws(fn) {
   check("simple-button on state lights up", !!buttonCard.shadowRoot.querySelector(".button.on"), buttonCard.shadowRoot.innerHTML);
 
 
+  // --- Routine Button card ---
+  const RoutineCard = window.customElements.get("routine-button-card");
+  check("routine button element registered", !!RoutineCard);
+  check(
+    "routine button customCards entry",
+    window.customCards.some((card) => card.type === "routine-button-card" && card.name === "Routine Button" && card.preview === true),
+    JSON.stringify(window.customCards)
+  );
+
+  const routineStub = RoutineCard.getStubConfig();
+  check(
+    "routine button stub config",
+    routineStub.entity === "" && routineStub.name === "" && routineStub.color === "#7aa7ff" && routineStub.show_name === true,
+    JSON.stringify(routineStub)
+  );
+
+  const routineForm = RoutineCard.getConfigForm();
+  const routineFieldNames = routineForm.schema.map((field) => field.name);
+  const routineEntityField = routineForm.schema.find((field) => field.name === "entity");
+  check(
+    "routine button config form fields",
+    ["entity", "name", "icon", "color", "show_name"].every((name) => routineFieldNames.includes(name)) &&
+      routineEntityField?.required === true &&
+      JSON.stringify(routineEntityField?.selector?.entity?.domain) === JSON.stringify(["script", "scene"]) &&
+      routineForm.schema.find((field) => field.name === "show_name")?.selector?.boolean !== undefined,
+    JSON.stringify(routineForm.schema)
+  );
+
+  const routineCalls = [];
+  const routineCard = document.createElement("routine-button-card");
+  routineCard.setConfig({ entity: "script.good_night", name: "Good Night", icon: "", color: "#7aa7ff", show_name: true });
+  routineCard.hass = {
+    states: { "script.good_night": { state: "off", attributes: { friendly_name: "Good Night" } } },
+    callService: async (domain, service, data) => { routineCalls.push({ domain, service, data }); },
+  };
+  await tick();
+
+  check(
+    "routine button renders centered name",
+    !!routineCard.shadowRoot.querySelector(".button") &&
+      routineCard.shadowRoot.textContent.includes("Good Night") &&
+      !!routineCard.shadowRoot.querySelector(".icon-wrap"),
+    routineCard.shadowRoot.innerHTML
+  );
+
+  routineCard.shadowRoot.querySelector(".button").click();
+  await tick();
+  check(
+    "routine button tap calls turn_on",
+    routineCalls.length === 1 &&
+      routineCalls[0].domain === "homeassistant" &&
+      routineCalls[0].service === "turn_on" &&
+      routineCalls[0].data.entity_id === "script.good_night",
+    JSON.stringify(routineCalls)
+  );
+  check(
+    "routine button shows running animation",
+    !!routineCard.shadowRoot.querySelector(".run-border") &&
+      !!routineCard.shadowRoot.querySelector("ha-card.running"),
+    routineCard.shadowRoot.innerHTML
+  );
+
+  await new Promise((r) => setTimeout(r, 2100));
+  check(
+    "routine button clears running animation after timeout",
+    !routineCard.shadowRoot.querySelector(".run-border") &&
+      !routineCard.shadowRoot.querySelector("ha-card.running"),
+    routineCard.shadowRoot.innerHTML
+  );
+
+  const routineIconOnly = document.createElement("routine-button-card");
+  routineIconOnly.setConfig({ entity: "scene.movie_time", name: "Movie Time", show_name: false });
+  routineIconOnly.hass = {
+    states: { "scene.movie_time": { state: "scening", attributes: { friendly_name: "Movie Time" } } },
+    callService: async () => {},
+  };
+  await tick();
+  check(
+    "routine button hides name when show_name is false",
+    !!routineIconOnly.shadowRoot.querySelector(".button") &&
+      !!routineIconOnly.shadowRoot.querySelector(".icon-wrap") &&
+      !routineIconOnly.shadowRoot.querySelector(".name"),
+    routineIconOnly.shadowRoot.innerHTML
+  );
+
+
   // --- Dimmer Button card ---
   const DimmerCard = window.customElements.get("dimmer-button-card");
   check("dimmer button element registered", !!DimmerCard);
