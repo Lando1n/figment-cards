@@ -2437,6 +2437,7 @@ function throws(fn) {
   check(
     "server rack config form fields",
     ["name", "temperature_entity", "humidity_entity", "fan1_entity", "fan1_name", "fan2_entity", "fan2_name"].every((name) => rackFieldNames.includes(name)) &&
+      rackFieldNames.length === 7 &&
       rackForm.schema.find((field) => field.name === "temperature_entity").required === true &&
       rackForm.schema.find((field) => field.name === "humidity_entity").required === true &&
       rackForm.schema.find((field) => field.name === "fan1_entity").required === true &&
@@ -2481,10 +2482,23 @@ function throws(fn) {
       rackCard.shadowRoot.textContent.includes("45 %"),
     rackCard.shadowRoot.textContent
   );
+  const rackFanButtons = rackCard.shadowRoot.querySelectorAll(".fan-btn");
+  const topFanBtn = rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_1"]');
+  const bottomFanBtn = rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_2"]');
   check(
-    "server rack renders fan titles",
-    rackCard.shadowRoot.textContent.includes("Fan 1") && rackCard.shadowRoot.textContent.includes("Fan 2"),
-    rackCard.shadowRoot.textContent
+    "server rack renders arrow-only top and bottom fan buttons",
+    rackFanButtons.length === 2 &&
+      topFanBtn?.getAttribute("aria-label") === "Top fan" &&
+      bottomFanBtn?.getAttribute("aria-label") === "Bottom fan" &&
+      topFanBtn.textContent.trim() === "" &&
+      bottomFanBtn.textContent.trim() === "" &&
+      !!topFanBtn.querySelector(".fan-icon") &&
+      !!topFanBtn.querySelector(".fan-arrow") &&
+      !!bottomFanBtn.querySelector(".fan-icon") &&
+      !!bottomFanBtn.querySelector(".fan-arrow") &&
+      topFanBtn.querySelector(".fan-arrow").innerHTML.includes("M12 19V5") &&
+      bottomFanBtn.querySelector(".fan-arrow").innerHTML.includes("M12 5v14"),
+    rackCard.shadowRoot.innerHTML
   );
   check("server rack fan 1 is on", !!rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_1"].on'), rackCard.shadowRoot.innerHTML);
   check("server rack fan 2 is off", !rackCard.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_2"].on'), rackCard.shadowRoot.innerHTML);
@@ -2561,13 +2575,19 @@ function throws(fn) {
   };
   document.body.appendChild(rackNamed);
   await tick();
+  const namedTopFan = rackNamed.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_1"]');
+  const namedBottomFan = rackNamed.shadowRoot.querySelector('[data-fan-entity="switch.rack_fan_2"]');
   check(
-    "server rack uses configured fan names",
-    rackNamed.shadowRoot.textContent.includes("Exhaust") &&
-      rackNamed.shadowRoot.textContent.includes("Intake") &&
-      !rackNamed.shadowRoot.textContent.includes("Fan 1") &&
-      !rackNamed.shadowRoot.textContent.includes("Fan 2"),
-    rackNamed.shadowRoot.textContent
+    "server rack fan names are accessible labels without visible titles",
+    namedTopFan?.getAttribute("aria-label") === "Exhaust (Top fan)" &&
+      namedBottomFan?.getAttribute("aria-label") === "Intake (Bottom fan)" &&
+      namedTopFan?.getAttribute("title") === "Exhaust (Top fan)" &&
+      namedBottomFan?.getAttribute("title") === "Intake (Bottom fan)" &&
+      namedTopFan.textContent.trim() === "" &&
+      namedBottomFan.textContent.trim() === "" &&
+      !rackNamed.shadowRoot.textContent.includes("Exhaust") &&
+      !rackNamed.shadowRoot.textContent.includes("Intake"),
+    rackNamed.shadowRoot.innerHTML
   );
 
 
