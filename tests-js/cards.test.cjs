@@ -2207,6 +2207,14 @@ function throws(fn) {
   );
 
   check(
+    "weather shows forecast placeholders while loading",
+    weatherCard.shadowRoot.querySelectorAll(".day.day-placeholder").length === 3 &&
+      !weatherCard.shadowRoot.textContent.includes("No daily forecast available") &&
+      weatherCard.shadowRoot.textContent.includes("3-Day Forecast"),
+    weatherCard.shadowRoot.innerHTML
+  );
+
+  check(
     "weather renders current temp and meta",
     weatherCard.shadowRoot.textContent.includes("72") &&
       weatherCard.shadowRoot.textContent.includes("Humidity") &&
