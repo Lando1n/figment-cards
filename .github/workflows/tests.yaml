@@ -9,8 +9,16 @@ on:
       - main
 
 jobs:
+  trivy:
+    name: "🔎 Trivy scan"
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/trivy.yml
+
   test:
     name: "🧪 Tests"
+    needs: trivy
     runs-on: ubuntu-slim
 
     steps:
