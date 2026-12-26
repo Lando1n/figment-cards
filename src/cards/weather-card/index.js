@@ -155,6 +155,7 @@ class WeatherCard extends HTMLElement {
     this._config = null;
     this._hourly = null;
     this._daily = null;
+    this._dailyStatus = "idle"; // idle | loading | ready
     this._unsubHourly = null;
     this._unsubDaily = null;
     this._subEntity = null;
@@ -220,9 +221,20 @@ class WeatherCard extends HTMLElement {
     return { columns: 12, rows: 5, min_rows: 4 };
   }
 
+  _expectsDaily() {
+    const entity = this._config?.entity;
+    if (!entity) return false;
+    const stateObj = this._stateObj();
+    if (!stateObj) return true;
+    const supported = Number(stateObj?.attributes?.supported_features || 0);
+    if (supported === 0) return true;
+    return (supported & 1) === 1;
+  }
+
   _resetForecasts() {
     this._hourly = null;
     this._daily = null;
+    this._dailyStatus = this._expectsDaily() ? "loading" : "idle";
     this._unsubscribe();
   }
 
@@ -252,6 +264,11 @@ class WeatherCard extends HTMLElement {
     const wantDaily = supportsDaily || supported === 0;
     const wantHourly = supportsHourly || supported === 0;
 
+    if (!wantDaily && this._dailyStatus === "loading") {
+      this._dailyStatus = "idle";
+      this._render();
+    }
+
     if (wantHourly) {
       try {
         const unsub = await conn.subscribeMessage(
@@ -273,11 +290,13 @@ class WeatherCard extends HTMLElement {
     }
 
     if (wantDaily) {
+      if (this._dailyStatus !== "ready") this._dailyStatus = "loading";
       try {
         const unsub = await conn.subscribeMessage(
           (event) => {
             if (this._subEntity !== entity) return;
             this._daily = Array.isArray(event?.forecast) ? event.forecast : null;
+            this._dailyStatus = "ready";
             this._render();
           },
           { type: "weather/subscribe_forecast", forecast_type: "daily", entity_id: entity }
@@ -289,6 +308,10 @@ class WeatherCard extends HTMLElement {
         }
       } catch (_err) {
         // Daily forecast may not be supported; ignore.
+        if (this._subEntity === entity && !Array.isArray(this._daily)) {
+          this._dailyStatus = "idle";
+          this._render();
+        }
       }
     }
   }
@@ -400,12 +423,26 @@ class WeatherCard extends HTMLElement {
       </svg>`;
   }
 
+  _renderDailyPlaceholders(count) {
+    return Array.from({ length: count }, () => `
+        <div class="day day-placeholder" aria-hidden="true">
+          <div class="day-name"><span class="ph ph-text"></span></div>
+          <div class="day-icon"><span class="ph ph-icon"></span></div>
+          <div class="day-lo"><span class="ph ph-temp"></span></div>
+          <div class="bar"><div class="bar-fill bar-fill-placeholder"></div></div>
+          <div class="day-hi"><span class="ph ph-temp"></span></div>
+        </div>`).join("");
+  }
+
   _renderDaily(locale) {
     const daily = Array.isArray(this._daily) ? this._daily : [];
+    const count = this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS;
     if (!daily.length) {
+      if (this._dailyStatus === "loading") {
+        return this._renderDailyPlaceholders(count);
+      }
       return `<div class="forecast-empty">No daily forecast available</div>`;
     }
-    const count = this._config?.forecast_days ?? WEATHER_DEFAULT_FORECAST_DAYS;
     const days = daily.slice(0, count);
     const lows = days.map((d) => Number(d.templow)).filter(Number.isFinite);
     const highs = days.map((d) => Number(d.temperature)).filter(Number.isFinite);
@@ -663,6 +700,30 @@ class WeatherCard extends HTMLElement {
           min-width: 4px;
           border-radius: 999px;
           opacity: 0.8;
+        }
+        .day-placeholder .day-name,
+        .day-placeholder .day-icon,
+        .day-placeholder .day-lo,
+        .day-placeholder .day-hi {
+          display: flex;
+          align-items: center;
+        }
+        .day-placeholder .day-lo,
+        .day-placeholder .day-hi { justify-content: flex-end; }
+        .day-placeholder .day-icon { justify-content: center; }
+        .ph {
+          display: inline-block;
+          border-radius: 999px;
+          background: color-mix(in srgb, var(--primary-text-color, #fff) 10%, transparent);
+        }
+        .ph-text { width: 42px; height: 10px; }
+        .ph-icon { width: 18px; height: 18px; border-radius: 6px; }
+        .ph-temp { width: 24px; height: 10px; }
+        .bar-fill-placeholder {
+          left: 15%;
+          width: 45%;
+          background: color-mix(in srgb, var(--primary-text-color, #fff) 12%, transparent);
+          opacity: 0.5;
         }
         .forecast-empty, .empty {
           color: var(--secondary-text-color, #9b9b9b);
