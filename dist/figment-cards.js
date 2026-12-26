@@ -8710,9 +8710,9 @@ ha-card {
           border-radius: 999px;
           background: color-mix(in srgb, var(--primary-text-color, #fff) 10%, transparent);
         }
-        .ph-text { width: 42px; height: 10px; }
-        .ph-icon { width: 18px; height: 18px; border-radius: 6px; }
-        .ph-temp { width: 24px; height: 10px; }
+        .ph-text { width: 42px; height: 12px; }
+        .ph-icon { width: 22px; height: 22px; border-radius: 7px; }
+        .ph-temp { width: 24px; height: 12px; }
         .bar-fill-placeholder {
           left: 15%;
           width: 45%;
