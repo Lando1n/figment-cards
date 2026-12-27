@@ -1204,8 +1204,9 @@ function throws(fn) {
     climateEl.shadowRoot.querySelector(".name").textContent === "Living Room"
   );
   check(
-    "climate uses area icon when set",
-    climateEl.shadowRoot.querySelector(".icon-badge ha-icon")?.getAttribute("icon") === "mdi:sofa"
+    "climate uses area icon as large background watermark",
+    climateEl.shadowRoot.querySelector(".area-icon ha-icon")?.getAttribute("icon") === "mdi:sofa" &&
+      !climateEl.shadowRoot.querySelector(".icon-badge")
   );
   const climateMetrics = climateEl.shadowRoot.querySelectorAll(".metric");
   check("climate renders two metrics", climateMetrics.length === 2, String(climateMetrics.length));
@@ -1226,9 +1227,24 @@ function throws(fn) {
     climateEl.shadowRoot.innerHTML
   );
   check(
-    "climate labels rendered",
-    climateMetrics[0].querySelector(".metric-label span").textContent === "Temperature" &&
-      climateMetrics[1].querySelector(".metric-label span").textContent === "Humidity"
+    "climate metrics use icon before value instead of label title",
+    !climateEl.shadowRoot.querySelector(".metric-label") &&
+      climateMetrics[0].firstElementChild.classList.contains("metric-icon") &&
+      climateMetrics[1].firstElementChild.classList.contains("metric-icon") &&
+      climateMetrics[0].getAttribute("aria-label") === "Temperature 72 °F" &&
+      climateMetrics[1].getAttribute("aria-label") === "Humidity 45 %" &&
+      climateEl.shadowRoot.querySelectorAll(".metric-divider").length === 1,
+    climateEl.shadowRoot.innerHTML
+  );
+  const climateFontStyle = document.getElementById("figment-climate-card-fonts");
+  check(
+    "climate uses tall condensed typography and embedded fonts",
+    climateEl.shadowRoot.querySelector("style").textContent.includes("Barlow Condensed") &&
+      climateFontStyle?.textContent.includes("@font-face") &&
+      climateFontStyle.textContent.includes("font-weight: 200") &&
+      climateFontStyle.textContent.includes("font-weight: 500") &&
+      climateFontStyle.textContent.includes("data:font/woff2;base64,"),
+    "missing condensed font styles"
   );
 
   let climateMoreInfo = null;
@@ -1236,7 +1252,7 @@ function throws(fn) {
     climateMoreInfo = event.detail;
   };
   climateEl.addEventListener("hass-more-info", climateInfoListener);
-  climateMetrics[0].querySelector(".metric-label").dispatchEvent(
+  climateMetrics[0].querySelector(".metric-icon").dispatchEvent(
     new window.MouseEvent("click", { bubbles: true, composed: true })
   );
   check(
@@ -1256,7 +1272,7 @@ function throws(fn) {
     JSON.stringify(climateMoreInfo)
   );
   climateMoreInfo = null;
-  climateEl.shadowRoot.querySelector(".header").dispatchEvent(
+  climateEl.shadowRoot.querySelector(".name").dispatchEvent(
     new window.MouseEvent("click", { bubbles: true, composed: true })
   );
   check(
@@ -1342,8 +1358,8 @@ function throws(fn) {
   );
   check(
     "climate falls back to room svg icon when area has no icon",
-    !!areaNameEl.shadowRoot.querySelector(".icon-badge svg.icon") &&
-      !areaNameEl.shadowRoot.querySelector(".icon-badge ha-icon")
+    !!areaNameEl.shadowRoot.querySelector(".area-icon svg.icon") &&
+      !areaNameEl.shadowRoot.querySelector(".area-icon ha-icon")
   );
 
   const onlyTempEl = makeClimateCard(
@@ -1368,7 +1384,8 @@ function throws(fn) {
     onlyTempMetrics.length === 1 &&
       onlyTempMetrics[0].dataset.metric === "temperature" &&
       onlyTempMetrics[0].classList.contains("metric-primary") &&
-      onlyTempEl.shadowRoot.querySelector(".metrics").classList.contains("single"),
+      onlyTempEl.shadowRoot.querySelector(".metrics").classList.contains("single") &&
+      onlyTempEl.shadowRoot.querySelectorAll(".metric-divider").length === 0,
     onlyTempEl.shadowRoot.innerHTML
   );
 

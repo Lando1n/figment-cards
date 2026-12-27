@@ -22,7 +22,7 @@ primary: temperature
 | Option | Default | Description |
 | --- | --- | --- |
 | `area` | required | Home Assistant Area to display. The card uses the area's temperature and humidity sensors configured in Area settings. |
-| `name` | Area name | Room label shown at the top of the card. Falls back to the area ID when the area has no name. |
+| `name` | Area name | Room label shown at the bottom left of the card. Falls back to the area ID when the area has no name. |
 | `primary` | `temperature` | Which metric to show as the main value. `temperature` or `humidity`. |
 
 The visual editor exposes the same options. If the area's temperature or humidity sensor is not set, that metric is not shown. The card displays each sensor's state and `unit_of_measurement` as provided by Home Assistant. Missing, unknown, and unavailable states show the state text instead of a value.
