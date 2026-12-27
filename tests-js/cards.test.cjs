@@ -1409,6 +1409,39 @@ function throws(fn) {
       !areaNameEl.shadowRoot.querySelector(".area-icon ha-icon")
   );
 
+  const decimalEl = makeClimateCard(
+    { area: "kitchen", primary: "temperature" },
+    makeClimateHass({
+      areas: {
+        kitchen: {
+          area_id: "kitchen",
+          name: "Kitchen",
+          temperature_entity_id: "sensor.kitchen_temperature",
+          humidity_entity_id: "sensor.kitchen_humidity",
+        },
+      },
+      states: {
+        "sensor.kitchen_temperature": {
+          state: "72.46",
+          attributes: { unit_of_measurement: "°F" },
+        },
+        "sensor.kitchen_humidity": {
+          state: "45.00",
+          attributes: { unit_of_measurement: "%" },
+        },
+      },
+    })
+  );
+  const decimalMetrics = decimalEl.shadowRoot.querySelectorAll(".metric");
+  check(
+    "climate rounds stats to at most one decimal",
+    decimalMetrics[0].querySelector(".metric-value").textContent === "72.5°F" &&
+      decimalMetrics[0].getAttribute("aria-label") === "Temperature 72.5 °F" &&
+      decimalMetrics[1].querySelector(".metric-value").textContent === "45%" &&
+      decimalMetrics[1].getAttribute("aria-label") === "Humidity 45 %",
+    decimalEl.shadowRoot.innerHTML
+  );
+
   const onlyTempEl = makeClimateCard(
     { area: "garage", primary: "humidity" },
     makeClimateHass({
