@@ -94,9 +94,12 @@ Edit the template to match the real config and behavior. Do not leave placeholde
 
 ## Card patterns
 
-- Use a `<card-name>-card` custom element name without a repository prefix, and keep it stable so existing dashboards do not break. Push a `window.customCards` entry whose `type` matches the element name. Add `getStubConfig()` and `getConfigForm()` for the visual editor. Every form field needs a `selector` or `type` so Home Assistant renders it. Implement `getGridOptions()` with a numeric `rows` value to allow height resizing in the sections view.
+- Use a `<card-name>-card` custom element name without a repository prefix, and keep it stable so existing dashboards do not break. Push a `window.customCards` entry whose `type` matches the element name. Add `getStubConfig()` and `getConfigForm()` for the visual editor. Every form field needs a `selector` or `type` so Home Assistant renders it. Implement `getGridOptions()` with numeric `rows` and `min_rows` (use `min_rows: 1` for one-row compact support) to allow height resizing in the sections view.
 - Render inside `ha-card` with Home Assistant CSS variables. Cards normally render edge to edge with no duplicate title heading.
+- Shadow roots do not inherit page resets or `@font-face` rules. Set `box-sizing: border-box` explicitly on padded/height-constrained elements. For custom fonts, inject one idempotent document-level `<style>` with `@font-face` from the card module, bundle `.woff2` as data URLs, and keep the license beside the fonts; Chromium does not reliably load `@font-face` inside a shadow root.
+- Scale content fluidly with `container-type: inline-size` and `clamp(..., cqw, ...)` sizes rather than fixed small fonts at breakpoints. For height-dependent layouts, use a guarded `ResizeObserver` on the host to set a `data-height` mode and disconnect it in `disconnectedCallback`; avoid `container-type: size` on auto-height cards.
 - Preserve in-progress input values across `hass` updates. Capture values before replacing `innerHTML` and restore them after.
+- Format numeric states for display before rendering and keep `aria-label` text in sync with the formatted value. Use theme-aware `color-mix`/HA variables for dividers and subtle overlays.
 - Expand and collapse panels in place. A submit success should collapse the panel and emit a `hass-notification` toast. Show inline errors and stay open on failure.
 - Start intervals in `connectedCallback` and clear them in `disconnectedCallback`. Update only text nodes on each tick, never re-render inputs.
 - Namespace `localStorage` keys by card type and entity or device ID.
@@ -114,14 +117,20 @@ For any new card or visual restyle, do this before judging the result:
 5. Use HA CSS variables with fallbacks for all text, status, divider, and background colors. Never hard-code a dark-only palette.
 6. Use inline `24x24` stroke SVG icons (`stroke="currentColor"`, `stroke-width="1.8"`), `tabular-nums` bold metric values, and secondary-color labels around `0.76rem`.
 7. Keep it minimal: no decorative axis labels, duplicate titles, entity IDs, or excessive pills. Show only the card's core information.
-8. Build, render the actual card from `dist/figment-cards.js` with mock data, view the image, and compare it with the existing screenshots. Iterate once if it looks generic or visually inconsistent.
+8. For one-row cards, prefer a compact horizontal arrangement over shrinking stacked content below readable sizes. For wider layouts, let typography scale fluidly with the card width and available height.
+9. Build, render the actual card from `dist/figment-cards.js` with mock data, view the image, and compare it with the existing screenshots. Verify custom fonts actually loaded, not just that the CSS declares them. Iterate once if it looks generic or visually inconsistent.
 
 ## Testing
 
 - `npm run test:cards` rebuilds the bundle through `pretest:cards`, then runs `tests-js/cards.test.cjs` in jsdom.
 - The harness loads `dist/figment-cards.js` and checks the `window.customCards` registration. Add a section per card that creates the element, assigns a mock `hass`, and asserts DOM and payload behavior through recorded `callService` and `callWS` calls.
 - The `tick()` helper waits 10 ms regardless of arguments. Use explicit `setTimeout` sleeps for timing checks.
+- Guard browser APIs missing from jsdom, such as `ResizeObserver`, and mock them in the card section to test callbacks, resulting state, and cleanup. Assert formatted display text and matching `aria-label` values where formatting is part of the behavior.
 - CI rebuilds the bundle and fails if `dist/figment-cards.js` differs from the committed file.
+
+## Evolving this guide
+
+When a task uncovers a reusable convention, browser gotcha, visual lesson, or testing pattern, suggest adding it to `AGENTS.md` and this skill before finishing so the style harness stays current.
 
 ## Docs and screenshots
 
