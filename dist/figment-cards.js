@@ -1064,6 +1064,13 @@
       label: "Humidity"
     }
   };
+  function formatStateValue(raw) {
+    const value = Number(raw);
+    if (!Number.isFinite(value)) {
+      return raw;
+    }
+    return value.toFixed(1).replace(/\.0$/, "");
+  }
   var escapeHtml4 = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
       case "&":
@@ -1238,7 +1245,7 @@
         return { label: raw || "unknown", unit: "", raw: null, stateObj };
       }
       const unit = String(stateObj.attributes?.unit_of_measurement ?? "").trim();
-      return { label: raw, unit, raw, stateObj };
+      return { label: formatStateValue(raw), unit, raw, stateObj };
     }
     _displayName() {
       if (this._config?.name?.trim()) {

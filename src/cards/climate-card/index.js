@@ -45,6 +45,14 @@ const METRICS = {
   },
 };
 
+function formatStateValue(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value)) {
+    return raw;
+  }
+  return value.toFixed(1).replace(/\.0$/, "");
+}
+
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => {
     switch (char) {
@@ -238,7 +246,7 @@ class ClimateCard extends HTMLElement {
       return { label: raw || "unknown", unit: "", raw: null, stateObj };
     }
     const unit = String(stateObj.attributes?.unit_of_measurement ?? "").trim();
-    return { label: raw, unit, raw, stateObj };
+    return { label: formatStateValue(raw), unit, raw, stateObj };
   }
 
   _displayName() {
