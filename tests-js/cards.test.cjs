@@ -1283,14 +1283,61 @@ function throws(fn) {
   climateEl.removeEventListener("hass-more-info", climateInfoListener);
   check(
     "climate card size",
-    climateEl.getCardSize() === 2 && JSON.stringify(climateEl.getGridOptions()) ===
-      JSON.stringify({ columns: 12, min_columns: 2, rows: "auto" }),
+    climateEl.getCardSize() === 3 && JSON.stringify(climateEl.getGridOptions()) ===
+      JSON.stringify({ columns: 12, min_columns: 2, rows: 3, min_rows: 1 }),
     JSON.stringify(climateEl.getGridOptions())
   );
   check(
     "climate card fills its grid cell height",
     climateEl.shadowRoot.querySelector("style").textContent.includes("height: 100%")
   );
+  check(
+    "climate uses fluid metric typography",
+    climateEl.shadowRoot.querySelector("style").textContent.includes("clamp(1.05rem, 16.5cqw, 5.2rem)") &&
+      climateEl.shadowRoot.querySelector("style").textContent.includes("clamp(0.8rem, 9cqw, 3rem)")
+  );
+
+  const originalResizeObserver = window.ResizeObserver;
+  let climateResizeCallback = null;
+  let climateResizeDisconnected = false;
+  window.ResizeObserver = class {
+    constructor(callback) {
+      climateResizeCallback = callback;
+    }
+    observe() {}
+    disconnect() {
+      climateResizeDisconnected = true;
+    }
+  };
+  const responsiveEl = makeClimateCard(climateConfig, climateHass);
+  check(
+    "climate observes its rendered height",
+    typeof climateResizeCallback === "function"
+  );
+  climateResizeCallback([{ contentRect: { height: 56 } }]);
+  check(
+    "climate one-row height switches metrics side by side",
+    responsiveEl.dataset.height === "short" &&
+      responsiveEl.shadowRoot.querySelector("style").textContent.includes(
+        ':host([data-height="short"]) .metrics'
+      ),
+    responsiveEl.dataset.height
+  );
+  climateResizeCallback([{ contentRect: { height: 120 } }]);
+  check(
+    "climate two-row height uses medium layout",
+    responsiveEl.dataset.height === "medium",
+    responsiveEl.dataset.height
+  );
+  climateResizeCallback([{ contentRect: { height: 184 } }]);
+  check(
+    "climate three-row height uses default layout",
+    responsiveEl.dataset.height === "tall",
+    responsiveEl.dataset.height
+  );
+  responsiveEl.remove();
+  check("climate disconnects its height observer", climateResizeDisconnected === true);
+  window.ResizeObserver = originalResizeObserver;
 
   const humidityPrimaryEl = makeClimateCard(
     { ...climateConfig, primary: "humidity", name: "Bathroom" },

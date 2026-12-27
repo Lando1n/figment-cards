@@ -2,7 +2,7 @@
 
 Shows an area's temperature and humidity using the sensors configured in Home Assistant Area settings. The metric you choose is displayed prominently.
 
-In the sections view, the card starts 2 grid rows high and 12 columns wide. Use Home Assistant's native card resize controls to change its size.
+In the sections view, the card starts 3 grid rows high and 12 columns wide. Use Home Assistant's native card resize controls to change its size. At one grid row high, the metrics sit side by side.
 
 ![Area Climate card showing temperature as the primary metric and humidity as the primary metric](images/climate-card.png)
 
