@@ -42,8 +42,11 @@ This repository is Lando1n's Figment Cards collection of Home Assistant dashboar
 - Each card lives in its own directory at `src/cards/<card-name>/` with its entry module at `index.js` that imports or defines any helpers. Import the entry from `src/index.js`.
 - Define a custom element named `<card-name>-card` (for example `soil-moisture-card` or `teamtracker-card`) with a shadow root. Render inside `ha-card` using Home Assistant CSS variables. Do not add a title heading unless the card design calls for one.
 - Implement `setConfig` with required config validation, plus `static getStubConfig()` and `static getConfigForm()` so the visual editor works. Keep config keys minimal and document every one in the card's doc page. Every config form field needs a `selector` or `type`; a bare `{ name, label }` entry does not render.
-- Implement `getGridOptions()` with numeric `rows` and `min_rows` so the sections view lets users resize height. `rows: "auto"` locks the height to the content. Fill the host and `ha-card` height so resized cards use the whole grid cell.
+- Implement `getGridOptions()` with numeric `rows` and `min_rows` so the sections view lets users resize height. `rows: "auto"` locks the height to the content. Use `min_rows: 1` when the card supports a one-row compact state. Fill the host and `ha-card` height so resized cards use the whole grid cell.
 - Handle the `hass` setter without losing in-progress input values. Capture values before replacing `innerHTML` and restore them after.
+- Shadow DOM does not inherit page-level resets or `@font-face` rules. Set `box-sizing: border-box` explicitly on padded or height-constrained elements inside the shadow root. For custom fonts, inject one idempotent document-level `<style>` with `@font-face` (`font-display: swap`) from the card module, bundle `.woff2` files as data URLs, and keep the font license beside the files. `@font-face` inside a shadow root is not reliably loaded in Chromium.
+- Use `container-type: inline-size` with fluid `clamp(..., cqw, ...)` typography and spacing so content scales smoothly across card widths instead of dropping to fixed small sizes at breakpoints. For height-aware layouts, observe the host with a guarded `ResizeObserver`, set a small `data-height` mode such as `short`/`medium`/`tall`, and disconnect it in `disconnectedCallback`. Avoid `container-type: size` on cards that can also render at auto height, since size containment can collapse intrinsic height.
+- Format numeric sensor states for display before rendering and use the same formatted value in `aria-label`; keep the raw value only for availability and state checks. Keep subtle separators theme-aware with `color-mix` and HA variables instead of white-only alpha overlays.
 - Timers and listeners start in `connectedCallback`, clean up in `disconnectedCallback`, and guard against duplicate intervals when `hass` updates. Persist local state in `localStorage` under keys namespaced by card type and entity or device ID.
 - Expanding panels swap content in place from a tile or toggle button. On successful submission collapse the panel and show a Home Assistant toast through a `hass-notification` event. Keep the panel open with an inline error when a submission fails.
 - Use inline SVG icons with `currentColor`. Avoid emoji glyphs for UI icons.
@@ -69,7 +72,7 @@ Use these patterns by default:
 - **Typography and metrics:** keep text hierarchy small and clear. Metric values use `font-weight: 700` and `font-variant-numeric: tabular-nums`; labels use the secondary text color at about `0.76rem`. Avoid tiny text below `0.72rem`.
 - **Icons:** inline SVG only, `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="1.8"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, sized `18-20px`. No emoji or raster icons.
 - **Minimalism:** show only what the card needs to communicate. Do not add decorative subtitles, duplicate headings, extra axis labels, oversized background numbers, or pill backgrounds around every element. Use whitespace, hierarchy, and subtle tints instead.
-- **Resizable layout:** fill the host and `ha-card` height, use `min-width: 0` and ellipsis on text, and use `clamp()` or container queries for compact rows. Keep `getGridOptions()` numeric and appropriate to the content.
+- **Resizable layout:** fill the host and `ha-card` height, use `min-width: 0` and ellipsis on text, and use fluid `clamp()`/container-query sizing for compact rows. Keep `getGridOptions()` numeric and appropriate to the content. When a card is one row tall, switch dense stacked content to a compact horizontal arrangement instead of shrinking text below readable sizes; reserve taller stacked layouts for taller cells.
 - **Verify the look:** build the bundle, render the card from shipped code with mock data, and inspect the actual image next to the existing `docs/images/` screenshots. If it looks flatter or more generic than the reference cards, restyle before finishing.
 
 ## Development workflow
@@ -104,6 +107,12 @@ New files use LF and `.gitattributes` enforces it. Preserve a file's existing en
 - Tests run against the built bundle, not directly against `src/`.
 - Place reusable mock `hass` state, `callService`, and `callWS` recorders in the card's test section. Assert payloads through those recorders, not only DOM output.
 - Use explicit sleeps only where timing matters. The harness exits non-zero on any failure.
+- Guard browser APIs that jsdom does not provide, such as `ResizeObserver`; test them in the card section by installing a mock and asserting callbacks, resulting state, and cleanup.
+- Verify custom fonts actually load in the rendered screenshot (for example inspect `document.fonts`), not only that the CSS declares `@font-face`. Assert formatted display text and matching `aria-label` values where formatting matters.
+
+## Evolving this guide
+
+- Whenever a task reveals a reusable convention, browser gotcha, visual lesson, or testing pattern, proactively suggest adding it to `AGENTS.md` or the relevant skill before finishing. Keep this style harness updated as the collection develops, and do not silently rely on undocumented conventions.
 
 ## Skills
 
