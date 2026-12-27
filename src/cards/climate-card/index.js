@@ -127,6 +127,7 @@ class ClimateCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._hass = null;
     this._config = null;
+    this._resizeObserver = null;
     this.shadowRoot.addEventListener("click", (event) => {
       const metric = event.target?.closest?.(".metric");
       if (metric) {
@@ -167,18 +168,47 @@ class ClimateCard extends HTMLElement {
 
   connectedCallback() {
     this._render();
+    this._observeHeight();
+  }
+
+  disconnectedCallback() {
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = null;
   }
 
   getCardSize() {
-    return 2;
+    return 3;
   }
 
   getGridOptions() {
     return {
       columns: 12,
       min_columns: 2,
-      rows: "auto",
+      rows: 3,
+      min_rows: 1,
     };
+  }
+
+  _updateHeightMode(height) {
+    if (!height || height <= 0) {
+      return;
+    }
+    const mode = height <= 88 ? "short" : height < 168 ? "medium" : "tall";
+    if (this.dataset.height !== mode) {
+      this.dataset.height = mode;
+    }
+  }
+
+  _observeHeight() {
+    this._updateHeightMode(this.clientHeight);
+    if (this._resizeObserver || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    this._resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      this._updateHeightMode(entry?.contentRect?.height ?? this.clientHeight);
+    });
+    this._resizeObserver.observe(this);
   }
 
   _area() {
@@ -357,7 +387,7 @@ class ClimateCard extends HTMLElement {
           -webkit-line-clamp: 2;
           overflow-wrap: anywhere;
           font-family: ${FONT_STACK};
-          font-size: clamp(1.8rem, 8.5cqw, 3.15rem);
+          font-size: clamp(0.95rem, 9.5cqw, 3.15rem);
           font-weight: 500;
           line-height: 0.82;
           letter-spacing: 0.005em;
@@ -401,8 +431,8 @@ class ClimateCard extends HTMLElement {
           outline: 2px solid var(--primary-color, #03a9f4);
           outline-offset: 4px;
         }
-        .metric-primary { gap: 10px; }
-        .metric-secondary { gap: 7px; }
+        .metric-primary { gap: clamp(4px, 1.6cqw, 10px); }
+        .metric-secondary { gap: clamp(3px, 1.1cqw, 7px); }
         .metric-icon {
           width: 20px;
           height: 20px;
@@ -410,8 +440,12 @@ class ClimateCard extends HTMLElement {
           stroke-width: 1.6;
         }
         .metric-primary .metric-icon {
-          width: 33px;
-          height: 33px;
+          width: clamp(13px, 5.3cqw, 33px);
+          height: clamp(13px, 5.3cqw, 33px);
+        }
+        .metric-secondary .metric-icon {
+          width: clamp(10px, 3.2cqw, 20px);
+          height: clamp(10px, 3.2cqw, 20px);
         }
         .metric-value {
           font-family: ${FONT_STACK};
@@ -420,18 +454,18 @@ class ClimateCard extends HTMLElement {
           white-space: nowrap;
         }
         .metric-primary .metric-value {
-          font-size: clamp(2.4rem, 13.2cqw, 5.2rem);
+          font-size: clamp(1.05rem, 16.5cqw, 5.2rem);
           font-weight: 200;
           letter-spacing: -0.015em;
         }
         .metric-secondary .metric-value {
-          font-size: clamp(1.45rem, 7.4cqw, 3rem);
+          font-size: clamp(0.8rem, 9cqw, 3rem);
           font-weight: 300;
           letter-spacing: -0.01em;
           color: var(--primary-text-color, #212121);
         }
         .unit {
-          margin-left: 3px;
+          margin-left: clamp(1px, 0.4cqw, 3px);
           font-size: 0.42em;
           font-weight: 400;
           letter-spacing: 0.01em;
@@ -459,12 +493,12 @@ class ClimateCard extends HTMLElement {
         }
         .unavailable .metric-value {
           color: var(--secondary-text-color, #727272);
-          font-size: 1.5rem;
+          font-size: clamp(0.8rem, 4.2cqw, 1.5rem);
           font-weight: 400;
           letter-spacing: 0.01em;
         }
         .metric-primary.unavailable .metric-value {
-          font-size: 2.1rem;
+          font-size: clamp(0.95rem, 6.2cqw, 2.1rem);
         }
         .empty {
           align-self: center;
@@ -490,30 +524,9 @@ class ClimateCard extends HTMLElement {
           }
           .name {
             max-width: 4em;
-            font-size: 1.65rem;
           }
           .metrics {
             gap: 4px;
-          }
-          .metric-primary {
-            gap: 7px;
-          }
-          .metric-primary .metric-icon {
-            width: 24px;
-            height: 24px;
-          }
-          .metric-primary .metric-value {
-            font-size: 2.1rem;
-          }
-          .metric-secondary {
-            gap: 5px;
-          }
-          .metric-secondary .metric-icon {
-            width: 16px;
-            height: 16px;
-          }
-          .metric-secondary .metric-value {
-            font-size: 1.25rem;
           }
         }
         @container (max-width: 230px) {
@@ -532,31 +545,131 @@ class ClimateCard extends HTMLElement {
           }
           .name {
             max-width: 4em;
-            font-size: 1.2rem;
-          }
-          .metric-primary {
-            gap: 4px;
-          }
-          .metric-primary .metric-icon {
-            width: 17px;
-            height: 17px;
-          }
-          .metric-primary .metric-value {
-            font-size: 1.55rem;
-          }
-          .metric-secondary {
-            gap: 3px;
-          }
-          .metric-secondary .metric-icon {
-            width: 12px;
-            height: 12px;
-          }
-          .metric-secondary .metric-value {
-            font-size: 1rem;
           }
           .unit {
             margin-left: 1px;
           }
+        }
+        :host([data-height="medium"]) .body {
+          gap: 8px;
+          min-height: 0;
+          padding: 10px 16px;
+        }
+        :host([data-height="medium"]) .area-icon {
+          left: -8px;
+          width: 144px;
+          height: 144px;
+        }
+        :host([data-height="medium"]) .icon {
+          --mdc-icon-size: 144px;
+        }
+        :host([data-height="medium"]) .name {
+          max-width: 4em;
+          font-size: clamp(1.05rem, 6.5cqw, 2.5rem);
+        }
+        :host([data-height="medium"]) .metrics {
+          gap: 4px;
+        }
+        :host([data-height="medium"]) .metric-primary {
+          gap: clamp(4px, 1.2cqw, 8px);
+        }
+        :host([data-height="medium"]) .metric-primary .metric-icon {
+          width: clamp(12px, 3.2cqw, 24px);
+          height: clamp(12px, 3.2cqw, 24px);
+        }
+        :host([data-height="medium"]) .metric-primary .metric-value {
+          font-size: clamp(1.65rem, 10.2cqw, 3.5rem);
+        }
+        :host([data-height="medium"]) .metric-secondary {
+          gap: clamp(3px, 0.9cqw, 6px);
+        }
+        :host([data-height="medium"]) .metric-secondary .metric-icon {
+          width: clamp(10px, 2.4cqw, 16px);
+          height: clamp(10px, 2.4cqw, 16px);
+        }
+        :host([data-height="medium"]) .metric-secondary .metric-value {
+          font-size: clamp(1rem, 6cqw, 2rem);
+        }
+        :host([data-height="medium"]) .unavailable .metric-value {
+          font-size: clamp(0.8rem, 4.2cqw, 1.4rem);
+        }
+        :host([data-height="medium"]) .metric-primary.unavailable .metric-value {
+          font-size: clamp(0.95rem, 5.8cqw, 2rem);
+        }
+        :host([data-height="short"]) .body {
+          align-items: center;
+          gap: clamp(4px, 2cqw, 16px);
+          min-height: 0;
+          padding: 8px clamp(8px, 2.4cqw, 20px);
+        }
+        :host([data-height="short"]) .identity {
+          justify-content: center;
+        }
+        :host([data-height="short"]) .area-icon {
+          left: -10px;
+          width: 150px;
+          height: 150px;
+        }
+        :host([data-height="short"]) .icon {
+          --mdc-icon-size: 150px;
+        }
+        :host([data-height="short"]) .name {
+          display: block;
+          max-width: 100%;
+          overflow: hidden;
+          -webkit-line-clamp: initial;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-size: clamp(0.95rem, 6cqw, 1.55rem);
+          text-wrap: nowrap;
+        }
+        :host([data-height="short"]) .metrics {
+          flex-direction: row;
+          align-items: center;
+          justify-content: flex-end;
+          align-self: center;
+          gap: clamp(6px, 1.6cqw, 14px);
+        }
+        :host([data-height="short"]) .metric:only-child {
+          margin-top: 0;
+          margin-left: auto;
+        }
+        :host([data-height="short"]) .metric-primary {
+          gap: clamp(4px, 1.1cqw, 8px);
+        }
+        :host([data-height="short"]) .metric-primary .metric-icon {
+          width: clamp(12px, 3.2cqw, 22px);
+          height: clamp(12px, 3.2cqw, 22px);
+        }
+        :host([data-height="short"]) .metric-primary .metric-value {
+          font-size: clamp(1.4rem, 6cqw, 2.25rem);
+        }
+        :host([data-height="short"]) .metric-secondary {
+          gap: clamp(3px, 0.8cqw, 6px);
+        }
+        :host([data-height="short"]) .metric-secondary .metric-icon {
+          width: clamp(9px, 2.1cqw, 14px);
+          height: clamp(9px, 2.1cqw, 14px);
+        }
+        :host([data-height="short"]) .metric-secondary .metric-value {
+          font-size: clamp(0.9rem, 4.2cqw, 1.4rem);
+        }
+        :host([data-height="short"]) .metric-divider {
+          flex: 0 0 auto;
+          width: 1px;
+          height: clamp(16px, 4.8cqw, 24px);
+          background: linear-gradient(
+            180deg,
+            transparent,
+            color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent),
+            transparent
+          );
+        }
+        :host([data-height="short"]) .unavailable .metric-value {
+          font-size: clamp(0.75rem, 3.4cqw, 1.1rem);
+        }
+        :host([data-height="short"]) .metric-primary.unavailable .metric-value {
+          font-size: clamp(0.85rem, 4.2cqw, 1.35rem);
         }
       </style>
       <ha-card>
