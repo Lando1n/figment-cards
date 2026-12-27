@@ -1230,6 +1230,41 @@ function throws(fn) {
     climateMetrics[0].querySelector(".metric-label span").textContent === "Temperature" &&
       climateMetrics[1].querySelector(".metric-label span").textContent === "Humidity"
   );
+
+  let climateMoreInfo = null;
+  const climateInfoListener = (event) => {
+    climateMoreInfo = event.detail;
+  };
+  climateEl.addEventListener("hass-more-info", climateInfoListener);
+  climateMetrics[0].querySelector(".metric-label").dispatchEvent(
+    new window.MouseEvent("click", { bubbles: true, composed: true })
+  );
+  check(
+    "climate tap on temperature opens temperature more-info",
+    climateMetrics[0].tagName === "BUTTON" &&
+      climateMetrics[0].getAttribute("type") === "button" &&
+      climateMoreInfo?.entityId === "sensor.living_room_temperature",
+    JSON.stringify(climateMoreInfo)
+  );
+  climateMoreInfo = null;
+  climateMetrics[1].querySelector(".metric-value").dispatchEvent(
+    new window.MouseEvent("click", { bubbles: true, composed: true })
+  );
+  check(
+    "climate tap on humidity opens humidity more-info",
+    climateMoreInfo?.entityId === "sensor.living_room_humidity",
+    JSON.stringify(climateMoreInfo)
+  );
+  climateMoreInfo = null;
+  climateEl.shadowRoot.querySelector(".header").dispatchEvent(
+    new window.MouseEvent("click", { bubbles: true, composed: true })
+  );
+  check(
+    "climate tap outside metrics does not open more-info",
+    climateMoreInfo === null,
+    JSON.stringify(climateMoreInfo)
+  );
+  climateEl.removeEventListener("hass-more-info", climateInfoListener);
   check(
     "climate card size",
     climateEl.getCardSize() === 2 && JSON.stringify(climateEl.getGridOptions()) ===

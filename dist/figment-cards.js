@@ -1108,6 +1108,12 @@
       this.attachShadow({ mode: "open" });
       this._hass = null;
       this._config = null;
+      this.shadowRoot.addEventListener("click", (event) => {
+        const metric = event.target?.closest?.(".metric");
+        if (metric) {
+          this._openMoreInfo(metric.dataset.metric);
+        }
+      });
       this._render();
     }
     setConfig(config) {
@@ -1186,6 +1192,17 @@
       }
       return this._config?.area || "Area Climate";
     }
+    _openMoreInfo(kind) {
+      const entityId = this._metricEntityId(kind);
+      if (!entityId) {
+        return;
+      }
+      this.dispatchEvent(new CustomEvent("hass-more-info", {
+        bubbles: true,
+        composed: true,
+        detail: { entityId }
+      }));
+    }
     _formatValue(info) {
       if (info.raw === null) {
         return escapeHtml4(info.label);
@@ -1199,13 +1216,13 @@
       const unavailable = info.raw === null ? " unavailable" : "";
       const role = isPrimary ? "primary" : "secondary";
       return `
-      <div class="metric metric-${escapeHtml4(role)}${unavailable}" data-metric="${escapeHtml4(kind)}" aria-label="${escapeHtml4(metric.label)} ${escapeHtml4(info.label)}${info.unit ? ` ${escapeHtml4(info.unit)}` : ""}">
+      <button type="button" class="metric metric-${escapeHtml4(role)}${unavailable}" data-metric="${escapeHtml4(kind)}" aria-label="${escapeHtml4(metric.label)} ${escapeHtml4(info.label)}${info.unit ? ` ${escapeHtml4(info.unit)}` : ""}">
         <div class="metric-label">
           ${metricIcon(kind)}
           <span>${escapeHtml4(metric.label)}</span>
         </div>
         <div class="metric-value">${this._formatValue(info)}</div>
-      </div>
+      </button>
     `;
     }
     _render() {
@@ -1296,6 +1313,22 @@
           display: flex;
           flex-direction: column;
           gap: 6px;
+          appearance: none;
+          -webkit-appearance: none;
+          margin: 0;
+          padding: 0;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          text-align: inherit;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        .metric:focus-visible {
+          outline: 2px solid var(--primary-color, #03a9f4);
+          outline-offset: 4px;
         }
         .metric-label {
           display: inline-flex;
