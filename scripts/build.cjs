@@ -13,6 +13,7 @@ esbuild.buildSync({
   },
   loader: {
     ".png": "dataurl",
+    ".woff2": "dataurl",
   },
   logLevel: "warning",
 });

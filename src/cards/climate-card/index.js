@@ -1,5 +1,35 @@
 // Area Climate card: shows an area's temperature and humidity using the sensors
 // configured in Home Assistant Area settings.
+// Barlow Condensed fonts (SIL OFL 1.1) live in ./fonts.
+
+import barlowCondensed200 from "./fonts/barlow-condensed-200.woff2";
+import barlowCondensed300 from "./fonts/barlow-condensed-300.woff2";
+import barlowCondensed400 from "./fonts/barlow-condensed-400.woff2";
+import barlowCondensed500 from "./fonts/barlow-condensed-500.woff2";
+
+const FONT_STACK = '"Barlow Condensed", var(--ha-font-family-body, Roboto, sans-serif)';
+const FONT_STYLE_ID = "figment-climate-card-fonts";
+const FONT_FACES = [
+  [200, barlowCondensed200],
+  [300, barlowCondensed300],
+  [400, barlowCondensed400],
+  [500, barlowCondensed500],
+];
+
+function ensureFontFaces() {
+  if (typeof document === "undefined" || !document.head || document.getElementById(FONT_STYLE_ID)) {
+    return;
+  }
+  const style = document.createElement("style");
+  style.id = FONT_STYLE_ID;
+  style.textContent = FONT_FACES.map(
+    ([weight, src]) =>
+      `@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: ${weight}; font-display: swap; src: url("${src}") format("woff2"); }`
+  ).join("\n");
+  document.head.appendChild(style);
+}
+
+ensureFontFaces();
 
 const DEFAULT_PRIMARY = "temperature";
 const PRIMARY_OPTIONS = new Set(["temperature", "humidity"]);
@@ -220,10 +250,7 @@ class ClimateCard extends HTMLElement {
     const role = isPrimary ? "primary" : "secondary";
     return `
       <button type="button" class="metric metric-${escapeHtml(role)}${unavailable}" data-metric="${escapeHtml(kind)}" aria-label="${escapeHtml(metric.label)} ${escapeHtml(info.label)}${info.unit ? ` ${escapeHtml(info.unit)}` : ""}">
-        <div class="metric-label">
-          ${metricIcon(kind)}
-          <span>${escapeHtml(metric.label)}</span>
-        </div>
+        ${metricIcon(kind)}
         <div class="metric-value">${this._formatValue(info)}</div>
       </button>
     `;
@@ -248,13 +275,13 @@ class ClimateCard extends HTMLElement {
 
     const name = this._displayName();
     const areaIcon = this._area()?.icon;
-    const badgeIcon =
+    const areaIconMarkup =
       typeof areaIcon === "string" && areaIcon.trim()
         ? `<ha-icon class="icon" icon="${escapeHtml(areaIcon.trim())}" aria-hidden="true"></ha-icon>`
         : roomIcon();
     const metrics = ordered
       .map((kind, index) => this._metricRow(kind, this._stateInfo(this._metricEntityId(kind)), index === 0))
-      .join("");
+      .join(`<div class="metric-divider" aria-hidden="true"></div>`);
 
     this.shadowRoot.innerHTML = `
       <style>
@@ -263,72 +290,100 @@ class ClimateCard extends HTMLElement {
           height: 100%;
         }
         ha-card {
+          position: relative;
           display: flex;
           flex-direction: column;
-          justify-content: center;
           height: 100%;
           box-sizing: border-box;
-          padding: 14px 16px;
           border-radius: var(--ha-card-border-radius, 16px);
           background: var(--ha-card-background, var(--card-background-color, #fff));
           background: linear-gradient(
             135deg,
             color-mix(in srgb, #ff8a4c 10%, var(--ha-card-background, var(--card-background-color, #fff))),
-            var(--ha-card-background, var(--card-background-color, #fff)) 45%,
+            var(--ha-card-background, var(--card-background-color, #fff)) 48%,
             color-mix(in srgb, #4fc3f7 10%, var(--ha-card-background, var(--card-background-color, #fff)))
           );
           color: var(--primary-text-color, #212121);
           overflow: hidden;
           container-type: inline-size;
         }
-        .header {
+        .area-icon {
+          position: absolute;
+          left: -2px;
+          top: 50%;
+          z-index: 0;
           display: flex;
-          align-items: center;
-          gap: 10px;
-          min-width: 0;
-          margin-bottom: 12px;
-        }
-        .icon-badge {
-          display: flex;
-          flex: 0 0 auto;
           align-items: center;
           justify-content: center;
-          width: 34px;
-          height: 34px;
-          border-radius: 10px;
-          background: color-mix(in srgb, var(--primary-color, #03a9f4) 14%, transparent);
+          width: 196px;
+          height: 196px;
+          transform: translateY(-50%);
           color: var(--primary-color, #03a9f4);
+          opacity: 0.13;
+          pointer-events: none;
         }
         .icon {
-          width: 20px;
-          height: 20px;
-          --mdc-icon-size: 20px;
+          width: 100%;
+          height: 100%;
+          --mdc-icon-size: 196px;
           color: inherit;
+          stroke-width: 1.15;
         }
-        .name {
-          min-width: 0;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          font-size: 1.05rem;
-          font-weight: 600;
-          line-height: 1.2;
-          letter-spacing: -0.01em;
-        }
-        .metrics {
+        .body {
+          position: relative;
+          z-index: 1;
+          flex: 1;
           display: grid;
-          grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-          gap: 10px 14px;
-          align-items: end;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: stretch;
+          gap: 18px;
+          min-height: 168px;
+          padding: 14px 20px;
+          box-sizing: border-box;
         }
-        .metrics.single {
-          grid-template-columns: 1fr;
-        }
-        .metric {
-          min-width: 0;
+        .identity {
           display: flex;
           flex-direction: column;
-          gap: 6px;
+          align-items: flex-start;
+          justify-content: flex-end;
+          min-width: 0;
+        }
+        .name {
+          display: -webkit-box;
+          min-width: 0;
+          max-width: 3.8em;
+          overflow: hidden;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+          overflow-wrap: anywhere;
+          font-family: ${FONT_STACK};
+          font-size: clamp(1.8rem, 8.5cqw, 3.15rem);
+          font-weight: 500;
+          line-height: 0.82;
+          letter-spacing: 0.005em;
+          text-transform: uppercase;
+          text-wrap: balance;
+        }
+        .metrics {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          justify-content: space-between;
+          align-self: stretch;
+          gap: 7px;
+          min-width: 0;
+          text-align: right;
+        }
+        .metric:only-child {
+          margin-top: auto;
+        }
+        .metric {
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          justify-content: flex-end;
+          min-width: 0;
+          max-width: 100%;
           appearance: none;
           -webkit-appearance: none;
           margin: 0;
@@ -346,133 +401,176 @@ class ClimateCard extends HTMLElement {
           outline: 2px solid var(--primary-color, #03a9f4);
           outline-offset: 4px;
         }
-        .metric-label {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          min-width: 0;
-          color: var(--secondary-text-color, #727272);
-          font-size: 0.8rem;
-          font-weight: 600;
-          letter-spacing: 0.02em;
-          text-transform: uppercase;
-        }
-        .metric-label span {
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
+        .metric-primary { gap: 10px; }
+        .metric-secondary { gap: 7px; }
         .metric-icon {
-          width: 16px;
-          height: 16px;
+          width: 20px;
+          height: 20px;
           flex: 0 0 auto;
+          stroke-width: 1.6;
         }
-        .metric-value,
-        .metric-label {
-          min-width: 0;
-          max-width: 100%;
+        .metric-primary .metric-icon {
+          width: 33px;
+          height: 33px;
         }
         .metric-value {
+          font-family: ${FONT_STACK};
           font-variant-numeric: tabular-nums;
-          line-height: 1;
+          line-height: 0.82;
           white-space: nowrap;
         }
         .metric-primary .metric-value {
-          font-size: clamp(1.5rem, 12cqw, 2.2rem);
-          font-weight: 800;
-          letter-spacing: -0.04em;
-        }
-        .metric-primary[data-metric="temperature"] .metric-icon,
-        .metric-primary[data-metric="temperature"] {
-          --metric-accent: #ff8a4c;
-        }
-        .metric-primary[data-metric="humidity"] .metric-icon,
-        .metric-primary[data-metric="humidity"] {
-          --metric-accent: #4fc3f7;
-        }
-        .metric-primary .metric-icon {
-          color: var(--metric-accent, var(--primary-color, #03a9f4));
-        }
-        .metric-secondary {
-          justify-self: end;
-          align-items: flex-end;
+          font-size: clamp(2.4rem, 13.2cqw, 5.2rem);
+          font-weight: 200;
+          letter-spacing: -0.015em;
         }
         .metric-secondary .metric-value {
-          font-size: clamp(0.95rem, 8cqw, 1.25rem);
-          font-weight: 700;
-          letter-spacing: -0.02em;
+          font-size: clamp(1.45rem, 7.4cqw, 3rem);
+          font-weight: 300;
+          letter-spacing: -0.01em;
           color: var(--primary-text-color, #212121);
         }
         .unit {
-          margin-left: 2px;
-          font-size: 0.55em;
-          font-weight: 700;
-          letter-spacing: normal;
+          margin-left: 3px;
+          font-size: 0.42em;
+          font-weight: 400;
+          letter-spacing: 0.01em;
           color: var(--secondary-text-color, #727272);
         }
         .metric-secondary .unit {
-          font-size: 0.72em;
+          font-size: 0.58em;
+        }
+        .metric-primary[data-metric="temperature"] .metric-icon,
+        .metric-secondary[data-metric="temperature"] .metric-icon {
+          color: #ff8a4c;
+        }
+        .metric-primary[data-metric="humidity"] .metric-icon,
+        .metric-secondary[data-metric="humidity"] .metric-icon {
+          color: #4fc3f7;
+        }
+        .metric-divider {
+          width: 100%;
+          height: 1px;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent)
+          );
         }
         .unavailable .metric-value {
           color: var(--secondary-text-color, #727272);
-          font-size: 1.1rem;
-          font-weight: 600;
-          letter-spacing: normal;
+          font-size: 1.5rem;
+          font-weight: 400;
+          letter-spacing: 0.01em;
         }
         .metric-primary.unavailable .metric-value {
-          font-size: 1.4rem;
+          font-size: 2.1rem;
         }
         .empty {
+          align-self: center;
+          max-width: 180px;
           color: var(--secondary-text-color, #727272);
           font-size: 0.95rem;
+          line-height: 1.3;
+          text-align: right;
         }
-        @container (max-width: 220px) {
-          ha-card {
-            padding: 12px;
+        @container (max-width: 420px) {
+          .body {
+            gap: 10px;
+            min-height: 136px;
+            padding: 12px 14px;
           }
-          .header {
-            margin-bottom: 10px;
-            gap: 8px;
+          .area-icon {
+            left: -18px;
+            width: 152px;
+            height: 152px;
           }
-          .icon-badge {
-            width: 30px;
-            height: 30px;
+          .icon {
+            --mdc-icon-size: 152px;
           }
           .name {
-            font-size: 0.95rem;
+            max-width: 4em;
+            font-size: 1.65rem;
           }
           .metrics {
-            grid-template-columns: 1fr;
-            gap: 8px;
-            align-items: start;
+            gap: 4px;
+          }
+          .metric-primary {
+            gap: 7px;
+          }
+          .metric-primary .metric-icon {
+            width: 24px;
+            height: 24px;
+          }
+          .metric-primary .metric-value {
+            font-size: 2.1rem;
           }
           .metric-secondary {
-            justify-self: start;
-            align-items: flex-start;
+            gap: 5px;
+          }
+          .metric-secondary .metric-icon {
+            width: 16px;
+            height: 16px;
+          }
+          .metric-secondary .metric-value {
+            font-size: 1.25rem;
           }
         }
-        @container (max-width: 150px) {
-          ha-card {
+        @container (max-width: 230px) {
+          .body {
+            gap: 6px;
+            min-height: 116px;
             padding: 10px;
           }
-          .metric-label span {
-            display: none;
+          .area-icon {
+            left: -26px;
+            width: 120px;
+            height: 120px;
           }
-          .metric-label {
-            gap: 0;
+          .icon {
+            --mdc-icon-size: 120px;
+          }
+          .name {
+            max-width: 4em;
+            font-size: 1.2rem;
+          }
+          .metric-primary {
+            gap: 4px;
+          }
+          .metric-primary .metric-icon {
+            width: 17px;
+            height: 17px;
+          }
+          .metric-primary .metric-value {
+            font-size: 1.55rem;
+          }
+          .metric-secondary {
+            gap: 3px;
+          }
+          .metric-secondary .metric-icon {
+            width: 12px;
+            height: 12px;
+          }
+          .metric-secondary .metric-value {
+            font-size: 1rem;
+          }
+          .unit {
+            margin-left: 1px;
           }
         }
       </style>
       <ha-card>
-        <div class="header">
-          <div class="icon-badge" aria-hidden="true">
-            ${badgeIcon}
-          </div>
-          <span class="name">${escapeHtml(name)}</span>
+        <div class="area-icon" aria-hidden="true">
+          ${areaIconMarkup}
         </div>
-        ${metrics
-          ? `<div class="metrics${ordered.length === 1 ? " single" : ""}">${metrics}</div>`
-          : `<div class="empty">No area temperature or humidity sensor set</div>`}
+        <div class="body">
+          <div class="identity">
+            <span class="name">${escapeHtml(name)}</span>
+          </div>
+          ${ordered.length
+            ? `<div class="metrics${ordered.length === 1 ? " single" : ""}">${metrics}</div>`
+            : `<div class="empty">No area temperature or humidity sensor set</div>`}
+        </div>
       </ha-card>
     `;
   }
