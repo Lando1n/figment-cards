@@ -579,6 +579,7 @@ const CARD_STYLES = `
   .readout {
     display: flex;
     align-items: baseline;
+    justify-content: center;
     gap: 2px;
     margin-bottom: 8px;
     font-size: 2rem;
@@ -1022,9 +1023,11 @@ class AirPurifierCard extends HTMLElement {
               <div class="slider-track"><span class="slider-fill" style="width: ${pct}%"></span></div>
               <div class="slider-thumb" style="left: ${pct}%"></div>
               <div class="marks">
+                <span class="mark" style="left: 0%">0</span>
                 <span class="mark" style="left: 25%">25</span>
                 <span class="mark" style="left: 50%">50</span>
                 <span class="mark" style="left: 75%">75</span>
+                <span class="mark" style="left: 100%">100%</span>
               </div>
             </div>
             <input class="fan-slider" type="range" min="0" max="100" step="1" value="${pct}" aria-label="Fan power" />
