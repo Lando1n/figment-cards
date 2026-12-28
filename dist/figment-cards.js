@@ -1531,13 +1531,13 @@
       this._resizeObserver = null;
     }
     getCardSize() {
-      return 3;
+      return 2;
     }
     getGridOptions() {
       return {
         columns: 12,
         min_columns: 2,
-        rows: 3,
+        rows: 2,
         min_rows: 1
       };
     }
@@ -2345,13 +2345,13 @@
       this._resizeObserver = null;
     }
     getCardSize() {
-      return 3;
+      return 2;
     }
     getGridOptions() {
       return {
         columns: 12,
         min_columns: 2,
-        rows: 3,
+        rows: 2,
         min_rows: 1
       };
     }
@@ -2599,12 +2599,12 @@
           white-space: nowrap;
         }
         .metric-primary .metric-value {
-          font-size: clamp(1.05rem, 16.5cqw, 5.2rem);
+          font-size: 5.2rem;
           font-weight: 200;
           letter-spacing: -0.015em;
         }
         .metric-secondary .metric-value {
-          font-size: clamp(0.8rem, 9cqw, 3rem);
+          font-size: 3rem;
           font-weight: 300;
           letter-spacing: -0.01em;
           color: var(--primary-text-color, #212121);
@@ -2723,7 +2723,7 @@
           height: clamp(12px, 3.2cqw, 24px);
         }
         :host([data-height="medium"]) .metric-primary .metric-value {
-          font-size: clamp(1.65rem, 10.2cqw, 3.5rem);
+          font-size: 3.5rem;
         }
         :host([data-height="medium"]) .metric-secondary {
           gap: clamp(3px, 0.9cqw, 6px);
@@ -2733,7 +2733,7 @@
           height: clamp(10px, 2.4cqw, 16px);
         }
         :host([data-height="medium"]) .metric-secondary .metric-value {
-          font-size: clamp(1rem, 6cqw, 2rem);
+          font-size: 2rem;
         }
         :host([data-height="medium"]) .unavailable .metric-value {
           font-size: clamp(0.8rem, 4.2cqw, 1.4rem);
@@ -2787,7 +2787,7 @@
           height: clamp(12px, 3.2cqw, 22px);
         }
         :host([data-height="short"]) .metric-primary .metric-value {
-          font-size: clamp(1.4rem, 6cqw, 2.25rem);
+          font-size: 2.25rem;
         }
         :host([data-height="short"]) .metric-secondary {
           gap: clamp(3px, 0.8cqw, 6px);
@@ -2797,7 +2797,7 @@
           height: clamp(9px, 2.1cqw, 14px);
         }
         :host([data-height="short"]) .metric-secondary .metric-value {
-          font-size: clamp(0.9rem, 4.2cqw, 1.4rem);
+          font-size: 1.4rem;
         }
         :host([data-height="short"]) .metric-divider {
           flex: 0 0 auto;
@@ -2815,6 +2815,26 @@
         }
         :host([data-height="short"]) .metric-primary.unavailable .metric-value {
           font-size: clamp(0.85rem, 4.2cqw, 1.35rem);
+        }
+        @container (max-width: 230px) {
+          .metric-primary .metric-value {
+            font-size: 2.35rem;
+          }
+          .metric-secondary .metric-value {
+            font-size: 1.3rem;
+          }
+          :host([data-height="medium"]) .metric-primary .metric-value {
+            font-size: 1.65rem;
+          }
+          :host([data-height="medium"]) .metric-secondary .metric-value {
+            font-size: 1rem;
+          }
+          :host([data-height="short"]) .metric-primary .metric-value {
+            font-size: 1.4rem;
+          }
+          :host([data-height="short"]) .metric-secondary .metric-value {
+            font-size: 0.9rem;
+          }
         }
       </style>
       <ha-card>
