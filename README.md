@@ -9,6 +9,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 | Card | What it does |
 | --- | --- |
 | [Area Climate Card](docs/climate-card.md) | Shows an area's temperature and humidity from Area settings with a selectable primary metric. |
+| [Air Purifier](docs/air-purifier-card.md) | Shows air quality and filter life for a purifier fan, with a tap-to-toggle card and fan power popup. |
 | [Simple Button](docs/simple-button-card.md) | A compact entity button that lights up when active, with configurable actions. |
 | [Routine Button](docs/routine-button-card.md) | A centered button for scripts and scenes with a short run animation. |
 | [Dimmer Button](docs/dimmer-button-card.md) | A compact light button with a popup for brightness and color presets. |

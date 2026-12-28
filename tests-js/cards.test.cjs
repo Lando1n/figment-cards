@@ -3014,6 +3014,528 @@ function throws(fn) {
     JSON.stringify(uptimeGridOpts)
   );
 
+  // --- Air Purifier card ---
+  const AirPurifierCard = window.customElements.get("air-purifier-card");
+  check("air purifier element registered", !!AirPurifierCard);
+  check(
+    "air purifier customCards entry",
+    (window.customCards || []).some(
+      (card) =>
+        card.type === "air-purifier-card" &&
+        card.name === "Air Purifier" &&
+        card.description.toLowerCase().includes("air quality") &&
+        card.preview === true
+    ),
+    JSON.stringify(window.customCards)
+  );
+
+  const purifierStub = AirPurifierCard.getStubConfig();
+  check(
+    "air purifier stub config",
+    purifierStub.entity === "" &&
+      purifierStub.name === "" &&
+      purifierStub.air_quality_entity === "" &&
+      purifierStub.filter_entity === "",
+    JSON.stringify(purifierStub)
+  );
+
+  const purifierForm = AirPurifierCard.getConfigForm();
+  const purifierFieldNames = purifierForm.schema.map((field) => field.name);
+  check(
+    "air purifier config form fields",
+    ["entity", "name", "air_quality_entity", "filter_entity"].every((name) =>
+      purifierFieldNames.includes(name)
+    ) &&
+      purifierForm.schema.every((field) => field.selector !== undefined) &&
+      purifierForm.schema.find((field) => field.name === "entity").required === true &&
+      purifierForm.schema.find((field) => field.name === "entity").selector?.entity?.domain === "fan" &&
+      purifierForm.schema.find((field) => field.name === "air_quality_entity").selector?.entity?.domain ===
+        "sensor" &&
+      purifierForm.schema.find((field) => field.name === "filter_entity").selector?.entity?.domain ===
+        "sensor",
+    JSON.stringify(purifierForm.schema)
+  );
+
+  check(
+    "air purifier config validation",
+    throws(() => document.createElement("air-purifier-card").setConfig(null)) &&
+      throws(() => document.createElement("air-purifier-card").setConfig({})) &&
+      throws(() =>
+        document.createElement("air-purifier-card").setConfig({ entity: "  " })
+      ) &&
+      throws(() =>
+        document.createElement("air-purifier-card").setConfig({
+          entity: "fan.air",
+          filter_entity: 5,
+        })
+      ),
+    "expected invalid config to throw"
+  );
+
+  function makePurifierHass({ states = {}, calls = [] } = {}) {
+    return {
+      states,
+      calls,
+      callService: async (domain, service, data) => {
+        calls.push({ domain, service, data });
+      },
+    };
+  }
+
+  function makePurifierCard(config, hass) {
+    const el = document.createElement("air-purifier-card");
+    el.setConfig(config);
+    document.body.appendChild(el);
+    if (hass) {
+      el.hass = hass;
+    }
+    return el;
+  }
+
+  const purifierCalls = [];
+  const purifierHass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "on",
+        attributes: { friendly_name: "Living Room Purifier", percentage: 50 },
+      },
+      "sensor.living_room_pm25": {
+        state: "12.4",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "64",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  const purifierEl = makePurifierCard(
+    {
+      entity: "fan.living_room_purifier",
+      air_quality_entity: "sensor.living_room_pm25",
+      filter_entity: "sensor.living_room_filter",
+    },
+    purifierHass
+  );
+  await tick();
+  const pRoot = purifierEl.shadowRoot;
+  check("air purifier shadow root exists", !!pRoot);
+  check("air purifier renders ha-card", !!pRoot.querySelector("ha-card"));
+  check("air purifier on styling", !!pRoot.querySelector("ha-card.on"), pRoot.innerHTML);
+  check(
+    "air purifier name from friendly name",
+    pRoot.querySelector(".name")?.textContent === "Living Room Purifier",
+    pRoot.querySelector(".name")?.textContent
+  );
+  check(
+    "air purifier shows formatted air quality and filter",
+    pRoot.querySelector(".primary-value")?.textContent === "12.4µg/m³" &&
+      pRoot.querySelector(".primary-value .unit")?.textContent === "µg/m³" &&
+      pRoot.querySelector(".filter-value")?.textContent === "64%" &&
+      pRoot.querySelector(".filter-label")?.textContent === "Filter",
+    pRoot.innerHTML
+  );
+  check(
+    "air purifier aria label includes formatted metrics",
+    pRoot.querySelector(".main")?.getAttribute("aria-label") ===
+      "Toggle Living Room Purifier, Air quality 12.4 µg/m³, Filter 64%",
+    pRoot.querySelector(".main")?.getAttribute("aria-label")
+  );
+  check(
+    "air purifier good air quality accent",
+    pRoot.querySelector("ha-card").style.getPropertyValue("--accent-a") === "#4fc3f7" &&
+      pRoot.querySelector("ha-card").style.getPropertyValue("--accent-b") === "#34d399",
+    pRoot.querySelector("ha-card").getAttribute("style")
+  );
+  check(
+    "air purifier has no quality chip or state text",
+    !pRoot.querySelector(".quality-pill") &&
+      !pRoot.textContent.includes("Good") &&
+      !pRoot.textContent.includes("On") &&
+      !pRoot.textContent.includes("Moderate"),
+    pRoot.textContent
+  );
+  const purifierFontStyle = document.getElementById("figment-air-purifier-card-fonts");
+  check(
+    "air purifier uses condensed typography and embedded fonts",
+    pRoot.querySelector("style").textContent.includes("Barlow Condensed") &&
+      purifierFontStyle?.textContent.includes("@font-face") &&
+      purifierFontStyle.textContent.includes("font-weight: 200") &&
+      purifierFontStyle.textContent.includes("font-weight: 500") &&
+      purifierFontStyle.textContent.includes("data:font/woff2;base64,"),
+    "missing condensed font styles"
+  );
+  check(
+    "air purifier card size and grid options",
+    purifierEl.getCardSize() === 3 &&
+      JSON.stringify(purifierEl.getGridOptions()) ===
+        JSON.stringify({ columns: 12, min_columns: 2, rows: 3, min_rows: 1 }),
+    JSON.stringify(purifierEl.getGridOptions())
+  );
+  check(
+    "air purifier responsive container and height styles",
+    pRoot.querySelector("style").textContent.includes("container-type: inline-size") &&
+      pRoot
+        .querySelector("style")
+        .textContent.includes("clamp(1.05rem, 16.5cqw, 5.2rem)") &&
+      pRoot.querySelector("style").textContent.includes(':host([data-height="short"]) .body') &&
+      pRoot.querySelector("style").textContent.includes("@container (max-width: 230px)"),
+    "missing responsive styles"
+  );
+
+  const purifierMain = pRoot.querySelector(".main");
+  check(
+    "air purifier whole card is a button",
+    purifierMain?.tagName === "BUTTON" && purifierMain.getAttribute("type") === "button",
+    purifierMain?.outerHTML
+  );
+  purifierMain.click();
+  await tick();
+  check(
+    "air purifier tap toggles fan",
+    purifierCalls.length === 1 &&
+      purifierCalls[0].domain === "fan" &&
+      purifierCalls[0].service === "toggle" &&
+      purifierCalls[0].data.entity_id === "fan.living_room_purifier",
+    JSON.stringify(purifierCalls)
+  );
+
+  pRoot.querySelector(".settings").click();
+  await tick();
+  check(
+    "air purifier settings opens fan power modal",
+    !!pRoot.querySelector(".modal") &&
+      pRoot.querySelector(".modal")?.getAttribute("role") === "dialog" &&
+      pRoot.querySelector(".modal")?.getAttribute("aria-label") === "Fan power" &&
+      !pRoot.querySelector(".modal-title") &&
+      !pRoot.querySelector(".modal-sub"),
+    pRoot.innerHTML
+  );
+  const purifierMarks = [...pRoot.querySelectorAll(".mark")].map((el) => el.textContent);
+  check(
+    "air purifier slider shows 25 50 75 marks",
+    purifierMarks.join(",") === "25,50,75",
+    JSON.stringify(purifierMarks)
+  );
+  const purifierSlider = pRoot.querySelector(".fan-slider");
+  check(
+    "air purifier slider initialized from fan percentage",
+    purifierSlider?.value === "50" &&
+      pRoot.querySelector(".readout")?.textContent === "50%" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "50%" &&
+      pRoot.querySelector(".slider-thumb")?.style.left === "50%",
+    pRoot.querySelector(".readout")?.textContent
+  );
+  purifierSlider.value = "75";
+  purifierSlider.dispatchEvent(new window.Event("input", { bubbles: true }));
+  check(
+    "air purifier slider input updates readout without service call",
+    pRoot.querySelector(".readout")?.textContent === "75%" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "75%" &&
+      pRoot.querySelector(".slider-thumb")?.style.left === "75%" &&
+      purifierCalls.length === 1,
+    pRoot.querySelector(".readout")?.textContent
+  );
+  purifierSlider.dispatchEvent(new window.Event("change", { bubbles: true }));
+  await tick();
+  check(
+    "air purifier slider change calls fan.set_percentage",
+    purifierCalls.some(
+      (call) =>
+        call.domain === "fan" &&
+        call.service === "set_percentage" &&
+        call.data.entity_id === "fan.living_room_purifier" &&
+        call.data.percentage === 75
+    ),
+    JSON.stringify(purifierCalls)
+  );
+
+  purifierEl.hass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "on",
+        attributes: { friendly_name: "Living Room Purifier", percentage: 40 },
+      },
+      "sensor.living_room_pm25": {
+        state: "38",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "15",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  check(
+    "air purifier hass update keeps modal open and updates metrics",
+    !!pRoot.querySelector(".modal") &&
+      pRoot.querySelector(".primary-value")?.textContent === "38µg/m³" &&
+      pRoot.querySelector(".filter-value")?.textContent === "15%" &&
+      pRoot.querySelector(".metric-secondary")?.dataset.tone === "warning" &&
+      pRoot.querySelector("ha-card").style.getPropertyValue("--accent-a") === "#ff9800" &&
+      pRoot.querySelector(".fan-slider")?.value === "40",
+    pRoot.innerHTML
+  );
+
+  const focusedSlider = pRoot.querySelector(".fan-slider");
+  focusedSlider.focus();
+  focusedSlider.value = "85";
+  focusedSlider.dispatchEvent(new window.Event("input", { bubbles: true }));
+  purifierEl.hass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "on",
+        attributes: { friendly_name: "Living Room Purifier", percentage: 40 },
+      },
+      "sensor.living_room_pm25": {
+        state: "38",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "15",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  check(
+    "air purifier hass update preserves in-progress slider input while focused",
+    pRoot.activeElement === focusedSlider &&
+      focusedSlider.value === "85" &&
+      pRoot.querySelector(".readout")?.textContent === "85%",
+    `${focusedSlider.value} ${pRoot.querySelector(".readout")?.textContent}`
+  );
+  focusedSlider.blur();
+  purifierEl.hass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "on",
+        attributes: { friendly_name: "Living Room Purifier", percentage: 40 },
+      },
+      "sensor.living_room_pm25": {
+        state: "38",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "15",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  check(
+    "air purifier slider syncs to state again after blur",
+    focusedSlider.value === "40" && pRoot.querySelector(".readout")?.textContent === "40%",
+    `${focusedSlider.value} ${pRoot.querySelector(".readout")?.textContent}`
+  );
+
+  pRoot.querySelector(".done").click();
+  await tick();
+  check("air purifier Done closes modal", !pRoot.querySelector(".modal"));
+
+  pRoot.querySelector(".settings").click();
+  pRoot.querySelector(".overlay").click();
+  check("air purifier backdrop click closes modal", !pRoot.querySelector(".modal"));
+
+  purifierEl.hass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "on",
+        attributes: { friendly_name: "Living Room Purifier", percentage: 100 },
+      },
+      "sensor.living_room_pm25": {
+        state: "88",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "81",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  check(
+    "air purifier poor air quality accent",
+    pRoot.querySelector("ha-card").style.getPropertyValue("--accent-a") === "#f44336" &&
+      pRoot.querySelector("ha-card").style.getPropertyValue("--accent-b") === "#ff8a4c",
+    pRoot.querySelector("ha-card").getAttribute("style")
+  );
+
+  purifierEl.hass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "off",
+        attributes: { friendly_name: "Living Room Purifier" },
+      },
+      "sensor.living_room_pm25": {
+        state: "88",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "12",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  check(
+    "air purifier off state is neutral with warning filter",
+    !!pRoot.querySelector("ha-card.off") &&
+      !pRoot.querySelector("ha-card.on") &&
+      pRoot.querySelector(".filter-value")?.textContent === "12%" &&
+      pRoot.querySelector(".metric-secondary")?.dataset.tone === "warning" &&
+      pRoot.querySelector(".primary-value")?.textContent === "88µg/m³",
+    pRoot.innerHTML
+  );
+  pRoot.querySelector(".settings").click();
+  check(
+    "air purifier off fan slider starts at 0 when percentage missing",
+    pRoot.querySelector(".fan-slider")?.value === "0" &&
+      pRoot.querySelector(".readout")?.textContent === "0%",
+    pRoot.querySelector(".readout")?.textContent
+  );
+  pRoot.querySelector(".overlay").click();
+
+  const purifierNoMetricsEl = makePurifierCard(
+    { entity: "fan.hallway", name: "Hallway" },
+    makePurifierHass({
+      states: { "fan.hallway": { state: "on", attributes: { percentage: 25 } } },
+    })
+  );
+  await tick();
+  check(
+    "air purifier without optional sensors hides metrics",
+    !purifierNoMetricsEl.shadowRoot.querySelector(".metric-primary") &&
+      !purifierNoMetricsEl.shadowRoot.querySelector(".metric-secondary") &&
+      !purifierNoMetricsEl.shadowRoot.querySelector(".metrics") &&
+      purifierNoMetricsEl.shadowRoot.querySelector(".name")?.textContent === "Hallway" &&
+      purifierNoMetricsEl.shadowRoot.querySelector(".main")?.getAttribute("aria-label") ===
+        "Toggle Hallway",
+    purifierNoMetricsEl.shadowRoot.innerHTML
+  );
+
+  const purifierMissingEl = makePurifierCard(
+    {
+      entity: "fan.office",
+      air_quality_entity: "sensor.office_pm25",
+      filter_entity: "sensor.office_filter",
+    },
+    makePurifierHass({
+      states: {
+        "fan.office": { state: "on", attributes: {} },
+        "sensor.office_pm25": { state: "unavailable", attributes: {} },
+        "sensor.office_filter": { state: "unknown", attributes: {} },
+      },
+    })
+  );
+  await tick();
+  check(
+    "air purifier unavailable sensors render fallback text",
+    purifierMissingEl.shadowRoot.querySelector(".name")?.textContent === "fan.office" &&
+      purifierMissingEl.shadowRoot
+        .querySelector(".metric-primary")
+        ?.classList.contains("unavailable") &&
+      purifierMissingEl.shadowRoot.querySelector(".primary-value")?.textContent ===
+        "unavailable" &&
+      purifierMissingEl.shadowRoot.querySelector(".filter-value")?.textContent === "unknown" &&
+      !purifierMissingEl.shadowRoot.querySelector(".metrics")?.classList.contains("single"),
+    purifierMissingEl.shadowRoot.innerHTML
+  );
+
+  const purifierFilterOnlyEl = makePurifierCard(
+    { entity: "fan.filter_only", filter_entity: "sensor.filter_life" },
+    makePurifierHass({
+      states: {
+        "fan.filter_only": { state: "on", attributes: { percentage: 30 } },
+        "sensor.filter_life": { state: "34", attributes: { unit_of_measurement: "%" } },
+      },
+    })
+  );
+  await tick();
+  check(
+    "air purifier filter-only metrics use single alignment",
+    !purifierFilterOnlyEl.shadowRoot.querySelector(".metric-primary") &&
+      purifierFilterOnlyEl.shadowRoot.querySelector(".metric-secondary .filter-value")
+        ?.textContent === "34%" &&
+      purifierFilterOnlyEl.shadowRoot.querySelector(".metrics")?.classList.contains("single") &&
+      !purifierFilterOnlyEl.shadowRoot.querySelector(".divider"),
+    purifierFilterOnlyEl.shadowRoot.innerHTML
+  );
+
+  const purifierEscapeEl = makePurifierCard(
+    {
+      entity: "fan.kitchen",
+      name: "<b>Kitchen</b>",
+      air_quality_entity: "sensor.kitchen_air",
+    },
+    makePurifierHass({
+      states: {
+        "fan.kitchen": { state: "on", attributes: { percentage: 20 } },
+        "sensor.kitchen_air": { state: "<img src=x>", attributes: {} },
+      },
+    })
+  );
+  await tick();
+  check(
+    "air purifier escapes configured name and sensor text",
+    purifierEscapeEl.shadowRoot.querySelector(".name")?.textContent === "<b>Kitchen</b>" &&
+      !purifierEscapeEl.shadowRoot.querySelector(".name b") &&
+      purifierEscapeEl.shadowRoot.querySelector(".primary-value")?.textContent === "<img src=x>" &&
+      !purifierEscapeEl.shadowRoot.querySelector(".primary-value img"),
+    purifierEscapeEl.shadowRoot.innerHTML
+  );
+
+  const originalPurifierResizeObserver = window.ResizeObserver;
+  let purifierResizeCallback = null;
+  let purifierResizeDisconnected = false;
+  window.ResizeObserver = class {
+    constructor(callback) {
+      purifierResizeCallback = callback;
+    }
+    observe() {}
+    disconnect() {
+      purifierResizeDisconnected = true;
+    }
+  };
+  const responsivePurifierEl = makePurifierCard(
+    {
+      entity: "fan.living_room_purifier",
+      air_quality_entity: "sensor.living_room_pm25",
+      filter_entity: "sensor.living_room_filter",
+    },
+    purifierHass
+  );
+  check(
+    "air purifier observes its rendered height",
+    typeof purifierResizeCallback === "function"
+  );
+  purifierResizeCallback([{ contentRect: { height: 56 } }]);
+  check(
+    "air purifier one-row height switches to short layout",
+    responsivePurifierEl.dataset.height === "short" &&
+      responsivePurifierEl.shadowRoot
+        .querySelector("style")
+        .textContent.includes(':host([data-height="short"]) .body'),
+    responsivePurifierEl.dataset.height
+  );
+  purifierResizeCallback([{ contentRect: { height: 120 } }]);
+  check(
+    "air purifier two-row height uses medium layout",
+    responsivePurifierEl.dataset.height === "medium",
+    responsivePurifierEl.dataset.height
+  );
+  purifierResizeCallback([{ contentRect: { height: 184 } }]);
+  check(
+    "air purifier tall height uses default layout",
+    responsivePurifierEl.dataset.height === "tall",
+    responsivePurifierEl.dataset.height
+  );
+  responsivePurifierEl.remove();
+  check("air purifier disconnects its height observer", purifierResizeDisconnected === true);
+  window.ResizeObserver = originalPurifierResizeObserver;
+
 console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((err) => {
