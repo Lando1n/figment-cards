@@ -95,6 +95,7 @@ Edit the template to match the real config and behavior. Do not leave placeholde
 ## Card patterns
 
 - Use a `<card-name>-card` custom element name without a repository prefix, and keep it stable so existing dashboards do not break. Push a `window.customCards` entry whose `type` matches the element name. Add `getStubConfig()` and `getConfigForm()` for the visual editor. Every form field needs a `selector` or `type` so Home Assistant renders it. Implement `getGridOptions()` with numeric `rows` and `min_rows` (use `min_rows: 1` for one-row compact support) to allow height resizing in the sections view.
+- Cards must support at least 1×12, 2×12, and 2×6 layouts (rows × columns) in the sections view. Cards whose design is intentionally smaller are exempt; explicitly note any skipped size in the card's docs page and PR description. Never set grid bounds that block the required sizes.
 - Render inside `ha-card` with Home Assistant CSS variables. Cards normally render edge to edge with no duplicate title heading.
 - Shadow roots do not inherit page resets or `@font-face` rules. Set `box-sizing: border-box` explicitly on padded/height-constrained elements. For custom fonts, inject one idempotent document-level `<style>` with `@font-face` from the card module, bundle `.woff2` as data URLs, and keep the license beside the fonts; Chromium does not reliably load `@font-face` inside a shadow root.
 - Scale content fluidly with `container-type: inline-size` and `clamp(..., cqw, ...)` sizes rather than fixed small fonts at breakpoints. For height-dependent layouts, use a guarded `ResizeObserver` on the host to set a `data-height` mode and disconnect it in `disconnectedCallback`; avoid `container-type: size` on auto-height cards.
@@ -117,7 +118,7 @@ For any new card or visual restyle, do this before judging the result:
 5. Use HA CSS variables with fallbacks for all text, status, divider, and background colors. Never hard-code a dark-only palette.
 6. Use inline `24x24` stroke SVG icons (`stroke="currentColor"`, `stroke-width="1.8"`), `tabular-nums` bold metric values, and secondary-color labels around `0.76rem`.
 7. Keep it minimal: no decorative axis labels, duplicate titles, entity IDs, or excessive pills. Show only the card's core information.
-8. For one-row cards, prefer a compact horizontal arrangement over shrinking stacked content below readable sizes. For wider layouts, let typography scale fluidly with the card width and available height.
+8. For one-row cards, prefer a compact horizontal arrangement over shrinking stacked content below readable sizes. For wider layouts, let typography scale fluidly with the card width and available height. Check at least 1×12, 2×12, and 2×6 layouts (rows × columns) unless the card is intentionally smaller or explicitly skips a size.
 9. Build, render the actual card from `dist/figment-cards.js` with mock data, view the image, and compare it with the existing screenshots. Verify custom fonts actually loaded, not just that the CSS declares them. Iterate once if it looks generic or visually inconsistent.
 
 ## Testing
