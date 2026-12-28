@@ -3214,8 +3214,11 @@ function throws(fn) {
   );
   const purifierMarks = [...pRoot.querySelectorAll(".mark")].map((el) => el.textContent);
   check(
-    "air purifier slider shows 25 50 75 marks",
-    purifierMarks.join(",") === "25,50,75",
+    "air purifier slider shows 0 25 50 75 100% marks and centered readout",
+    purifierMarks.join(",") === "0,25,50,75,100%" &&
+      /\.readout\s*\{[^}]*justify-content:\s*center/.test(
+        pRoot.querySelector("style").textContent
+      ),
     JSON.stringify(purifierMarks)
   );
   const purifierSlider = pRoot.querySelector(".fan-slider");
