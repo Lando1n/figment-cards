@@ -823,14 +823,14 @@ class AirPurifierCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 3;
+    return 2;
   }
 
   getGridOptions() {
     return {
       columns: 12,
       min_columns: 2,
-      rows: 3,
+      rows: 2,
       min_rows: 1,
     };
   }

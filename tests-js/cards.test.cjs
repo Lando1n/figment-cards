@@ -1283,18 +1283,31 @@ function throws(fn) {
   climateEl.removeEventListener("hass-more-info", climateInfoListener);
   check(
     "climate card size",
-    climateEl.getCardSize() === 3 && JSON.stringify(climateEl.getGridOptions()) ===
-      JSON.stringify({ columns: 12, min_columns: 2, rows: 3, min_rows: 1 }),
+    climateEl.getCardSize() === 2 && JSON.stringify(climateEl.getGridOptions()) ===
+      JSON.stringify({ columns: 12, min_columns: 2, rows: 2, min_rows: 1 }),
     JSON.stringify(climateEl.getGridOptions())
   );
   check(
     "climate card fills its grid cell height",
     climateEl.shadowRoot.querySelector("style").textContent.includes("height: 100%")
   );
+  const climateCss = climateEl.shadowRoot.querySelector("style").textContent;
   check(
-    "climate uses fluid metric typography",
-    climateEl.shadowRoot.querySelector("style").textContent.includes("clamp(1.05rem, 16.5cqw, 5.2rem)") &&
-      climateEl.shadowRoot.querySelector("style").textContent.includes("clamp(0.8rem, 9cqw, 3rem)")
+    "climate metric typography stays fixed down to the narrow breakpoint",
+    /\.metric-primary\s+\.metric-value\s*\{[^}]*font-size:\s*5\.2rem/.test(climateCss) &&
+      /\.metric-secondary\s+\.metric-value\s*\{[^}]*font-size:\s*3rem/.test(climateCss) &&
+      /:host\(\[data-height="medium"\]\)\s+\.metric-primary\s+\.metric-value\s*\{[^}]*font-size:\s*3\.5rem/.test(
+        climateCss
+      ) &&
+      /:host\(\[data-height="medium"\]\)\s+\.metric-secondary\s+\.metric-value\s*\{[^}]*font-size:\s*2rem/.test(
+        climateCss
+      ) &&
+      /:host\(\[data-height="short"\]\)\s+\.metric-primary\s+\.metric-value\s*\{[^}]*font-size:\s*2\.25rem/.test(
+        climateCss
+      ) &&
+      !climateCss.includes("clamp(1.05rem, 16.5cqw, 5.2rem)") &&
+      !climateCss.includes("clamp(0.8rem, 9cqw, 3rem)"),
+    "missing fixed metric sizes"
   );
 
   const originalResizeObserver = window.ResizeObserver;
@@ -3168,9 +3181,9 @@ function throws(fn) {
   );
   check(
     "air purifier card size and grid options",
-    purifierEl.getCardSize() === 3 &&
+    purifierEl.getCardSize() === 2 &&
       JSON.stringify(purifierEl.getGridOptions()) ===
-        JSON.stringify({ columns: 12, min_columns: 2, rows: 3, min_rows: 1 }),
+        JSON.stringify({ columns: 12, min_columns: 2, rows: 2, min_rows: 1 }),
     JSON.stringify(purifierEl.getGridOptions())
   );
   check(
