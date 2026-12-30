@@ -30,7 +30,7 @@ The visual editor exposes the same options.
 ## Behaviour
 
 - The current temperature appears above the range track with a dot at the current reading. In heat/cool mode, heat and cool handles mark the target range with their values directly underneath. Single-target modes show one handle and value.
-- Drag a handle, or focus it and use the arrow keys, Page Up, Page Down, Home, and End, to change the target. Changes use the climate entity's `target_temp_step`, stay within its min/max temperatures, and keep the low target at or below the high target. Releasing a drag or pressing a key calls `climate.set_temperature` with `temperature` for single-target modes or `target_temp_low` and `target_temp_high` for heat/cool mode.
+- Drag a handle, or focus it and use the arrow keys, Page Up, Page Down, Home, and End, to change the target. Changes use the climate entity's `target_temp_step`, falling back to 0.5°C or 1°F like Home Assistant when the entity does not report one. Targets stay within the entity's min/max temperatures and keep the low target at or below the high target. Releasing a drag or pressing a key calls `climate.set_temperature` with `temperature` for single-target modes or `target_temp_low` and `target_temp_high` for heat/cool mode.
 - Mode buttons show the entity's supported `hvac_modes` in a stable order. Selecting a mode calls `climate.set_hvac_mode`.
 - When the climate entity exposes `fan_modes`, a fan button shows the current fan mode and cycles through the available modes with `climate.set_fan_mode`.
 - When the entity is off, the current temperature stays visible and the range track is replaced with **System off**. When the entity is missing, unknown, or unavailable, the card shows **Unavailable** and disables its controls.

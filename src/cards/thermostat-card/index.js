@@ -101,6 +101,14 @@ function minMaxTemperatures(attributes, unit) {
   return { min, max };
 }
 
+function temperatureStep(attributes, unit) {
+  const rawStep = finiteNumber(attributes?.target_temp_step);
+  if (rawStep !== null && rawStep > 0) {
+    return rawStep;
+  }
+  return unit.toUpperCase().includes("C") ? 0.5 : 1;
+}
+
 function snapToStep(value, step, min, max) {
   const bounded = clamp(value, min, max);
   const decimals = (String(step).split(".")[1] || "").length;
@@ -851,8 +859,7 @@ class ThermostatCard extends HTMLElement {
       !stateObj || !stateLower || stateLower === "unavailable" || stateLower === "unknown";
     const unit = temperatureUnit(attributes, this._hass);
     const { min, max } = minMaxTemperatures(attributes, unit);
-    const rawStep = finiteNumber(attributes.target_temp_step);
-    const step = rawStep !== null && rawStep > 0 ? rawStep : 1;
+    const step = temperatureStep(attributes, unit);
 
     const supportedModes = [];
     if (Array.isArray(attributes.hvac_modes)) {

@@ -4290,6 +4290,115 @@ function throws(fn) {
     JSON.stringify(celsiusCalls)
   );
 
+  const celsiusDefaultCalls = [];
+  const celsiusDefaultEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "heat",
+      attributes: {
+        temperature_unit: "°C",
+        target_temp_step: undefined,
+        min_temp: 10,
+        max_temp: 30,
+        current_temperature: 21.5,
+        temperature: 22,
+        hvac_modes: ["off", "heat"],
+        hvac_action: "heating",
+      },
+      fanModes: [],
+      aux: "off",
+      calls: celsiusDefaultCalls,
+    })
+  );
+  await tick();
+  const celsiusDefaultRoot = celsiusDefaultEl.shadowRoot;
+  const celsiusDefaultHandle = celsiusDefaultRoot.querySelector(".slider-handle");
+  celsiusDefaultHandle.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+  );
+  await tick();
+  check(
+    "thermostat defaults to 0.5°C steps when target_temp_step is absent",
+    celsiusDefaultCalls.length === 1 &&
+      celsiusDefaultCalls[0].service === "set_temperature" &&
+      celsiusDefaultCalls[0].data.temperature === 22.5 &&
+      celsiusDefaultHandle.dataset.value === "22.5" &&
+      celsiusDefaultHandle.getAttribute("aria-valuetext") === "22.5 °C" &&
+      celsiusDefaultRoot.querySelector(".dot-stat .stat-value")?.textContent ===
+        "22.5°C",
+    JSON.stringify(celsiusDefaultCalls)
+  );
+  const celsiusDefaultTrack = celsiusDefaultRoot.querySelector(".slider-track");
+  celsiusDefaultTrack.getBoundingClientRect = () => ({
+    left: 0,
+    right: 200,
+    top: 0,
+    bottom: 8,
+    width: 200,
+    height: 8,
+    x: 0,
+    y: 0,
+    toJSON() {},
+  });
+  celsiusDefaultHandle.dispatchEvent(
+    new window.MouseEvent("pointerdown", { bubbles: true, clientX: 112, button: 0 })
+  );
+  window.dispatchEvent(
+    new window.MouseEvent("pointermove", { bubbles: true, clientX: 134 })
+  );
+  check(
+    "thermostat Celsius drag snaps to the nearest half degree",
+    celsiusDefaultHandle.dataset.value === "23.5" &&
+      celsiusDefaultRoot.querySelector(".dot-stat .stat-value")?.textContent ===
+        "23.5°C" &&
+      celsiusDefaultCalls.length === 1,
+    celsiusDefaultHandle.outerHTML
+  );
+  window.dispatchEvent(
+    new window.MouseEvent("pointerup", { bubbles: true, clientX: 134 })
+  );
+  await tick();
+  check(
+    "thermostat Celsius drag sends the half-degree target",
+    celsiusDefaultCalls.length === 2 &&
+      celsiusDefaultCalls[1].data.temperature === 23.5 &&
+      celsiusDefaultCalls[1].data.target_temp_low === undefined,
+    JSON.stringify(celsiusDefaultCalls)
+  );
+
+  const fahrenheitDefaultCalls = [];
+  const fahrenheitDefaultEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "heat",
+      attributes: {
+        temperature_unit: "°F",
+        target_temp_step: undefined,
+        current_temperature: 66.4,
+        temperature: 68,
+        hvac_modes: ["off", "heat"],
+        hvac_action: "heating",
+      },
+      fanModes: [],
+      aux: "off",
+      calls: fahrenheitDefaultCalls,
+    })
+  );
+  await tick();
+  const fahrenheitDefaultHandle =
+    fahrenheitDefaultEl.shadowRoot.querySelector(".slider-handle");
+  fahrenheitDefaultHandle.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+  );
+  await tick();
+  check(
+    "thermostat defaults to 1°F steps when target_temp_step is absent",
+    fahrenheitDefaultCalls.length === 1 &&
+      fahrenheitDefaultCalls[0].data.temperature === 69 &&
+      fahrenheitDefaultHandle.dataset.value === "69",
+    JSON.stringify(fahrenheitDefaultCalls)
+  );
+
   const fallbackUnitHass = makeThermostatHass({
     attributes: { temperature_unit: undefined, current_temperature: 20.4, temperature: 21 },
     config: { unit_system: { temperature: "°C" } },
