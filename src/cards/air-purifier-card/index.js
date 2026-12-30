@@ -34,6 +34,8 @@ ensureFontFaces();
 const AIR_GOOD_MAX = 35;
 const AIR_MODERATE_MAX = 75;
 const FILTER_LOW_MAX = 20;
+const FAN_PERCENTAGES = [0, 25, 50, 75, 100];
+const SLIDER_PENDING_TIMEOUT = 3000;
 const DEFAULT_ACCENT = { a: "#03a9f4", b: "#4fc3f7" };
 const QUALITY_ACCENTS = {
   good: { a: "#4fc3f7", b: "#34d399" },
@@ -58,6 +60,21 @@ const escapeHtml = (value) =>
   });
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function snapFanPercentage(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  const clamped = clamp(value, 0, 100);
+  let closest = FAN_PERCENTAGES[0];
+  for (const option of FAN_PERCENTAGES) {
+    if (Math.abs(option - clamped) < Math.abs(closest - clamped)) {
+      closest = option;
+    }
+  }
+  return closest;
+}
 
 function formatStateValue(raw) {
   const value = Number(raw);
@@ -569,35 +586,17 @@ const CARD_STYLES = `
   .modal {
     width: min(320px, 100%);
     box-sizing: border-box;
-    padding: 20px 20px 12px;
+    padding: 18px 20px 10px;
     border-radius: 20px;
     border: 1px solid color-mix(in srgb, var(--primary-color, #03a9f4) 20%, var(--divider-color, rgba(127, 127, 127, 0.24)));
     background: var(--ha-card-background, var(--card-background-color, #fff));
     color: var(--primary-text-color, #212121);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   }
-  .readout {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 2px;
-    margin-bottom: 8px;
-    font-size: 2rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-  }
-  .readout .unit {
-    margin-left: 0;
-    color: var(--secondary-text-color, #727272);
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: 0;
-  }
   .slider-box {
     position: relative;
-    height: 76px;
+    height: 72px;
+    margin-top: 2px;
   }
   .slider-rail {
     position: absolute;
@@ -609,7 +608,7 @@ const CARD_STYLES = `
   }
   .slider-track {
     position: absolute;
-    top: 28px;
+    top: 18px;
     left: 0;
     right: 0;
     height: 12px;
@@ -625,7 +624,7 @@ const CARD_STYLES = `
   }
   .slider-thumb {
     position: absolute;
-    top: 34px;
+    top: 24px;
     width: 30px;
     height: 30px;
     border-radius: 50%;
@@ -636,10 +635,11 @@ const CARD_STYLES = `
   }
   .fan-slider {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
     z-index: 1;
     width: 100%;
-    height: 100%;
+    height: 48px;
     margin: 0;
     padding: 0;
     -webkit-appearance: none;
@@ -679,10 +679,10 @@ const CARD_STYLES = `
   }
   .marks {
     position: absolute;
-    top: 50px;
+    top: 42px;
     left: 0;
     right: 0;
-    height: 24px;
+    height: 28px;
     pointer-events: none;
   }
   .mark {
@@ -690,20 +690,27 @@ const CARD_STYLES = `
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     transform: translateX(-50%);
-    color: var(--secondary-text-color, #727272);
-    font-size: 0.72rem;
-    font-weight: 600;
+    color: color-mix(in srgb, var(--primary-text-color) 78%, transparent);
+    font-size: 0.86rem;
+    font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
   .mark::before {
     content: "";
     width: 2px;
-    height: 5px;
+    height: 7px;
     border-radius: 2px;
-    background: color-mix(in srgb, var(--secondary-text-color) 65%, transparent);
+    background: color-mix(in srgb, var(--primary-text-color) 34%, transparent);
+  }
+  .mark.active {
+    color: var(--primary-color, #03a9f4);
+  }
+  .mark.active::before {
+    width: 3px;
+    background: var(--primary-color, #03a9f4);
   }
   .modal-footer {
     display: flex;
@@ -768,11 +775,16 @@ class AirPurifierCard extends HTMLElement {
     this._config = null;
     this._modalOpen = false;
     this._resizeObserver = null;
+    this._dragging = false;
+    this._pendingPct = null;
+    this._pendingTimer = null;
+    this._requestSeq = 0;
     this._onMainClick = this._onMainClick.bind(this);
     this._onSettingsClick = this._onSettingsClick.bind(this);
     this._onOverlayClick = this._onOverlayClick.bind(this);
     this._onSliderInput = this._onSliderInput.bind(this);
     this._onSliderChange = this._onSliderChange.bind(this);
+    this._onSliderBlur = this._onSliderBlur.bind(this);
     this._render();
   }
 
@@ -800,6 +812,7 @@ class AirPurifierCard extends HTMLElement {
       filter_entity: optionalEntity(config.filter_entity, "filter_entity"),
     };
     this._modalOpen = false;
+    this._resetSliderState();
     this._render();
   }
 
@@ -820,6 +833,7 @@ class AirPurifierCard extends HTMLElement {
   disconnectedCallback() {
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
+    this._resetSliderState();
   }
 
   getCardSize() {
@@ -885,7 +899,7 @@ class AirPurifierCard extends HTMLElement {
     const stateObj = this._stateObj(this._config?.entity);
     const percentage = Number(stateObj?.attributes?.percentage);
     if (Number.isFinite(percentage)) {
-      return clamp(Math.round(percentage), 0, 100);
+      return snapFanPercentage(percentage);
     }
     return this._fanOn() ? 100 : 0;
   }
@@ -1014,23 +1028,21 @@ class AirPurifierCard extends HTMLElement {
       return "";
     }
     const pct = view.pct;
+    const marks = FAN_PERCENTAGES.map((value) => {
+      const label = value === 100 ? "100%" : String(value);
+      const active = value === pct ? " active" : "";
+      return `<span class="mark${active}" data-value="${value}" style="left: ${value}%">${label}</span>`;
+    }).join("");
     return `
       <div class="overlay" data-overlay="true">
         <div class="modal" role="dialog" aria-modal="true" aria-label="Fan power">
-          <div class="readout">${pct}<span class="unit">%</span></div>
           <div class="slider-box">
             <div class="slider-rail" aria-hidden="true">
               <div class="slider-track"><span class="slider-fill" style="width: ${pct}%"></span></div>
               <div class="slider-thumb" style="left: ${pct}%"></div>
-              <div class="marks">
-                <span class="mark" style="left: 0%">0</span>
-                <span class="mark" style="left: 25%">25</span>
-                <span class="mark" style="left: 50%">50</span>
-                <span class="mark" style="left: 75%">75</span>
-                <span class="mark" style="left: 100%">100%</span>
-              </div>
+              <div class="marks">${marks}</div>
             </div>
-            <input class="fan-slider" type="range" min="0" max="100" step="1" value="${pct}" aria-label="Fan power" />
+            <input class="fan-slider" type="range" min="0" max="100" step="25" value="${pct}" aria-label="Fan power" aria-valuetext="${pct}%" />
           </div>
           <div class="modal-footer">
             <button class="done" type="button" data-close="true">Done</button>
@@ -1080,9 +1092,46 @@ class AirPurifierCard extends HTMLElement {
       }
     }
     const slider = root.querySelector(".fan-slider");
-    if (slider && root.activeElement !== slider) {
-      slider.value = String(view.pct);
-      this._updateSlider(view.pct);
+    if (slider && !this._dragging) {
+      if (this._pendingPct !== null) {
+        if (view.pct === this._pendingPct) {
+          this._clearPending();
+          this._applySliderValue(slider, view.pct);
+        }
+      } else {
+        this._applySliderValue(slider, view.pct);
+      }
+    }
+  }
+
+  _resetSliderState() {
+    this._dragging = false;
+    this._clearPending();
+  }
+
+  _clearPending() {
+    this._pendingPct = null;
+    this._requestSeq += 1;
+    if (this._pendingTimer !== null) {
+      clearTimeout(this._pendingTimer);
+      this._pendingTimer = null;
+    }
+  }
+
+  _applySliderValue(slider, pct) {
+    const value = snapFanPercentage(pct);
+    if (slider.value !== String(value)) {
+      slider.value = String(value);
+    }
+    slider.setAttribute("aria-valuetext", `${value}%`);
+    this._updateSlider(value);
+  }
+
+  _syncSliderToCurrent() {
+    const root = this.shadowRoot;
+    const slider = root?.querySelector(".fan-slider");
+    if (slider) {
+      this._applySliderValue(slider, this._view().pct);
     }
   }
 
@@ -1091,11 +1140,7 @@ class AirPurifierCard extends HTMLElement {
     if (!root) {
       return;
     }
-    const value = clamp(Math.round(Number(pct) || 0), 0, 100);
-    const readout = root.querySelector(".readout");
-    if (readout) {
-      readout.innerHTML = `${value}<span class="unit">%</span>`;
-    }
+    const value = snapFanPercentage(pct);
     const fill = root.querySelector(".slider-fill");
     if (fill) {
       fill.style.width = `${value}%`;
@@ -1103,6 +1148,13 @@ class AirPurifierCard extends HTMLElement {
     const thumb = root.querySelector(".slider-thumb");
     if (thumb) {
       thumb.style.left = `${value}%`;
+    }
+    root.querySelectorAll(".mark").forEach((mark) => {
+      mark.classList.toggle("active", Number(mark.dataset.value) === value);
+    });
+    const slider = root.querySelector(".fan-slider");
+    if (slider) {
+      slider.setAttribute("aria-valuetext", `${value}%`);
     }
   }
 
@@ -1136,6 +1188,7 @@ class AirPurifierCard extends HTMLElement {
     if (slider) {
       slider.addEventListener("input", this._onSliderInput);
       slider.addEventListener("change", this._onSliderChange);
+      slider.addEventListener("blur", this._onSliderBlur);
     }
     this._sync();
   }
@@ -1155,7 +1208,7 @@ class AirPurifierCard extends HTMLElement {
     }
     await this._hass.callService("fan", "set_percentage", {
       entity_id: entity,
-      percentage: clamp(Math.round(Number(pct) || 0), 0, 100),
+      percentage: snapFanPercentage(pct),
     });
   }
 
@@ -1168,6 +1221,7 @@ class AirPurifierCard extends HTMLElement {
   _onSettingsClick(event) {
     event.preventDefault();
     event.stopPropagation();
+    this._resetSliderState();
     this._modalOpen = true;
     this._render();
   }
@@ -1178,18 +1232,63 @@ class AirPurifierCard extends HTMLElement {
       event.target?.closest?.('[data-close="true"]')
     ) {
       this._modalOpen = false;
+      this._resetSliderState();
       this._render();
     }
   }
 
   _onSliderInput(event) {
-    this._updateSlider(Number(event.target.value));
+    const slider = event.currentTarget;
+    this._clearPending();
+    this._dragging = true;
+    const value = snapFanPercentage(slider.value);
+    if (slider.value !== String(value)) {
+      slider.value = String(value);
+    }
+    this._updateSlider(value);
   }
 
   _onSliderChange(event) {
-    this._setPercentage(Number(event.target.value)).catch((err) =>
-      console.error("Air purifier fan speed failed", err)
-    );
+    const slider = event.currentTarget;
+    const value = snapFanPercentage(slider.value);
+    if (slider.value !== String(value)) {
+      slider.value = String(value);
+    }
+    this._dragging = false;
+    this._updateSlider(value);
+    const viewPct = this._view().pct;
+    this._clearPending();
+    if (viewPct === value) {
+      this._setPercentage(value).catch((err) =>
+        console.error("Air purifier fan speed failed", err)
+      );
+      return;
+    }
+    this._pendingPct = value;
+    const seq = ++this._requestSeq;
+    this._pendingTimer = setTimeout(() => {
+      if (this._requestSeq !== seq || this._pendingPct !== value) {
+        return;
+      }
+      this._clearPending();
+      this._syncSliderToCurrent();
+    }, SLIDER_PENDING_TIMEOUT);
+    this._setPercentage(value).catch((err) => {
+      if (this._requestSeq === seq && this._pendingPct === value) {
+        this._clearPending();
+        this._syncSliderToCurrent();
+      }
+      console.error("Air purifier fan speed failed", err);
+    });
+  }
+
+  _onSliderBlur() {
+    if (!this._dragging) {
+      return;
+    }
+    this._dragging = false;
+    this._clearPending();
+    this._syncSliderToCurrent();
   }
 }
 
