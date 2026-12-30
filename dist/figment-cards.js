@@ -354,13 +354,15 @@
   // src/cards/dimmer-button-card/index.js
   var DEFAULT_ON_COLOR2 = "#ffb454";
   var PRESET_COLORS = [
-    { name: "Warm", rgb: [255, 180, 84] },
-    { name: "Soft white", rgb: [255, 215, 161] },
-    { name: "White", rgb: [244, 239, 230] },
-    { name: "Cool", rgb: [207, 231, 255] },
-    { name: "Blue", rgb: [126, 200, 255] },
-    { name: "Green", rgb: [143, 211, 161] },
-    { name: "Rose", rgb: [242, 167, 181] }
+    { name: "Red", rgb: [239, 68, 68] },
+    { name: "Orange", rgb: [249, 115, 22] },
+    { name: "Yellow", rgb: [250, 204, 21] },
+    { name: "Green", rgb: [34, 197, 94] },
+    { name: "Cyan", rgb: [6, 182, 212] },
+    { name: "Blue", rgb: [59, 130, 246] },
+    { name: "Purple", rgb: [168, 85, 247] },
+    { name: "Pink", rgb: [236, 72, 153] },
+    { name: "White", rgb: [255, 255, 255] }
   ];
   function escapeHtml2(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => {
@@ -649,9 +651,9 @@
           width:16px; height:16px; border-radius:50%; background:#fff3df; border:2px solid var(--dimmer-accent); box-shadow:0 1px 4px rgba(0,0,0,.45);
         }
         .pct { font-size:13px; color: var(--primary-text-color,#e6e6e6); min-width:38px; text-align:right; font-variant-numeric:tabular-nums; }
-        .swatches { display:flex; gap:10px; flex-wrap:wrap; }
+        .swatches { display:grid; grid-template-columns:repeat(9, minmax(0, 1fr)); gap:6px; }
         .swatch {
-          width:28px; height:28px; border-radius:999px; border:2px solid transparent; box-sizing:border-box;
+          width:100%; aspect-ratio:1; border-radius:999px; border:2px solid transparent; box-sizing:border-box;
           box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); padding:0; cursor:pointer;
         }
         .swatch.selected { border-color:#f2f2f2; box-shadow: 0 0 0 2px rgba(255,255,255,0.08); }

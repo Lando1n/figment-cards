@@ -2642,13 +2642,19 @@ function throws(fn) {
     JSON.stringify(dimmerCalls)
   );
 
-  const swatch = dimmerCard.shadowRoot.querySelector('.swatch[data-r="126"][data-g="200"][data-b="255"]');
+  const swatch = dimmerCard.shadowRoot.querySelector('.swatch[data-r="6"][data-g="182"][data-b="212"]');
   swatch.click();
   await tick();
   check(
     "dimmer button swatch calls light.turn_on with rgb_color",
-    dimmerCalls.some((c) => c.domain === "light" && c.service === "turn_on" && JSON.stringify(c.data.rgb_color) === JSON.stringify([126, 200, 255])),
+    dimmerCalls.some((c) => c.domain === "light" && c.service === "turn_on" && JSON.stringify(c.data.rgb_color) === JSON.stringify([6, 182, 212])),
     JSON.stringify(dimmerCalls)
+  );
+  const dimmerSwatchLabels = [...dimmerCard.shadowRoot.querySelectorAll(".swatch")].map((el) => el.getAttribute("aria-label"));
+  check(
+    "dimmer button shows basic color palette",
+    JSON.stringify(dimmerSwatchLabels) === JSON.stringify(["Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink", "White"]),
+    JSON.stringify(dimmerSwatchLabels)
   );
 
   // --- Server Rack card ---
