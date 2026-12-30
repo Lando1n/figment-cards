@@ -3848,7 +3848,13 @@ function throws(fn) {
       thermostatHandles[1].getAttribute("aria-valuemax") === "80" &&
       thermostatRoot.querySelector(".range-wrap")?.getAttribute("aria-label").includes(
         "Scale 60 to 80 °F"
-      ),
+      ) &&
+      thermostatRoot
+        .querySelector('.target-popup[data-popup="low"]')
+        ?.classList.contains("heat-target") &&
+      thermostatRoot
+        .querySelector('.target-popup[data-popup="high"]')
+        ?.classList.contains("cool-target"),
     thermostatHandles.map((el) => el.outerHTML).join("")
   );
   const thermostatScale = [...thermostatRoot.querySelectorAll(".slider-scale span")].map(
@@ -3956,6 +3962,30 @@ function throws(fn) {
       currentThermostatRoot.querySelector(".range-wrap")?.getAttribute("aria-label") ===
         "Target temperature 73 °F",
     JSON.stringify(thermostatCalls[1])
+  );
+  const keyboardPopup = currentThermostatRoot.querySelector(
+    '.target-popup[data-popup="single"]'
+  );
+  check(
+    "thermostat keyboard shows the live target value popup",
+    keyboardPopup?.classList.contains("visible") &&
+      keyboardPopup?.style.left === "65%" &&
+      keyboardPopup?.querySelector(".value")?.textContent === "73°F" &&
+      singleHandle.classList.contains("adjusting") &&
+      currentThermostatRoot
+        .querySelector('.dot-stat[data-stat="single"]')
+        ?.classList.contains("popup-open"),
+    keyboardPopup?.outerHTML
+  );
+  singleHandle.dispatchEvent(new window.Event("focusout", { bubbles: true }));
+  check(
+    "thermostat focusout hides the keyboard value popup",
+    !keyboardPopup?.classList.contains("visible") &&
+      !singleHandle.classList.contains("adjusting") &&
+      !currentThermostatRoot
+        .querySelector('.dot-stat[data-stat="single"]')
+        ?.classList.contains("popup-open"),
+    keyboardPopup?.outerHTML
   );
 
   const fanCalls = [];
@@ -4092,6 +4122,18 @@ function throws(fn) {
   lowHandle.dispatchEvent(
     new window.MouseEvent("pointerdown", { bubbles: true, clientX: 140, button: 0 })
   );
+  const dragPopup = dragRoot.querySelector('.target-popup[data-popup="low"]');
+  check(
+    "thermostat pointerdown opens target popup at the current value",
+    dragPopup?.classList.contains("visible") &&
+      dragPopup?.style.left === "40%" &&
+      dragPopup?.querySelector(".value")?.textContent === "68°F" &&
+      dragRoot.querySelectorAll(".target-popup.visible").length === 1 &&
+      dragRoot
+        .querySelector('.dot-stat[data-stat="low"]')
+        ?.classList.contains("popup-open"),
+    dragPopup?.outerHTML
+  );
   window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 200 }));
   check(
     "thermostat pointer drag updates target live without calling service",
@@ -4102,6 +4144,16 @@ function throws(fn) {
         "70°F" &&
       dragCalls.length === 0,
     lowHandle.outerHTML
+  );
+  check(
+    "thermostat drag popup follows the live target value",
+    dragPopup?.classList.contains("visible") &&
+      dragPopup?.style.left === "50%" &&
+      dragPopup?.querySelector(".value")?.textContent === "70°F" &&
+      dragRoot
+        .querySelector('.dot-stat[data-stat="low"]')
+        ?.classList.contains("popup-open"),
+    dragPopup?.outerHTML
   );
   window.dispatchEvent(new window.MouseEvent("pointerup", { bubbles: true, clientX: 200 }));
   await tick();
@@ -4116,6 +4168,14 @@ function throws(fn) {
       dragCalls[0].data.target_temp_high === 75 &&
       dragCalls[0].data.temperature === undefined,
     JSON.stringify(dragCalls)
+  );
+  check(
+    "thermostat pointer release hides the value popup",
+    !dragPopup?.classList.contains("visible") &&
+      !dragRoot
+        .querySelector('.dot-stat[data-stat="low"]')
+        ?.classList.contains("popup-open"),
+    dragPopup?.outerHTML
   );
   window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 260 }));
   check(
@@ -4173,6 +4233,7 @@ function throws(fn) {
     "thermostat removes active drag listeners when disconnected",
     cleanupHandle.dataset.value === "68" &&
       cleanupRoot.querySelectorAll(".dragging").length === 0 &&
+      cleanupRoot.querySelectorAll(".target-popup.visible").length === 0 &&
       cleanupRoot.querySelector(".dot-stat .stat-value")?.textContent === "68°F",
     cleanupHandle.outerHTML
   );
@@ -4438,6 +4499,50 @@ function throws(fn) {
     "thermostat falls back to entity ID when name is empty",
     fallbackNameEl.shadowRoot.querySelector(".title")?.textContent === "climate.missing",
     fallbackNameEl.shadowRoot.querySelector(".title")?.outerHTML
+  );
+
+  const popupTimerCalls = [];
+  const popupTimerEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "heat",
+      attributes: {
+        current_temperature: 66.4,
+        temperature: 70,
+        hvac_modes: ["off", "heat"],
+        hvac_action: "heating",
+      },
+      fanModes: [],
+      aux: "off",
+      calls: popupTimerCalls,
+    })
+  );
+  await tick();
+  const popupTimerRoot = popupTimerEl.shadowRoot;
+  const popupTimerHandle = popupTimerRoot.querySelector(".slider-handle");
+  popupTimerHandle.focus();
+  popupTimerHandle.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+  );
+  await tick();
+  const popupTimer = popupTimerRoot.querySelector('.target-popup[data-popup="single"]');
+  check(
+    "thermostat keyboard popup starts visible and auto-hides",
+    popupTimer?.classList.contains("visible") &&
+      popupTimer?.querySelector(".value")?.textContent === "71°F" &&
+      popupTimerCalls.length === 1 &&
+      popupTimerCalls[0].data.temperature === 71,
+    popupTimer?.outerHTML
+  );
+  await new Promise((resolve) => setTimeout(resolve, 1250));
+  check(
+    "thermostat keyboard popup hides after the delay",
+    !popupTimer?.classList.contains("visible") &&
+      !popupTimerHandle.classList.contains("adjusting") &&
+      !popupTimerRoot
+        .querySelector('.dot-stat[data-stat="single"]')
+        ?.classList.contains("popup-open"),
+    popupTimer?.outerHTML
   );
 
   check(
