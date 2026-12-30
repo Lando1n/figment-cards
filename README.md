@@ -18,6 +18,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 | [Proxmox Status](docs/proxmox-status-card.md) | Shows Proxmox VE node statuses with each node's virtual machine statuses nested underneath. |
 | [Soil Moisture](docs/soil-moisture-card.md) | Shows a soil moisture sensor as a one-row tile with threshold-based background colours. |
 | [Team Tracker](docs/teamtracker-card.md) | Shows live sports scores and game states from a `ha-teamtracker` sensor. |
+| [Thermostat](docs/thermostat-card.md) | Controls a climate entity with current temperature, heat/cool setpoints, modes, optional fan, and auxiliary heat status. |
 | [Weather](docs/weather-card.md) | Shows current weather, a temperature graph, and a daily forecast for a `weather` entity. |
 | [Uptime Timeline](docs/uptime-timeline-card.md) | Shows a binary sensor's recent on/off history as a minimal timeline bar. |
 

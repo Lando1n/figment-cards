@@ -3552,6 +3552,701 @@ function throws(fn) {
   check("air purifier disconnects its height observer", purifierResizeDisconnected === true);
   window.ResizeObserver = originalPurifierResizeObserver;
 
+  // ---- Thermostat card ----
+  const ThermostatCard = window.customElements.get("thermostat-card");
+  check("thermostat element registered", !!ThermostatCard);
+  check(
+    "thermostat customCards entry",
+    (window.customCards || []).some(
+      (card) =>
+        card.type === "thermostat-card" &&
+        card.name === "Thermostat" &&
+        card.description.toLowerCase().includes("climate") &&
+        card.preview === true
+    ),
+    JSON.stringify(window.customCards)
+  );
+
+  const thermostatStub = ThermostatCard.getStubConfig();
+  check(
+    "thermostat stub config",
+    thermostatStub.entity === "" &&
+      thermostatStub.name === "" &&
+      thermostatStub.aux_heat_entity === "",
+    JSON.stringify(thermostatStub)
+  );
+
+  const thermostatForm = ThermostatCard.getConfigForm();
+  const thermostatFieldNames = thermostatForm.schema.map((field) => field.name);
+  check(
+    "thermostat config form fields",
+    ["entity", "name", "aux_heat_entity"].every((name) =>
+      thermostatFieldNames.includes(name)
+    ) &&
+      thermostatForm.schema.every((field) => field.selector !== undefined) &&
+      thermostatForm.schema.find((field) => field.name === "entity")?.required === true &&
+      thermostatForm.schema.find((field) => field.name === "entity")?.selector?.entity
+        ?.domain === "climate" &&
+      JSON.stringify(
+        thermostatForm.schema.find((field) => field.name === "aux_heat_entity")?.selector
+          ?.entity?.domain
+      ) === JSON.stringify(["switch", "binary_sensor"]),
+    JSON.stringify(thermostatForm.schema)
+  );
+
+  check(
+    "thermostat config validation",
+    throws(() => document.createElement("thermostat-card").setConfig(null)) &&
+      throws(() => document.createElement("thermostat-card").setConfig({})) &&
+      throws(() =>
+        document.createElement("thermostat-card").setConfig({ entity: "  " })
+      ) &&
+      throws(() =>
+        document.createElement("thermostat-card").setConfig({
+          entity: "climate.living_room",
+          aux_heat_entity: 5,
+        })
+      ),
+    "expected invalid config to throw"
+  );
+
+  const thermostatFontStyle = document.getElementById("figment-thermostat-card-fonts");
+  check(
+    "thermostat injects document-level Barlow Condensed font faces",
+    !!thermostatFontStyle &&
+      ["200", "300", "400", "500"].every((weight) =>
+        thermostatFontStyle.textContent.includes(`font-weight: ${weight}`)
+      ) &&
+      thermostatFontStyle.textContent.includes('font-family: "Barlow Condensed"') &&
+      thermostatFontStyle.textContent.includes("font-display: swap") &&
+      thermostatFontStyle.textContent.includes("data:font/woff2;base64,"),
+    thermostatFontStyle?.textContent.slice(0, 200)
+  );
+
+  function makeThermostatHass({
+    state = "heat_cool",
+    attributes = {},
+    aux = "on",
+    fanModes = ["auto", "on"],
+    calls = [],
+    config = undefined,
+  } = {}) {
+    const states = {
+      "climate.living_room": {
+        state,
+        attributes: {
+          friendly_name: "Living Room",
+          temperature_unit: "°F",
+          min_temp: 60,
+          max_temp: 80,
+          target_temp_step: 1,
+          hvac_modes: ["off", "heat", "cool", "heat_cool"],
+          current_temperature: 66.4,
+          target_temp_low: 68,
+          target_temp_high: 75,
+          hvac_action: "heating",
+          fan_modes: fanModes,
+          fan_mode: "auto",
+          ...attributes,
+        },
+      },
+    };
+    if (aux !== null) {
+      states["binary_sensor.aux_heat"] = { state: aux, attributes: {} };
+    }
+    return {
+      states,
+      calls,
+      config,
+      callService: async (domain, service, data) => {
+        calls.push({ domain, service, data });
+      },
+    };
+  }
+
+  function makeThermostatCard(config, hass) {
+    const el = document.createElement("thermostat-card");
+    el.setConfig(config);
+    document.body.appendChild(el);
+    if (hass) {
+      el.hass = hass;
+    }
+    return el;
+  }
+
+  const thermostatCalls = [];
+  const thermostatHass = makeThermostatHass({ calls: thermostatCalls });
+  const thermostatEl = makeThermostatCard(
+    {
+      entity: " climate.living_room ",
+      name: "Living Room",
+      aux_heat_entity: " binary_sensor.aux_heat ",
+    },
+    thermostatHass
+  );
+  await tick();
+  const thermostatRoot = thermostatEl.shadowRoot;
+  const thermostatCard = thermostatRoot.querySelector("ha-card");
+  check("thermostat shadow root exists", !!thermostatRoot);
+  check("thermostat card size", thermostatEl.getCardSize() === 6, String(thermostatEl.getCardSize()));
+  const thermostatGrid = thermostatEl.getGridOptions();
+  check(
+    "thermostat grid options are full-width six rows",
+    thermostatGrid.columns === "full" &&
+      thermostatGrid.rows === 6 &&
+      thermostatGrid.min_rows === 6 &&
+      thermostatGrid.max_rows === 6 &&
+      thermostatGrid.min_columns === undefined &&
+      thermostatGrid.max_columns === undefined,
+    JSON.stringify(thermostatGrid)
+  );
+  check(
+    "thermostat card fills its grid cell with container sizing",
+    thermostatRoot.querySelector("style").textContent.includes("height: 100%") &&
+      thermostatRoot.querySelector("style").textContent.includes("container-type: inline-size") &&
+      thermostatRoot.querySelector("style").textContent.includes("@container (max-width: 380px)") &&
+      thermostatRoot.querySelector("style").textContent.includes("--figment-thermostat-warm-color"),
+    "missing container or fill styles"
+  );
+  check(
+    "thermostat heat/cool renders card, header, status, and aux pill",
+    thermostatCard?.dataset.mode === "heat-cool" &&
+      thermostatCard?.dataset.status === "heating" &&
+      thermostatRoot.querySelector(".title")?.textContent === "Living Room" &&
+      thermostatRoot.querySelector(".pill.status")?.textContent === "Heating" &&
+      thermostatRoot.querySelector(".pill.aux")?.textContent.includes("Aux heat"),
+    thermostatRoot.innerHTML.slice(0, 400)
+  );
+  check(
+    "thermostat hero shows formatted current temperature without a Current label",
+    thermostatRoot.querySelector(".hero-temp")?.textContent === "66.4°F" &&
+      thermostatRoot.querySelector(".hero-temp .unit")?.textContent === "°F" &&
+      thermostatRoot.querySelector(".hero-temp")?.getAttribute("aria-label") ===
+        "Current temperature 66.4 °F" &&
+      !thermostatRoot.querySelector(".hero-label") &&
+      !thermostatRoot.querySelector("style").textContent.includes(".hero-label") &&
+      !thermostatRoot.querySelector(".hero-temp").textContent.includes("Current"),
+    thermostatRoot.querySelector(".hero")?.innerHTML
+  );
+  const thermostatStats = [...thermostatRoot.querySelectorAll(".dot-stat .stat-value")].map(
+    (el) => el.textContent
+  );
+  check(
+    "thermostat heat/cool shows setpoint stats under the range dots",
+    thermostatStats.join(",") === "68°F,75°F" &&
+      [...thermostatRoot.querySelectorAll(".dot-stat")].map((el) => el.dataset.stat).join(",") ===
+        "low,high" &&
+      thermostatRoot.querySelector(".slider-band")?.style.left === "40%" &&
+      thermostatRoot.querySelector(".slider-band")?.style.width === "35%" &&
+      thermostatRoot.querySelector(".current-dot")?.style.left === "32%" &&
+      thermostatRoot.querySelector(".current-dot")?.getAttribute("title") ===
+        "Current temperature 66.4°F",
+    JSON.stringify(thermostatStats)
+  );
+  const thermostatHandles = [...thermostatRoot.querySelectorAll(".slider-handle")];
+  check(
+    "thermostat range handles expose target values and labels",
+    thermostatHandles.length === 2 &&
+      thermostatHandles[0].dataset.target === "low" &&
+      thermostatHandles[1].dataset.target === "high" &&
+      thermostatHandles[0].getAttribute("aria-label") === "Heat target" &&
+      thermostatHandles[1].getAttribute("aria-label") === "Cool target" &&
+      thermostatHandles[0].getAttribute("aria-valuenow") === "68" &&
+      thermostatHandles[1].getAttribute("aria-valuenow") === "75" &&
+      thermostatHandles[0].getAttribute("aria-valuetext") === "68 °F" &&
+      thermostatHandles[1].getAttribute("aria-valuetext") === "75 °F" &&
+      thermostatHandles[0].getAttribute("aria-valuemin") === "60" &&
+      thermostatHandles[1].getAttribute("aria-valuemax") === "80" &&
+      thermostatRoot.querySelector(".range-wrap")?.getAttribute("aria-label").includes(
+        "Scale 60 to 80 °F"
+      ),
+    thermostatHandles.map((el) => el.outerHTML).join("")
+  );
+  const thermostatScale = [...thermostatRoot.querySelectorAll(".slider-scale span")].map(
+    (el) => el.textContent
+  );
+  check(
+    "thermostat range scale shows min and max",
+    thermostatScale.join(",") === "60°,80°",
+    JSON.stringify(thermostatScale)
+  );
+  const thermostatModeButtons = [...thermostatRoot.querySelectorAll(".mode")];
+  check(
+    "thermostat modes follow canonical order and mark active mode",
+    thermostatModeButtons.map((el) => el.dataset.mode).join(",") ===
+      "off,heat,cool,heat_cool" &&
+      thermostatModeButtons.map((el) => el.querySelector("span")?.textContent).join(",") ===
+        "Off,Heat,Cool,Heat/Cool" &&
+      thermostatModeButtons
+        .filter((el) => el.classList.contains("active"))
+        .map((el) => el.dataset.mode)
+        .join(",") === "heat_cool" &&
+      thermostatModeButtons[3].getAttribute("aria-pressed") === "true" &&
+      thermostatModeButtons[0].getAttribute("aria-pressed") === "false" &&
+      thermostatModeButtons.every((el) => el.querySelector("svg.icon") !== null),
+    thermostatModeButtons.map((el) => el.outerHTML).join("")
+  );
+  const thermostatFanButton = thermostatRoot.querySelector(".fan-btn");
+  check(
+    "thermostat shows optional fan control with current mode",
+    thermostatFanButton?.getAttribute("aria-label") === "Fan mode: Auto" &&
+      thermostatFanButton?.querySelector("span")?.textContent === "Auto" &&
+      !thermostatFanButton?.classList.contains("fan-on"),
+    thermostatFanButton?.outerHTML
+  );
+
+  thermostatRoot.querySelector('.mode[data-mode="cool"]').click();
+  await tick();
+  check(
+    "thermostat mode button calls climate.set_hvac_mode",
+    thermostatCalls.length === 1 &&
+      thermostatCalls[0].domain === "climate" &&
+      thermostatCalls[0].service === "set_hvac_mode" &&
+      thermostatCalls[0].data.entity_id === "climate.living_room" &&
+      thermostatCalls[0].data.hvac_mode === "cool",
+    JSON.stringify(thermostatCalls)
+  );
+  thermostatRoot.querySelector('.mode[data-mode="heat_cool"]').click();
+  await tick();
+  check(
+    "thermostat active mode button does not call a service",
+    thermostatCalls.length === 1,
+    JSON.stringify(thermostatCalls)
+  );
+
+  thermostatEl.hass = makeThermostatHass({
+    state: "cool",
+    attributes: {
+      current_temperature: 76.4,
+      temperature: 72,
+      hvac_action: "cooling",
+      fan_mode: "auto",
+    },
+    aux: "off",
+    calls: thermostatCalls,
+  });
+  let currentThermostatRoot = thermostatEl.shadowRoot;
+  check(
+    "thermostat cool mode renders a single cool target",
+    currentThermostatRoot.querySelector("ha-card")?.dataset.mode === "cool" &&
+      currentThermostatRoot.querySelector("ha-card")?.dataset.status === "cooling" &&
+      currentThermostatRoot.querySelector(".hero-temp")?.textContent === "76.4°F" &&
+      currentThermostatRoot.querySelector(".pill.status")?.textContent === "Cooling" &&
+      !currentThermostatRoot.querySelector(".pill.aux") &&
+      currentThermostatRoot.querySelectorAll(".slider-handle").length === 1 &&
+      currentThermostatRoot.querySelector(".slider-handle")?.dataset.target === "single" &&
+      currentThermostatRoot.querySelector(".slider-handle")?.classList.contains("cool-target") &&
+      currentThermostatRoot.querySelector(".slider-handle")?.getAttribute("aria-label") ===
+        "Cool target" &&
+      currentThermostatRoot.querySelector(".dot-stat .stat-value")?.textContent === "72°F" &&
+      currentThermostatRoot.querySelector(".dot-stat")?.classList.contains("cool-target") &&
+      !currentThermostatRoot.querySelector(".slider-band") &&
+      currentThermostatRoot.querySelector('.mode.active')?.dataset.mode === "cool",
+    currentThermostatRoot.innerHTML.slice(0, 500)
+  );
+
+  const singleHandle = currentThermostatRoot.querySelector(".slider-handle");
+  singleHandle.focus();
+  singleHandle.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+  );
+  await tick();
+  check(
+    "thermostat keyboard adjusts a single target and calls set_temperature",
+    thermostatCalls.length === 2 &&
+      thermostatCalls[1].domain === "climate" &&
+      thermostatCalls[1].service === "set_temperature" &&
+      thermostatCalls[1].data.entity_id === "climate.living_room" &&
+      thermostatCalls[1].data.temperature === 73 &&
+      thermostatCalls[1].data.target_temp_low === undefined &&
+      thermostatCalls[1].data.target_temp_high === undefined &&
+      singleHandle.dataset.value === "73" &&
+      singleHandle.getAttribute("aria-valuenow") === "73" &&
+      singleHandle.getAttribute("aria-valuetext") === "73 °F" &&
+      currentThermostatRoot.querySelector(".dot-stat .stat-value")?.textContent === "73°F" &&
+      currentThermostatRoot.querySelector(".range-wrap")?.getAttribute("aria-label") ===
+        "Target temperature 73 °F",
+    JSON.stringify(thermostatCalls[1])
+  );
+
+  const fanCalls = [];
+  const fanEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({ calls: fanCalls })
+  );
+  await tick();
+  fanEl.shadowRoot.querySelector(".fan-btn").click();
+  await tick();
+  check(
+    "thermostat fan button cycles to next fan mode",
+    fanCalls.length === 1 &&
+      fanCalls[0].domain === "climate" &&
+      fanCalls[0].service === "set_fan_mode" &&
+      fanCalls[0].data.entity_id === "climate.living_room" &&
+      fanCalls[0].data.fan_mode === "on",
+    JSON.stringify(fanCalls)
+  );
+  fanEl.hass = makeThermostatHass({
+    attributes: { fan_mode: "on", hvac_action: "idle", current_temperature: 71.6 },
+    calls: fanCalls,
+  });
+  check(
+    "thermostat fan-on state styles the fan button",
+    fanEl.shadowRoot.querySelector(".fan-btn")?.classList.contains("fan-on") &&
+      fanEl.shadowRoot.querySelector(".fan-btn")?.getAttribute("aria-label") ===
+        "Fan mode: On" &&
+      fanEl.shadowRoot.querySelector(".pill.status")?.textContent === "Idle",
+    fanEl.shadowRoot.querySelector(".fan-btn")?.outerHTML
+  );
+  fanEl.shadowRoot.querySelector(".fan-btn").click();
+  await tick();
+  check(
+    "thermostat fan button wraps back to first fan mode",
+    fanCalls.length === 2 && fanCalls[1].data.fan_mode === "auto",
+    JSON.stringify(fanCalls)
+  );
+
+  const noFanEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({ fanModes: [], aux: "off" })
+  );
+  await tick();
+  check(
+    "thermostat hides fan control when fan_modes is empty",
+    !noFanEl.shadowRoot.querySelector(".fan-btn") &&
+      !noFanEl.shadowRoot.querySelector(".pill.aux"),
+    noFanEl.shadowRoot.innerHTML.slice(0, 300)
+  );
+
+  const heatEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "heat",
+      attributes: {
+        current_temperature: 66.4,
+        temperature: 70,
+        hvac_action: "heating",
+        fan_mode: "on",
+      },
+      aux: "off",
+    })
+  );
+  await tick();
+  check(
+    "thermostat heat mode renders a single warm target and fan on",
+    heatEl.shadowRoot.querySelector(".hero-temp")?.textContent === "66.4°F" &&
+      heatEl.shadowRoot.querySelector(".slider-handle")?.dataset.target === "single" &&
+      heatEl.shadowRoot.querySelector(".slider-handle")?.classList.contains("heat-target") &&
+      heatEl.shadowRoot.querySelector(".slider-handle")?.getAttribute("aria-label") ===
+        "Heat target" &&
+      heatEl.shadowRoot.querySelector(".dot-stat .stat-value")?.textContent === "70°F" &&
+      heatEl.shadowRoot.querySelector(".fan-btn")?.classList.contains("fan-on") &&
+      !heatEl.shadowRoot.querySelector(".pill.aux"),
+    heatEl.shadowRoot.innerHTML.slice(0, 400)
+  );
+
+  const switchAuxHass = makeThermostatHass({ aux: null });
+  switchAuxHass.states["switch.aux_strip"] = { state: "on", attributes: {} };
+  const switchAuxEl = makeThermostatCard(
+    { entity: "climate.living_room", aux_heat_entity: "switch.aux_strip" },
+    switchAuxHass
+  );
+  await tick();
+  check(
+    "thermostat aux pill supports switch entities",
+    switchAuxEl.shadowRoot.querySelector(".pill.aux")?.textContent.includes("Aux heat"),
+    switchAuxEl.shadowRoot.querySelector(".pills")?.outerHTML
+  );
+
+  const modeOrderEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      attributes: {
+        hvac_modes: ["auto", "cool", "off", "heat", "eco"],
+      },
+    })
+  );
+  await tick();
+  check(
+    "thermostat sorts known modes and humanizes unknown modes",
+    [...modeOrderEl.shadowRoot.querySelectorAll(".mode")]
+      .map((el) => el.dataset.mode)
+      .join(",") === "off,heat,cool,auto,eco" &&
+      modeOrderEl.shadowRoot.querySelector('.mode[data-mode="eco"] span')?.textContent ===
+        "Eco" &&
+      modeOrderEl.shadowRoot
+        .querySelector('.mode[data-mode="eco"]')
+        ?.classList.contains("mode-auto"),
+    [...modeOrderEl.shadowRoot.querySelectorAll(".mode")].map((el) => el.outerHTML).join("")
+  );
+
+  const dragCalls = [];
+  const dragEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({ calls: dragCalls })
+  );
+  await tick();
+  const dragRoot = dragEl.shadowRoot;
+  const dragTrack = dragRoot.querySelector(".slider-track");
+  dragTrack.getBoundingClientRect = () => ({
+    left: 100,
+    right: 300,
+    top: 0,
+    bottom: 8,
+    width: 200,
+    height: 8,
+    x: 100,
+    y: 0,
+    toJSON() {},
+  });
+  const lowHandle = dragRoot.querySelector('.slider-handle[data-target="low"]');
+  lowHandle.dispatchEvent(
+    new window.MouseEvent("pointerdown", { bubbles: true, clientX: 140, button: 0 })
+  );
+  window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 200 }));
+  check(
+    "thermostat pointer drag updates target live without calling service",
+    lowHandle.classList.contains("dragging") &&
+      lowHandle.dataset.value === "70" &&
+      lowHandle.style.left === "50%" &&
+      dragRoot.querySelector('.dot-stat[data-stat="low"] .stat-value')?.textContent ===
+        "70°F" &&
+      dragCalls.length === 0,
+    lowHandle.outerHTML
+  );
+  window.dispatchEvent(new window.MouseEvent("pointerup", { bubbles: true, clientX: 200 }));
+  await tick();
+  check(
+    "thermostat pointer release sends range targets",
+    !lowHandle.classList.contains("dragging") &&
+      dragCalls.length === 1 &&
+      dragCalls[0].domain === "climate" &&
+      dragCalls[0].service === "set_temperature" &&
+      dragCalls[0].data.entity_id === "climate.living_room" &&
+      dragCalls[0].data.target_temp_low === 70 &&
+      dragCalls[0].data.target_temp_high === 75 &&
+      dragCalls[0].data.temperature === undefined,
+    JSON.stringify(dragCalls)
+  );
+  window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 260 }));
+  check(
+    "thermostat drag listeners clean up on pointer release",
+    lowHandle.dataset.value === "70" && dragCalls.length === 1,
+    lowHandle.dataset.value
+  );
+
+  const rangeCalls = [];
+  const rangeEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({ calls: rangeCalls })
+  );
+  await tick();
+  const rangeLow = rangeEl.shadowRoot.querySelector('.slider-handle[data-target="low"]');
+  rangeLow.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "End", bubbles: true })
+  );
+  await tick();
+  check(
+    "thermostat range handle stays below the upper target",
+    rangeLow.dataset.value === "75" &&
+      rangeCalls.length === 1 &&
+      rangeCalls[0].service === "set_temperature" &&
+      rangeCalls[0].data.target_temp_low === 75 &&
+      rangeCalls[0].data.target_temp_high === 75,
+    JSON.stringify(rangeCalls)
+  );
+
+  const cleanupEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass()
+  );
+  await tick();
+  const cleanupRoot = cleanupEl.shadowRoot;
+  const cleanupTrack = cleanupRoot.querySelector(".slider-track");
+  cleanupTrack.getBoundingClientRect = () => ({
+    left: 0,
+    top: 0,
+    width: 200,
+    height: 8,
+    right: 200,
+    bottom: 8,
+    x: 0,
+    y: 0,
+    toJSON() {},
+  });
+  const cleanupHandle = cleanupRoot.querySelector('.slider-handle[data-target="low"]');
+  cleanupHandle.dispatchEvent(
+    new window.MouseEvent("pointerdown", { bubbles: true, clientX: 80, button: 0 })
+  );
+  cleanupEl.remove();
+  window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 120 }));
+  check(
+    "thermostat removes active drag listeners when disconnected",
+    cleanupHandle.dataset.value === "68" &&
+      cleanupRoot.querySelectorAll(".dragging").length === 0 &&
+      cleanupRoot.querySelector(".dot-stat .stat-value")?.textContent === "68°F",
+    cleanupHandle.outerHTML
+  );
+
+  const offEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "off",
+      attributes: { current_temperature: 71.6, hvac_action: "off" },
+      aux: "off",
+    })
+  );
+  await tick();
+  check(
+    "thermostat off mode keeps current temperature and shows System off",
+    offEl.shadowRoot.querySelector("ha-card")?.dataset.mode === "off" &&
+      offEl.shadowRoot.querySelector("ha-card")?.dataset.status === "off" &&
+      offEl.shadowRoot.querySelector(".hero-temp")?.textContent === "71.6°F" &&
+      offEl.shadowRoot.querySelector(".off-note")?.textContent.trim() === "System off" &&
+      !offEl.shadowRoot.querySelector(".range-wrap") &&
+      !offEl.shadowRoot.querySelector(".slider-handle") &&
+      offEl.shadowRoot.querySelector('.mode.active')?.dataset.mode === "off",
+    offEl.shadowRoot.innerHTML.slice(0, 400)
+  );
+
+  const missingEl = makeThermostatCard(
+    { entity: "climate.missing" },
+    makeThermostatHass()
+  );
+  await tick();
+  check(
+    "thermostat missing entity renders unavailable state",
+    missingEl.shadowRoot.querySelector(".hero-temp")?.classList.contains("unavailable") &&
+      missingEl.shadowRoot.querySelector(".hero-temp")?.textContent === "—" &&
+      missingEl.shadowRoot.querySelector(".hero-temp")?.getAttribute("aria-label") ===
+        "Current temperature unavailable" &&
+      missingEl.shadowRoot.querySelector(".pill.status")?.textContent === "Unavailable" &&
+      missingEl.shadowRoot.querySelector(".off-note")?.textContent.trim() === "Unavailable" &&
+      !missingEl.shadowRoot.querySelector(".slider-handle") &&
+      !missingEl.shadowRoot.querySelector(".controls"),
+    missingEl.shadowRoot.innerHTML.slice(0, 400)
+  );
+
+  const thermostatUnavailableEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({ state: "unavailable", calls: [] })
+  );
+  await tick();
+  const unavailableButtons = [
+    ...thermostatUnavailableEl.shadowRoot.querySelectorAll(".mode"),
+  ];
+  check(
+    "thermostat unavailable state disables mode buttons",
+    thermostatUnavailableEl.shadowRoot.querySelector(".pill.status")?.textContent ===
+      "Unavailable" &&
+      unavailableButtons.length === 4 &&
+      unavailableButtons.every((button) => button.disabled === true) &&
+      thermostatUnavailableEl.shadowRoot.querySelector(".fan-btn")?.disabled === true &&
+      thermostatUnavailableEl.shadowRoot.querySelector(".hero-temp")?.textContent === "—",
+    thermostatUnavailableEl.shadowRoot.innerHTML.slice(0, 400)
+  );
+  thermostatUnavailableEl.shadowRoot.querySelector(".mode")?.click();
+  check(
+    "thermostat unavailable mode click does not call a service",
+    thermostatUnavailableEl.hass.calls.length === 0,
+    JSON.stringify(thermostatUnavailableEl.hass.calls)
+  );
+
+  const celsiusCalls = [];
+  const celsiusEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "heat",
+      attributes: {
+        temperature_unit: "°C",
+        min_temp: 10,
+        max_temp: 30,
+        target_temp_step: 0.5,
+        current_temperature: 21.5,
+        temperature: 22,
+        hvac_modes: ["off", "heat"],
+        hvac_action: "heating",
+      },
+      fanModes: [],
+      aux: "off",
+      calls: celsiusCalls,
+    })
+  );
+  await tick();
+  const celsiusRoot = celsiusEl.shadowRoot;
+  const celsiusHandle = celsiusRoot.querySelector(".slider-handle");
+  check(
+    "thermostat Celsius values and scale are formatted",
+    celsiusRoot.querySelector(".hero-temp")?.textContent === "21.5°C" &&
+      celsiusRoot.querySelector(".dot-stat .stat-value")?.textContent === "22°C" &&
+      celsiusHandle?.getAttribute("aria-valuenow") === "22" &&
+      celsiusHandle?.getAttribute("aria-valuetext") === "22 °C" &&
+      [...celsiusRoot.querySelectorAll(".slider-scale span")]
+        .map((el) => el.textContent)
+        .join(",") === "10°,30°",
+    celsiusRoot.innerHTML.slice(0, 400)
+  );
+  celsiusHandle.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
+  );
+  await tick();
+  check(
+    "thermostat target step uses target_temp_step and sends decimal value",
+    celsiusCalls.length === 1 &&
+      celsiusCalls[0].service === "set_temperature" &&
+      celsiusCalls[0].data.temperature === 22.5 &&
+      celsiusHandle.dataset.value === "22.5" &&
+      celsiusHandle.getAttribute("aria-valuetext") === "22.5 °C" &&
+      celsiusRoot.querySelector(".dot-stat .stat-value")?.textContent === "22.5°C",
+    JSON.stringify(celsiusCalls)
+  );
+
+  const fallbackUnitHass = makeThermostatHass({
+    attributes: { temperature_unit: undefined, current_temperature: 20.4, temperature: 21 },
+    config: { unit_system: { temperature: "°C" } },
+  });
+  const fallbackUnitEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    fallbackUnitHass
+  );
+  await tick();
+  check(
+    "thermostat falls back to Home Assistant temperature unit",
+    fallbackUnitEl.shadowRoot.querySelector(".hero-temp")?.textContent === "20.4°C" &&
+      fallbackUnitEl.shadowRoot.querySelector(".hero-temp .unit")?.textContent === "°C",
+    fallbackUnitEl.shadowRoot.querySelector(".hero-temp")?.outerHTML
+  );
+
+  const thermostatEscapeEl = makeThermostatCard(
+    { entity: "climate.living_room", name: "<img src=x onerror=alert(1)>" },
+    makeThermostatHass()
+  );
+  await tick();
+  check(
+    "thermostat escapes configured name",
+    thermostatEscapeEl.shadowRoot.querySelector(".title")?.textContent ===
+      "<img src=x onerror=alert(1)>" &&
+      !thermostatEscapeEl.shadowRoot.querySelector(".title img") &&
+      !thermostatEscapeEl.shadowRoot.querySelector("img"),
+    thermostatEscapeEl.shadowRoot.querySelector(".title")?.outerHTML
+  );
+
+  const fallbackNameEl = makeThermostatCard(
+    { entity: "climate.missing", name: "" },
+    makeThermostatHass()
+  );
+  await tick();
+  check(
+    "thermostat falls back to entity ID when name is empty",
+    fallbackNameEl.shadowRoot.querySelector(".title")?.textContent === "climate.missing",
+    fallbackNameEl.shadowRoot.querySelector(".title")?.outerHTML
+  );
+
+  check(
+    "thermostat font style is injected only once",
+    document.querySelectorAll("#figment-thermostat-card-fonts").length === 1
+  );
+
 console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((err) => {
