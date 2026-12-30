@@ -3231,33 +3231,51 @@ function throws(fn) {
       !pRoot.querySelector(".modal-sub"),
     pRoot.innerHTML
   );
-  const purifierMarks = [...pRoot.querySelectorAll(".mark")].map((el) => el.textContent);
+  const purifierMarks = [...pRoot.querySelectorAll(".mark")];
+  const purifierCss = pRoot.querySelector("style").textContent;
   check(
-    "air purifier slider shows 0 25 50 75 100% marks and centered readout",
-    purifierMarks.join(",") === "0,25,50,75,100%" &&
-      /\.readout\s*\{[^}]*justify-content:\s*center/.test(
-        pRoot.querySelector("style").textContent
-      ),
-    JSON.stringify(purifierMarks)
+    "air purifier slider shows prominent 0 25 50 75 100% marks without readout",
+    purifierMarks.map((el) => el.textContent).join(",") === "0,25,50,75,100%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "50" &&
+      !pRoot.querySelector(".readout") &&
+      !purifierCss.includes(".readout") &&
+      /\.mark\s*\{[^}]*font-size:\s*0\.86rem[^}]*font-weight:\s*700/.test(purifierCss) &&
+      /\.mark\.active\s*\{[^}]*color:\s*var\(--primary-color/.test(purifierCss),
+    JSON.stringify(purifierMarks.map((el) => el.textContent))
   );
   const purifierSlider = pRoot.querySelector(".fan-slider");
   check(
-    "air purifier slider initialized from fan percentage",
-    purifierSlider?.value === "50" &&
-      pRoot.querySelector(".readout")?.textContent === "50%" &&
+    "air purifier slider initialized from snapped fan percentage",
+    purifierSlider?.getAttribute("step") === "25" &&
+      purifierSlider?.getAttribute("aria-valuetext") === "50%" &&
+      purifierSlider?.value === "50" &&
       pRoot.querySelector(".slider-fill")?.style.width === "50%" &&
       pRoot.querySelector(".slider-thumb")?.style.left === "50%",
-    pRoot.querySelector(".readout")?.textContent
+    `${purifierSlider?.value} ${purifierSlider?.getAttribute("aria-valuetext")}`
   );
-  purifierSlider.value = "75";
+  purifierSlider.value = "60";
   purifierSlider.dispatchEvent(new window.Event("input", { bubbles: true }));
   check(
-    "air purifier slider input updates readout without service call",
-    pRoot.querySelector(".readout")?.textContent === "75%" &&
+    "air purifier slider snaps down to closest setting on input without service call",
+    purifierSlider.value === "50" &&
+      purifierSlider.getAttribute("aria-valuetext") === "50%" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "50%" &&
+      pRoot.querySelector(".slider-thumb")?.style.left === "50%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "50" &&
+      purifierCalls.length === 1,
+    `${purifierSlider.value} ${pRoot.querySelector(".mark.active")?.textContent}`
+  );
+  purifierSlider.value = "74";
+  purifierSlider.dispatchEvent(new window.Event("input", { bubbles: true }));
+  check(
+    "air purifier slider snaps up to closest setting on input",
+    purifierSlider.value === "75" &&
+      purifierSlider.getAttribute("aria-valuetext") === "75%" &&
       pRoot.querySelector(".slider-fill")?.style.width === "75%" &&
       pRoot.querySelector(".slider-thumb")?.style.left === "75%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "75" &&
       purifierCalls.length === 1,
-    pRoot.querySelector(".readout")?.textContent
+    `${purifierSlider.value} ${pRoot.querySelector(".mark.active")?.textContent}`
   );
   purifierSlider.dispatchEvent(new window.Event("change", { bubbles: true }));
   await tick();
@@ -3296,14 +3314,72 @@ function throws(fn) {
       pRoot.querySelector(".primary-value")?.textContent === "38µg/m³" &&
       pRoot.querySelector(".filter-value")?.textContent === "15%" &&
       pRoot.querySelector(".metric-secondary")?.dataset.tone === "warning" &&
-      pRoot.querySelector("ha-card").style.getPropertyValue("--accent-a") === "#ff9800" &&
-      pRoot.querySelector(".fan-slider")?.value === "40",
+      pRoot.querySelector("ha-card").style.getPropertyValue("--accent-a") === "#ff9800",
     pRoot.innerHTML
+  );
+  check(
+    "air purifier slider ignores stale hass state while change is pending",
+    pRoot.querySelector(".fan-slider")?.value === "75" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "75%" &&
+      pRoot.querySelector(".slider-thumb")?.style.left === "75%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "75",
+    `${pRoot.querySelector(".fan-slider")?.value} ${pRoot.querySelector(".mark.active")?.textContent}`
+  );
+
+  purifierEl.hass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "on",
+        attributes: { friendly_name: "Living Room Purifier", percentage: 75 },
+      },
+      "sensor.living_room_pm25": {
+        state: "38",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "15",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  check(
+    "air purifier slider clears pending once hass reports the requested value",
+    pRoot.querySelector(".fan-slider")?.value === "75" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "75%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "75",
+    `${pRoot.querySelector(".fan-slider")?.value} ${pRoot.querySelector(".mark.active")?.textContent}`
+  );
+
+  purifierEl.hass = makePurifierHass({
+    calls: purifierCalls,
+    states: {
+      "fan.living_room_purifier": {
+        state: "on",
+        attributes: { friendly_name: "Living Room Purifier", percentage: 40 },
+      },
+      "sensor.living_room_pm25": {
+        state: "38",
+        attributes: { unit_of_measurement: "µg/m³" },
+      },
+      "sensor.living_room_filter": {
+        state: "15",
+        attributes: { unit_of_measurement: "%" },
+      },
+    },
+  });
+  check(
+    "air purifier slider follows snapped hass percentage after pending clears",
+    pRoot.querySelector(".fan-slider")?.value === "50" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "50%" &&
+      pRoot.querySelector(".slider-thumb")?.style.left === "50%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "50",
+    `${pRoot.querySelector(".fan-slider")?.value} ${pRoot.querySelector(".mark.active")?.textContent}`
   );
 
   const focusedSlider = pRoot.querySelector(".fan-slider");
   focusedSlider.focus();
-  focusedSlider.value = "85";
+  focusedSlider.value = "100";
   focusedSlider.dispatchEvent(new window.Event("input", { bubbles: true }));
   purifierEl.hass = makePurifierHass({
     calls: purifierCalls,
@@ -3325,9 +3401,12 @@ function throws(fn) {
   check(
     "air purifier hass update preserves in-progress slider input while focused",
     pRoot.activeElement === focusedSlider &&
-      focusedSlider.value === "85" &&
-      pRoot.querySelector(".readout")?.textContent === "85%",
-    `${focusedSlider.value} ${pRoot.querySelector(".readout")?.textContent}`
+      focusedSlider.value === "100" &&
+      focusedSlider.getAttribute("aria-valuetext") === "100%" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "100%" &&
+      pRoot.querySelector(".slider-thumb")?.style.left === "100%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "100%",
+    `${focusedSlider.value} ${pRoot.querySelector(".mark.active")?.textContent}`
   );
   focusedSlider.blur();
   purifierEl.hass = makePurifierHass({
@@ -3348,9 +3427,12 @@ function throws(fn) {
     },
   });
   check(
-    "air purifier slider syncs to state again after blur",
-    focusedSlider.value === "40" && pRoot.querySelector(".readout")?.textContent === "40%",
-    `${focusedSlider.value} ${pRoot.querySelector(".readout")?.textContent}`
+    "air purifier slider syncs to snapped state again after blur",
+    focusedSlider.value === "50" &&
+      pRoot.querySelector(".slider-fill")?.style.width === "50%" &&
+      pRoot.querySelector(".slider-thumb")?.style.left === "50%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "50",
+    `${focusedSlider.value} ${pRoot.querySelector(".mark.active")?.textContent}`
   );
 
   pRoot.querySelector(".done").click();
@@ -3415,8 +3497,9 @@ function throws(fn) {
   check(
     "air purifier off fan slider starts at 0 when percentage missing",
     pRoot.querySelector(".fan-slider")?.value === "0" &&
-      pRoot.querySelector(".readout")?.textContent === "0%",
-    pRoot.querySelector(".readout")?.textContent
+      pRoot.querySelector(".slider-fill")?.style.width === "0%" &&
+      pRoot.querySelector(".mark.active")?.textContent === "0",
+    pRoot.querySelector(".fan-slider")?.value
   );
   pRoot.querySelector(".overlay").click();
 

@@ -28,7 +28,7 @@ The visual editor exposes the same options. Numeric sensor states are rounded to
 ## Behaviour
 
 - Tap anywhere on the card to toggle the fan (`fan.toggle`).
-- Tap the sliders button in the top left corner to open the fan power popup. The slider runs from 0 to 100% and sends `fan.set_percentage` when released. Tap **Done** or the backdrop to close it.
+- Tap the sliders button in the top left corner to open the fan power popup. The slider snaps to 0, 25, 50, 75, or 100%, whichever is closest, and sends `fan.set_percentage` when released. The bar and highlighted mark show the current setting. Tap **Done** or the backdrop to close it.
 - While the fan is on, the card tint follows the air quality reading: up to 35 is good, up to 75 is moderate, and above 75 is poor. When the fan is off the card uses a neutral tint.
 - Filter life turns warning-colored at 20% or lower.
 - In the sections view the card starts 2 rows high and 12 columns wide. At one row high it switches to a compact horizontal layout, and it adapts its spacing for narrow 2-column widths.
