@@ -9490,6 +9490,13 @@ ha-card {
   .slider-handle.dragging {
     cursor: grabbing;
   }
+  .slider-handle.dragging,
+  .slider-handle.adjusting {
+    z-index: 3;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--target-color) 22%, transparent),
+      0 3px 9px rgba(0, 0, 0, 0.55);
+  }
   .slider-handle::after {
     content: "";
     position: absolute;
@@ -9497,6 +9504,70 @@ ha-card {
     border-radius: 50%;
     background: var(--ha-card-background, var(--card-background-color, #fff));
     opacity: 0.88;
+  }
+  .target-popup {
+    --target-color: var(--warm);
+    --popup-bg: color-mix(
+      in srgb,
+      var(--target-color) 22%,
+      var(--ha-card-background, var(--card-background-color, #fff))
+    );
+    --popup-border: color-mix(in srgb, var(--target-color) 55%, transparent);
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% + 14px);
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 3px 9px 2px;
+    border-radius: 10px;
+    border: 1px solid var(--popup-border);
+    background: var(--popup-bg);
+    color: var(--target-color);
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.38),
+      inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
+    font-family: ${FONT_STACK3};
+    line-height: 0.85;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .target-popup.cool-target {
+    --target-color: var(--cool);
+  }
+  .target-popup.visible {
+    opacity: 1;
+    visibility: visible;
+  }
+  .target-popup .value {
+    font-size: 1.6rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .target-popup .unit {
+    margin-left: 2px;
+    font-size: 0.42em;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--secondary-text-color, #727272);
+  }
+  .target-popup::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 9px;
+    height: 9px;
+    transform: translateX(-50%) rotate(45deg);
+    border-radius: 0 0 2px 0;
+    background: var(--popup-bg);
+    border-right: 1px solid var(--popup-border);
+    border-bottom: 1px solid var(--popup-border);
   }
   .current-dot {
     position: absolute;
@@ -9535,6 +9606,9 @@ ha-card {
   }
   .dot-stat.edge-high {
     transform: translateX(calc(-100% + 14px));
+  }
+  .dot-stat.popup-open {
+    opacity: 0;
   }
   .stat-value {
     font-family: ${FONT_STACK3};
@@ -9758,12 +9832,15 @@ ha-card {
       this._view = null;
       this._live = null;
       this._drag = null;
+      this._popupTimer = null;
+      this._activePopup = null;
       this._onPointerMove = this._handlePointerMove.bind(this);
       this._onPointerEnd = this._handlePointerEnd.bind(this);
       this._onPointerCancel = this._handlePointerEnd.bind(this);
       this.shadowRoot.addEventListener("click", (event) => this._handleClick(event));
       this.shadowRoot.addEventListener("keydown", (event) => this._handleKeyDown(event));
       this.shadowRoot.addEventListener("pointerdown", (event) => this._handlePointerDown(event));
+      this.shadowRoot.addEventListener("focusout", (event) => this._handleFocusOut(event));
       this._render();
     }
     setConfig(config) {
@@ -9784,6 +9861,7 @@ ha-card {
         return value.trim();
       };
       this._clearDrag();
+      this._hideActivePopup();
       this._config = {
         entity,
         name: config.name == null ? "" : String(config.name),
@@ -9805,6 +9883,7 @@ ha-card {
     }
     disconnectedCallback() {
       this._clearDrag();
+      this._hideActivePopup();
     }
     getCardSize() {
       return 6;
@@ -10000,19 +10079,26 @@ ha-card {
         aria-valuemin="${escapeHtml10(view.min)}" aria-valuemax="${escapeHtml10(view.max)}"
         aria-valuenow="${escapeHtml10(target.value)}" aria-valuetext="${escapeHtml10(valueText)}"></div>
     `;
+      const popup = `
+      <div class="target-popup ${toneClass}" data-popup="${escapeHtml10(target.key)}" style="left: ${pct}" aria-hidden="true">
+        <span class="value">${escapeHtml10(target.labelText)}${unit}</span>
+      </div>
+    `;
       const stat = `
       <div class="dot-stat ${toneClass}${edgeClass}" data-stat="${escapeHtml10(target.key)}" style="left: ${pct}">
         <span class="stat-value">${escapeHtml10(target.labelText)}${unit}</span>
       </div>
     `;
-      return { handle, stat };
+      return { handle, popup, stat };
     }
     _rangeMarkup(view) {
       const handles = [];
+      const popups = [];
       const stats = [];
       for (const target of view.targets) {
         const markup = this._targetMarkup(target, view);
         handles.push(markup.handle);
+        popups.push(markup.popup);
         stats.push(markup.stat);
       }
       let band = "";
@@ -10028,6 +10114,7 @@ ha-card {
           ${band}
           ${currentDot}
           ${handles.join("")}
+          ${popups.join("")}
         </div>
         <div class="dot-stats">${stats.join("")}</div>
         <div class="slider-scale" aria-hidden="true">
@@ -10109,9 +10196,13 @@ ha-card {
         return;
       }
       if (!this._config) {
+        this._clearPopupTimer();
+        this._activePopup = null;
         this.shadowRoot.innerHTML = "";
         return;
       }
+      this._clearPopupTimer();
+      this._activePopup = null;
       const view = this._buildView();
       this._view = view;
       this._live = {
@@ -10175,6 +10266,51 @@ ha-card {
     _handleFor(target) {
       return this.shadowRoot.querySelector(`.slider-handle[data-target="${target}"]`);
     }
+    _popupFor(target) {
+      return this.shadowRoot.querySelector(`.target-popup[data-popup="${target}"]`);
+    }
+    _statFor(target) {
+      return this.shadowRoot.querySelector(`.dot-stat[data-stat="${target}"]`);
+    }
+    _clearPopupTimer() {
+      if (this._popupTimer !== null) {
+        clearTimeout(this._popupTimer);
+        this._popupTimer = null;
+      }
+    }
+    _showPopup(target) {
+      if (!target) {
+        return;
+      }
+      this._clearPopupTimer();
+      if (this._activePopup && this._activePopup !== target) {
+        this._hidePopup(this._activePopup);
+      }
+      const popup = this._popupFor(target);
+      if (!popup) {
+        return;
+      }
+      popup.classList.add("visible");
+      this._statFor(target)?.classList.add("popup-open");
+      this._activePopup = target;
+    }
+    _hidePopup(target = this._activePopup) {
+      if (!target) {
+        return;
+      }
+      this._popupFor(target)?.classList.remove("visible");
+      this._statFor(target)?.classList.remove("popup-open");
+      this._handleFor(target)?.classList.remove("adjusting");
+      if (this._activePopup === target) {
+        this._activePopup = null;
+      }
+    }
+    _hideActivePopup() {
+      this._clearPopupTimer();
+      if (this._activePopup) {
+        this._hidePopup(this._activePopup);
+      }
+    }
     _currentTargetValues() {
       const values = {};
       for (const handle of this.shadowRoot.querySelectorAll(".slider-handle")) {
@@ -10221,13 +10357,22 @@ ha-card {
       handle.dataset.value = String(value);
       handle.setAttribute("aria-valuenow", String(value));
       handle.setAttribute("aria-valuetext", `${label}${live.unit ? ` ${live.unit}` : ""}`);
-      const stat = this.shadowRoot.querySelector(`.dot-stat[data-stat="${target}"]`);
+      const valueMarkup = `${escapeHtml10(label)}${live.unit ? `<span class="unit">${escapeHtml10(live.unit)}</span>` : ""}`;
+      const popup = this._popupFor(target);
+      if (popup) {
+        popup.style.left = `${pct}%`;
+        const popupValue = popup.querySelector(".value");
+        if (popupValue) {
+          popupValue.innerHTML = valueMarkup;
+        }
+      }
+      const stat = this._statFor(target);
       if (stat) {
         stat.style.left = `${pct}%`;
         this._setEdgeClass(stat, pct);
         const valueEl = stat.querySelector(".stat-value");
         if (valueEl) {
-          valueEl.innerHTML = `${escapeHtml10(label)}${live.unit ? `<span class="unit">${escapeHtml10(live.unit)}</span>` : ""}`;
+          valueEl.innerHTML = valueMarkup;
         }
       }
       this._updateBandAndLabel();
@@ -10305,6 +10450,7 @@ ha-card {
         initial: this._currentTargetValues()
       };
       handle.classList.add("dragging");
+      this._showPopup(handle.dataset.target);
       handle.focus?.();
       try {
         handle.setPointerCapture?.(event.pointerId);
@@ -10345,7 +10491,6 @@ ha-card {
         handle?.releasePointerCapture?.(this._drag.pointerId);
       } catch {
       }
-      handle?.classList.remove("dragging");
       this._clearDrag();
       const current = this._currentTargetValues();
       if (JSON.stringify(current) !== JSON.stringify(initial)) {
@@ -10358,9 +10503,21 @@ ha-card {
       win?.removeEventListener("pointerup", this._onPointerEnd);
       win?.removeEventListener("pointercancel", this._onPointerCancel);
       if (this._drag) {
-        const handle = this._handleFor(this._drag.key);
-        handle?.classList.remove("dragging");
+        const key = this._drag.key;
         this._drag = null;
+        this._handleFor(key)?.classList.remove("dragging");
+        this._hidePopup(key);
+      }
+    }
+    _handleFocusOut(event) {
+      const handle = event.target?.closest?.(".slider-handle");
+      if (!handle || this._drag) {
+        return;
+      }
+      const target = handle.dataset.target;
+      if (target && target === this._activePopup) {
+        this._clearPopupTimer();
+        this._hidePopup(target);
       }
     }
     _handleKeyDown(event) {
@@ -10401,6 +10558,12 @@ ha-card {
         return;
       }
       this._updateLiveTarget(target, next);
+      handle.classList.add("adjusting");
+      this._showPopup(target);
+      this._popupTimer = setTimeout(() => {
+        this._popupTimer = null;
+        this._hidePopup(target);
+      }, 1200);
       this._sendTargets();
     }
   };
