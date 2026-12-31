@@ -4253,6 +4253,69 @@ function throws(fn) {
     JSON.stringify(clampCalls[1])
   );
 
+  const autoRangeCalls = [];
+  const autoRangeEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "auto",
+      attributes: {
+        hvac_modes: ["off", "heat", "cool", "auto"],
+        hvac_action: "heating",
+      },
+      calls: autoRangeCalls,
+    })
+  );
+  await tick();
+  const autoRangeRoot = autoRangeEl.shadowRoot;
+  check(
+    "thermostat auto mode shows both heat and cool targets when range setpoints are present",
+    autoRangeRoot.querySelector('.mode.active')?.dataset.mode === "auto" &&
+      autoRangeRoot.querySelectorAll(".setpoint").length === 2 &&
+      autoRangeRoot.querySelector('.setpoint[data-select="low"] .setpoint-value')
+        ?.textContent === "68°F" &&
+      autoRangeRoot.querySelector('.setpoint[data-select="high"] .setpoint-value')
+        ?.textContent === "75°F" &&
+      autoRangeRoot.querySelector(".range-wrap")?.dataset.adjust === "heat" &&
+      autoRangeRoot.querySelectorAll(".slider-handle").length === 2,
+    autoRangeRoot.innerHTML.slice(0, 500)
+  );
+  autoRangeRoot.querySelector('.setpoint[data-select="high"]').click();
+  autoRangeRoot.querySelector(".step-btn.plus").click();
+  await tick();
+  check(
+    "thermostat auto range step buttons send both range targets",
+    autoRangeCalls.length === 1 &&
+      autoRangeCalls[0].service === "set_temperature" &&
+      autoRangeCalls[0].data.target_temp_low === 68 &&
+      autoRangeCalls[0].data.target_temp_high === 76 &&
+      autoRangeCalls[0].data.temperature === undefined,
+    JSON.stringify(autoRangeCalls[0])
+  );
+
+  const autoSingleEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({
+      state: "auto",
+      attributes: {
+        hvac_modes: ["off", "heat", "cool", "auto"],
+        target_temp_low: undefined,
+        target_temp_high: undefined,
+        temperature: 71,
+        hvac_action: "idle",
+      },
+      aux: "off",
+    })
+  );
+  await tick();
+  check(
+    "thermostat auto mode falls back to a single target without range setpoints",
+    autoSingleEl.shadowRoot.querySelectorAll(".setpoint").length === 1 &&
+      autoSingleEl.shadowRoot.querySelector(".setpoint")?.dataset.select === "single" &&
+      autoSingleEl.shadowRoot.querySelector(".setpoint-value")?.textContent === "71°F" &&
+      autoSingleEl.shadowRoot.querySelector('.slider-handle[data-target="single"]') !== null,
+    autoSingleEl.shadowRoot.innerHTML.slice(0, 500)
+  );
+
   const offEl = makeThermostatCard(
     { entity: "climate.living_room" },
     makeThermostatHass({

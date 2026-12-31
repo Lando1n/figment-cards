@@ -9975,7 +9975,7 @@ ha-card {
       const targets = [];
       let rangeMode = "none";
       if (!unavailable && activeMode !== "off") {
-        if (activeMode === "heat_cool" && lowRaw !== null && highRaw !== null) {
+        if ((activeMode === "heat_cool" || activeMode === "auto") && lowRaw !== null && highRaw !== null) {
           rangeMode = "range";
           targets.push(this._target("low", "Heat target", "Heat", "warm", lowRaw, min, max));
           targets.push(this._target("high", "Cool target", "Cool", "cool", highRaw, min, max));
