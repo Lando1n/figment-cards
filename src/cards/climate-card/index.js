@@ -177,6 +177,16 @@ class ClimateCard extends HTMLElement {
   connectedCallback() {
     this._render();
     this._observeHeight();
+    if (document.fonts?.load) {
+      document.fonts
+        .load('500 1em "Barlow Condensed"')
+        .then(() => {
+          if (this.isConnected) {
+            this._fitName();
+          }
+        })
+        .catch(() => {});
+    }
   }
 
   disconnectedCallback() {
@@ -209,14 +219,46 @@ class ClimateCard extends HTMLElement {
 
   _observeHeight() {
     this._updateHeightMode(this.clientHeight);
+    this._fitName();
     if (this._resizeObserver || typeof ResizeObserver === "undefined") {
       return;
     }
     this._resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[entries.length - 1];
       this._updateHeightMode(entry?.contentRect?.height ?? this.clientHeight);
+      this._fitName();
     });
     this._resizeObserver.observe(this);
+  }
+
+  _fitName() {
+    const nameEl = this.shadowRoot?.querySelector(".name");
+    if (!nameEl) {
+      return;
+    }
+    nameEl.style.removeProperty("--name-scale");
+    if (this.dataset.height === "short") {
+      return;
+    }
+    const maxWidth = parseFloat(getComputedStyle(nameEl).maxWidth);
+    if (!Number.isFinite(maxWidth) || maxWidth <= 0) {
+      return;
+    }
+    const words = [...nameEl.querySelectorAll(".word")];
+    if (words.length === 0) {
+      return;
+    }
+    let scale = 1;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const widestWord = Math.max(
+        ...words.map((word) => word.getBoundingClientRect().width)
+      );
+      if (widestWord <= maxWidth + 0.01) {
+        break;
+      }
+      scale *= (maxWidth / widestWord) * 0.995;
+      nameEl.style.setProperty("--name-scale", String(scale));
+    }
   }
 
   _area() {
@@ -312,6 +354,10 @@ class ClimateCard extends HTMLElement {
       : [];
 
     const name = this._displayName();
+    const nameWords = String(name).trim().split(/\s+/).filter(Boolean);
+    const nameMarkup = nameWords.length
+      ? nameWords.map((word) => `<span class="word">${escapeHtml(word)}</span>`).join(" ")
+      : escapeHtml(name);
     const areaIcon = this._area()?.icon;
     const areaIconMarkup =
       typeof areaIcon === "string" && areaIcon.trim()
@@ -387,20 +433,25 @@ class ClimateCard extends HTMLElement {
           min-width: 0;
         }
         .name {
+          --name-font: clamp(0.95rem, 9.5cqw, 3.15rem);
+          --name-width-em: 3.8;
           display: -webkit-box;
           min-width: 0;
-          max-width: 3.8em;
+          max-width: calc(var(--name-font) * var(--name-width-em));
           overflow: hidden;
           -webkit-box-orient: vertical;
           -webkit-line-clamp: 2;
-          overflow-wrap: anywhere;
+          overflow-wrap: normal;
           font-family: ${FONT_STACK};
-          font-size: clamp(0.95rem, 9.5cqw, 3.15rem);
+          font-size: calc(var(--name-font) * var(--name-scale, 1));
           font-weight: 500;
           line-height: 0.82;
           letter-spacing: 0.005em;
           text-transform: uppercase;
           text-wrap: balance;
+        }
+        .name .word {
+          white-space: nowrap;
         }
         .metrics {
           display: flex;
@@ -531,7 +582,7 @@ class ClimateCard extends HTMLElement {
             --mdc-icon-size: 152px;
           }
           .name {
-            max-width: 4em;
+            --name-width-em: 4;
           }
           .metrics {
             gap: 4px;
@@ -552,7 +603,7 @@ class ClimateCard extends HTMLElement {
             --mdc-icon-size: 120px;
           }
           .name {
-            max-width: 4em;
+            --name-width-em: 4;
           }
           .unit {
             margin-left: 1px;
@@ -572,8 +623,8 @@ class ClimateCard extends HTMLElement {
           --mdc-icon-size: 144px;
         }
         :host([data-height="medium"]) .name {
-          max-width: 4em;
-          font-size: clamp(1.05rem, 6.5cqw, 2.5rem);
+          --name-font: clamp(1.05rem, 6.5cqw, 2.5rem);
+          --name-width-em: 4;
         }
         :host([data-height="medium"]) .metrics {
           gap: 4px;
@@ -706,7 +757,7 @@ class ClimateCard extends HTMLElement {
         </div>
         <div class="body">
           <div class="identity">
-            <span class="name">${escapeHtml(name)}</span>
+            <span class="name">${nameMarkup}</span>
           </div>
           ${ordered.length
             ? `<div class="metrics${ordered.length === 1 ? " single" : ""}">${metrics}</div>`
@@ -714,6 +765,7 @@ class ClimateCard extends HTMLElement {
         </div>
       </ha-card>
     `;
+    this._fitName();
   }
 }
 

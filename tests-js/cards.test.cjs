@@ -1310,6 +1310,66 @@ function throws(fn) {
     "missing fixed metric sizes"
   );
 
+  const apostropheEl = makeClimateCard(
+    { ...climateConfig, name: "Children's Bedroom" },
+    climateHass
+  );
+  const apostropheName = apostropheEl.shadowRoot.querySelector(".name");
+  const apostropheWords = [...apostropheName.querySelectorAll(".word")];
+  check(
+    "climate keeps apostrophe words intact",
+    apostropheName.textContent === "Children's Bedroom" &&
+      apostropheWords.length === 2 &&
+      apostropheWords.map((word) => word.textContent).join(" ") === "Children's Bedroom" &&
+      !climateCss.includes("overflow-wrap: anywhere") &&
+      /\.name\s+\.word\s*\{[^}]*white-space:\s*nowrap/.test(climateCss),
+    apostropheEl.shadowRoot.innerHTML
+  );
+
+  const originalGetComputedStyle = window.getComputedStyle;
+  const fitEl = makeClimateCard(
+    { ...climateConfig, name: "Children's Bedroom" },
+    climateHass
+  );
+  const fitName = fitEl.shadowRoot.querySelector(".name");
+  const fitWords = [...fitName.querySelectorAll(".word")];
+  const scaledWidth = (baseWidth) => () => {
+    const scale = parseFloat(fitName.style.getPropertyValue("--name-scale")) || 1;
+    return { width: baseWidth * scale };
+  };
+  fitWords[0].getBoundingClientRect = scaledWidth(120);
+  fitWords[1].getBoundingClientRect = scaledWidth(80);
+  window.getComputedStyle = (target, pseudo) => {
+    if (target === fitName) {
+      return { maxWidth: "100px" };
+    }
+    return originalGetComputedStyle.call(window, target, pseudo);
+  };
+  fitEl._fitName();
+  check(
+    "climate shrinks an overlong word to fit instead of splitting it",
+    Math.abs(parseFloat(fitName.style.getPropertyValue("--name-scale")) - 100 / 120) < 0.02,
+    fitName.style.getPropertyValue("--name-scale")
+  );
+  fitWords[0].getBoundingClientRect = scaledWidth(90);
+  fitEl._fitName();
+  check(
+    "climate leaves fitting names at full size",
+    fitName.style.getPropertyValue("--name-scale") === "",
+    fitName.style.getPropertyValue("--name-scale")
+  );
+  fitWords[0].getBoundingClientRect = scaledWidth(120);
+  fitEl.dataset.height = "short";
+  fitEl._fitName();
+  check(
+    "climate short layout resets name scaling",
+    fitName.style.getPropertyValue("--name-scale") === "",
+    fitName.style.getPropertyValue("--name-scale")
+  );
+  window.getComputedStyle = originalGetComputedStyle;
+  fitEl.remove();
+  apostropheEl.remove();
+
   const originalResizeObserver = window.ResizeObserver;
   let climateResizeCallback = null;
   let climateResizeDisconnected = false;
