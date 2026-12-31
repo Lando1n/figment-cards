@@ -3817,45 +3817,67 @@ function throws(fn) {
       !thermostatRoot.querySelector(".hero-temp").textContent.includes("Current"),
     thermostatRoot.querySelector(".hero")?.innerHTML
   );
-  const thermostatStats = [...thermostatRoot.querySelectorAll(".dot-stat .stat-value")].map(
-    (el) => el.textContent
-  );
+  const thermostatSetpoints = [...thermostatRoot.querySelectorAll(".setpoint")];
   check(
-    "thermostat heat/cool shows setpoint stats under the range dots",
-    thermostatStats.join(",") === "68°F,75°F" &&
-      [...thermostatRoot.querySelectorAll(".dot-stat")].map((el) => el.dataset.stat).join(",") ===
-        "low,high" &&
+    "thermostat heat/cool shows selectable heat and cool targets beside the hero",
+    thermostatSetpoints.length === 2 &&
+      thermostatSetpoints[0].dataset.select === "low" &&
+      thermostatSetpoints[1].dataset.select === "high" &&
+      thermostatSetpoints[0].querySelector(".setpoint-label")?.textContent === "Heat" &&
+      thermostatSetpoints[1].querySelector(".setpoint-label")?.textContent === "Cool" &&
+      thermostatSetpoints[0].querySelector(".setpoint-value")?.textContent === "68°F" &&
+      thermostatSetpoints[1].querySelector(".setpoint-value")?.textContent === "75°F" &&
+      thermostatSetpoints[0].classList.contains("heat-target") &&
+      thermostatSetpoints[0].classList.contains("heat-side") &&
+      thermostatSetpoints[1].classList.contains("cool-target") &&
+      thermostatSetpoints[1].classList.contains("cool-side") &&
+      thermostatSetpoints[0].classList.contains("selected") &&
+      thermostatSetpoints[1].classList.contains("selected") === false &&
+      thermostatSetpoints[0].getAttribute("aria-pressed") === "true" &&
+      thermostatSetpoints[1].getAttribute("aria-pressed") === "false" &&
+      thermostatSetpoints[0].getAttribute("aria-label") === "Heat target 68 °F" &&
+      thermostatSetpoints[1].getAttribute("aria-label") === "Cool target 75 °F" &&
+      thermostatRoot.querySelector(".setpoint-row > .hero")?.querySelector(".hero-temp")
+        ?.textContent === "66.4°F" &&
       thermostatRoot.querySelector(".slider-band")?.style.left === "40%" &&
       thermostatRoot.querySelector(".slider-band")?.style.width === "35%" &&
       thermostatRoot.querySelector(".current-dot")?.style.left === "32%" &&
       thermostatRoot.querySelector(".current-dot")?.getAttribute("title") ===
         "Current temperature 66.4°F",
-    JSON.stringify(thermostatStats)
+    thermostatSetpoints.map((el) => el.outerHTML).join("")
   );
   const thermostatHandles = [...thermostatRoot.querySelectorAll(".slider-handle")];
   check(
-    "thermostat range handles expose target values and labels",
+    "thermostat range dots are passive visual markers",
     thermostatHandles.length === 2 &&
+      thermostatHandles.every((el) => el.tagName === "SPAN" && el.getAttribute("aria-hidden") === "true") &&
+      thermostatHandles.every((el) => !el.hasAttribute("role") && !el.hasAttribute("tabindex")) &&
       thermostatHandles[0].dataset.target === "low" &&
       thermostatHandles[1].dataset.target === "high" &&
-      thermostatHandles[0].getAttribute("aria-label") === "Heat target" &&
-      thermostatHandles[1].getAttribute("aria-label") === "Cool target" &&
-      thermostatHandles[0].getAttribute("aria-valuenow") === "68" &&
-      thermostatHandles[1].getAttribute("aria-valuenow") === "75" &&
-      thermostatHandles[0].getAttribute("aria-valuetext") === "68 °F" &&
-      thermostatHandles[1].getAttribute("aria-valuetext") === "75 °F" &&
-      thermostatHandles[0].getAttribute("aria-valuemin") === "60" &&
-      thermostatHandles[1].getAttribute("aria-valuemax") === "80" &&
-      thermostatRoot.querySelector(".range-wrap")?.getAttribute("aria-label").includes(
-        "Scale 60 to 80 °F"
-      ) &&
-      thermostatRoot
-        .querySelector('.target-popup[data-popup="low"]')
-        ?.classList.contains("heat-target") &&
-      thermostatRoot
-        .querySelector('.target-popup[data-popup="high"]')
-        ?.classList.contains("cool-target"),
+      thermostatHandles[0].dataset.value === "68" &&
+      thermostatHandles[1].dataset.value === "75" &&
+      thermostatHandles[0].classList.contains("heat-target") &&
+      thermostatHandles[1].classList.contains("cool-target") &&
+      thermostatHandles[0].classList.contains("active-marker") &&
+      !thermostatHandles[1].classList.contains("active-marker") &&
+      !thermostatRoot.querySelector(".target-popup") &&
+      !thermostatRoot.querySelector(".dot-stat"),
     thermostatHandles.map((el) => el.outerHTML).join("")
+  );
+  const thermostatStepButtons = [...thermostatRoot.querySelectorAll(".step-btn")];
+  check(
+    "thermostat bar has round minus and plus buttons for the selected target",
+    thermostatStepButtons.length === 2 &&
+      thermostatStepButtons[0].classList.contains("minus") &&
+      thermostatStepButtons[1].classList.contains("plus") &&
+      thermostatStepButtons[0].dataset.step === "-1" &&
+      thermostatStepButtons[1].dataset.step === "1" &&
+      thermostatStepButtons[0].getAttribute("aria-label") === "Decrease heat target" &&
+      thermostatStepButtons[1].getAttribute("aria-label") === "Increase heat target" &&
+      thermostatStepButtons.every((el) => el.querySelector("svg.icon") !== null) &&
+      thermostatRoot.querySelector(".range-wrap")?.dataset.adjust === "heat" &&
+      thermostatRoot.querySelector(".bar-control > .step-btn.minus + .bar-center + .step-btn.plus"),
+    thermostatStepButtons.map((el) => el.outerHTML).join("")
   );
   const thermostatScale = [...thermostatRoot.querySelectorAll(".slider-scale span")].map(
     (el) => el.textContent
@@ -3922,7 +3944,7 @@ function throws(fn) {
   });
   let currentThermostatRoot = thermostatEl.shadowRoot;
   check(
-    "thermostat cool mode renders a single cool target",
+    "thermostat cool mode renders a single selected cool target on the right",
     currentThermostatRoot.querySelector("ha-card")?.dataset.mode === "cool" &&
       currentThermostatRoot.querySelector("ha-card")?.dataset.status === "cooling" &&
       currentThermostatRoot.querySelector(".hero-temp")?.textContent === "76.4°F" &&
@@ -3931,23 +3953,32 @@ function throws(fn) {
       currentThermostatRoot.querySelectorAll(".slider-handle").length === 1 &&
       currentThermostatRoot.querySelector(".slider-handle")?.dataset.target === "single" &&
       currentThermostatRoot.querySelector(".slider-handle")?.classList.contains("cool-target") &&
-      currentThermostatRoot.querySelector(".slider-handle")?.getAttribute("aria-label") ===
-        "Cool target" &&
-      currentThermostatRoot.querySelector(".dot-stat .stat-value")?.textContent === "72°F" &&
-      currentThermostatRoot.querySelector(".dot-stat")?.classList.contains("cool-target") &&
+      currentThermostatRoot.querySelector(".slider-handle")?.classList.contains("active-marker") &&
+      currentThermostatRoot.querySelectorAll(".setpoint").length === 1 &&
+      currentThermostatRoot.querySelector(".setpoint")?.dataset.select === "single" &&
+      currentThermostatRoot.querySelector(".setpoint")?.classList.contains("cool-side") &&
+      currentThermostatRoot.querySelector(".setpoint")?.classList.contains("cool-target") &&
+      currentThermostatRoot.querySelector(".setpoint")?.classList.contains("selected") &&
+      currentThermostatRoot.querySelector(".setpoint")?.getAttribute("aria-label") ===
+        "Cool target 72 °F" &&
+      currentThermostatRoot.querySelector(".setpoint-value")?.textContent === "72°F" &&
+      currentThermostatRoot.querySelector(".setpoint-row > .setpoint-spacer") !== null &&
       !currentThermostatRoot.querySelector(".slider-band") &&
-      currentThermostatRoot.querySelector('.mode.active')?.dataset.mode === "cool",
+      currentThermostatRoot.querySelector('.mode.active')?.dataset.mode === "cool" &&
+      currentThermostatRoot.querySelector(".range-wrap")?.dataset.adjust === "cool" &&
+      currentThermostatRoot.querySelector(".step-btn.minus")?.getAttribute("aria-label") ===
+        "Decrease cool target" &&
+      currentThermostatRoot.querySelector(".step-btn.plus")?.getAttribute("aria-label") ===
+        "Increase cool target",
     currentThermostatRoot.innerHTML.slice(0, 500)
   );
 
   const singleHandle = currentThermostatRoot.querySelector(".slider-handle");
-  singleHandle.focus();
-  singleHandle.dispatchEvent(
-    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
-  );
+  const singlePlus = currentThermostatRoot.querySelector(".step-btn.plus");
+  singlePlus.click();
   await tick();
   check(
-    "thermostat keyboard adjusts a single target and calls set_temperature",
+    "thermostat step button adjusts a single target and calls set_temperature",
     thermostatCalls.length === 2 &&
       thermostatCalls[1].domain === "climate" &&
       thermostatCalls[1].service === "set_temperature" &&
@@ -3956,36 +3987,28 @@ function throws(fn) {
       thermostatCalls[1].data.target_temp_low === undefined &&
       thermostatCalls[1].data.target_temp_high === undefined &&
       singleHandle.dataset.value === "73" &&
-      singleHandle.getAttribute("aria-valuenow") === "73" &&
-      singleHandle.getAttribute("aria-valuetext") === "73 °F" &&
-      currentThermostatRoot.querySelector(".dot-stat .stat-value")?.textContent === "73°F" &&
+      singleHandle.style.left === "65%" &&
+      currentThermostatRoot.querySelector(".setpoint-value")?.textContent === "73°F" &&
+      currentThermostatRoot.querySelector(".setpoint")?.getAttribute("aria-label") ===
+        "Cool target 73 °F" &&
       currentThermostatRoot.querySelector(".range-wrap")?.getAttribute("aria-label") ===
-        "Target temperature 73 °F",
+        "Cool target 73 °F. Scale 60 to 80 °F",
     JSON.stringify(thermostatCalls[1])
   );
-  const keyboardPopup = currentThermostatRoot.querySelector(
-    '.target-popup[data-popup="single"]'
+  singlePlus.dispatchEvent(
+    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
   );
+  await tick();
   check(
-    "thermostat keyboard shows the live target value popup",
-    keyboardPopup?.classList.contains("visible") &&
-      keyboardPopup?.style.left === "65%" &&
-      keyboardPopup?.querySelector(".value")?.textContent === "73°F" &&
-      singleHandle.classList.contains("adjusting") &&
-      currentThermostatRoot
-        .querySelector('.dot-stat[data-stat="single"]')
-        ?.classList.contains("popup-open"),
-    keyboardPopup?.outerHTML
-  );
-  singleHandle.dispatchEvent(new window.Event("focusout", { bubbles: true }));
-  check(
-    "thermostat focusout hides the keyboard value popup",
-    !keyboardPopup?.classList.contains("visible") &&
-      !singleHandle.classList.contains("adjusting") &&
-      !currentThermostatRoot
-        .querySelector('.dot-stat[data-stat="single"]')
-        ?.classList.contains("popup-open"),
-    keyboardPopup?.outerHTML
+    "thermostat step button keyboard adjusts the selected target",
+    thermostatCalls.length === 3 &&
+      thermostatCalls[2].service === "set_temperature" &&
+      thermostatCalls[2].data.temperature === 74 &&
+      singleHandle.dataset.value === "74" &&
+      currentThermostatRoot.querySelector(".setpoint-value")?.textContent === "74°F" &&
+      currentThermostatRoot.querySelector(".setpoint")?.getAttribute("aria-label") ===
+        "Cool target 74 °F",
+    JSON.stringify(thermostatCalls[2])
   );
 
   const fanCalls = [];
@@ -4052,13 +4075,18 @@ function throws(fn) {
   );
   await tick();
   check(
-    "thermostat heat mode renders a single warm target and fan on",
+    "thermostat heat mode renders a single selected warm target and fan on",
     heatEl.shadowRoot.querySelector(".hero-temp")?.textContent === "66.4°F" &&
       heatEl.shadowRoot.querySelector(".slider-handle")?.dataset.target === "single" &&
       heatEl.shadowRoot.querySelector(".slider-handle")?.classList.contains("heat-target") &&
-      heatEl.shadowRoot.querySelector(".slider-handle")?.getAttribute("aria-label") ===
-        "Heat target" &&
-      heatEl.shadowRoot.querySelector(".dot-stat .stat-value")?.textContent === "70°F" &&
+      heatEl.shadowRoot.querySelector(".slider-handle")?.classList.contains("active-marker") &&
+      heatEl.shadowRoot.querySelector(".setpoint")?.dataset.select === "single" &&
+      heatEl.shadowRoot.querySelector(".setpoint")?.classList.contains("heat-side") &&
+      heatEl.shadowRoot.querySelector(".setpoint")?.classList.contains("heat-target") &&
+      heatEl.shadowRoot.querySelector(".setpoint")?.classList.contains("selected") &&
+      heatEl.shadowRoot.querySelector(".setpoint")?.getAttribute("aria-label") ===
+        "Heat target 70 °F" &&
+      heatEl.shadowRoot.querySelector(".setpoint-value")?.textContent === "70°F" &&
       heatEl.shadowRoot.querySelector(".fan-btn")?.classList.contains("fan-on") &&
       !heatEl.shadowRoot.querySelector(".pill.aux"),
     heatEl.shadowRoot.innerHTML.slice(0, 400)
@@ -4099,143 +4127,130 @@ function throws(fn) {
     [...modeOrderEl.shadowRoot.querySelectorAll(".mode")].map((el) => el.outerHTML).join("")
   );
 
-  const dragCalls = [];
-  const dragEl = makeThermostatCard(
-    { entity: "climate.living_room" },
-    makeThermostatHass({ calls: dragCalls })
-  );
-  await tick();
-  const dragRoot = dragEl.shadowRoot;
-  const dragTrack = dragRoot.querySelector(".slider-track");
-  dragTrack.getBoundingClientRect = () => ({
-    left: 100,
-    right: 300,
-    top: 0,
-    bottom: 8,
-    width: 200,
-    height: 8,
-    x: 100,
-    y: 0,
-    toJSON() {},
-  });
-  const lowHandle = dragRoot.querySelector('.slider-handle[data-target="low"]');
-  lowHandle.dispatchEvent(
-    new window.MouseEvent("pointerdown", { bubbles: true, clientX: 140, button: 0 })
-  );
-  const dragPopup = dragRoot.querySelector('.target-popup[data-popup="low"]');
-  check(
-    "thermostat pointerdown opens target popup at the current value",
-    dragPopup?.classList.contains("visible") &&
-      dragPopup?.style.left === "40%" &&
-      dragPopup?.querySelector(".value")?.textContent === "68°F" &&
-      dragRoot.querySelectorAll(".target-popup.visible").length === 1 &&
-      dragRoot
-        .querySelector('.dot-stat[data-stat="low"]')
-        ?.classList.contains("popup-open"),
-    dragPopup?.outerHTML
-  );
-  window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 200 }));
-  check(
-    "thermostat pointer drag updates target live without calling service",
-    lowHandle.classList.contains("dragging") &&
-      lowHandle.dataset.value === "70" &&
-      lowHandle.style.left === "50%" &&
-      dragRoot.querySelector('.dot-stat[data-stat="low"] .stat-value')?.textContent ===
-        "70°F" &&
-      dragCalls.length === 0,
-    lowHandle.outerHTML
-  );
-  check(
-    "thermostat drag popup follows the live target value",
-    dragPopup?.classList.contains("visible") &&
-      dragPopup?.style.left === "50%" &&
-      dragPopup?.querySelector(".value")?.textContent === "70°F" &&
-      dragRoot
-        .querySelector('.dot-stat[data-stat="low"]')
-        ?.classList.contains("popup-open"),
-    dragPopup?.outerHTML
-  );
-  window.dispatchEvent(new window.MouseEvent("pointerup", { bubbles: true, clientX: 200 }));
-  await tick();
-  check(
-    "thermostat pointer release sends range targets",
-    !lowHandle.classList.contains("dragging") &&
-      dragCalls.length === 1 &&
-      dragCalls[0].domain === "climate" &&
-      dragCalls[0].service === "set_temperature" &&
-      dragCalls[0].data.entity_id === "climate.living_room" &&
-      dragCalls[0].data.target_temp_low === 70 &&
-      dragCalls[0].data.target_temp_high === 75 &&
-      dragCalls[0].data.temperature === undefined,
-    JSON.stringify(dragCalls)
-  );
-  check(
-    "thermostat pointer release hides the value popup",
-    !dragPopup?.classList.contains("visible") &&
-      !dragRoot
-        .querySelector('.dot-stat[data-stat="low"]')
-        ?.classList.contains("popup-open"),
-    dragPopup?.outerHTML
-  );
-  window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 260 }));
-  check(
-    "thermostat drag listeners clean up on pointer release",
-    lowHandle.dataset.value === "70" && dragCalls.length === 1,
-    lowHandle.dataset.value
-  );
-
   const rangeCalls = [];
   const rangeEl = makeThermostatCard(
     { entity: "climate.living_room" },
     makeThermostatHass({ calls: rangeCalls })
   );
   await tick();
-  const rangeLow = rangeEl.shadowRoot.querySelector('.slider-handle[data-target="low"]');
-  rangeLow.dispatchEvent(
+  const rangeRoot = rangeEl.shadowRoot;
+  const heatTargetButton = rangeRoot.querySelector('.setpoint[data-select="low"]');
+  const coolTargetButton = rangeRoot.querySelector('.setpoint[data-select="high"]');
+  coolTargetButton.click();
+  await tick();
+  check(
+    "thermostat selecting the cool target updates the active marker and step accent",
+    rangeCalls.length === 0 &&
+      coolTargetButton.classList.contains("selected") &&
+      coolTargetButton.getAttribute("aria-pressed") === "true" &&
+      !heatTargetButton.classList.contains("selected") &&
+      heatTargetButton.getAttribute("aria-pressed") === "false" &&
+      rangeRoot.querySelector('.slider-handle[data-target="high"]')?.classList.contains(
+        "active-marker"
+      ) &&
+      !rangeRoot.querySelector('.slider-handle[data-target="low"]')?.classList.contains(
+        "active-marker"
+      ) &&
+      rangeRoot.querySelector(".range-wrap")?.dataset.adjust === "cool" &&
+      rangeRoot.querySelector(".step-btn.minus")?.getAttribute("aria-label") ===
+        "Decrease cool target" &&
+      rangeRoot.querySelector(".step-btn.plus")?.getAttribute("aria-label") ===
+        "Increase cool target",
+    rangeRoot.innerHTML.slice(0, 500)
+  );
+  const rangePlus = rangeRoot.querySelector(".step-btn.plus");
+  rangePlus.click();
+  await tick();
+  check(
+    "thermostat plus button adjusts the selected cool target and sends range targets",
+    rangeCalls.length === 1 &&
+      rangeCalls[0].domain === "climate" &&
+      rangeCalls[0].service === "set_temperature" &&
+      rangeCalls[0].data.entity_id === "climate.living_room" &&
+      rangeCalls[0].data.target_temp_low === 68 &&
+      rangeCalls[0].data.target_temp_high === 76 &&
+      rangeCalls[0].data.temperature === undefined &&
+      coolTargetButton.querySelector(".setpoint-value")?.textContent === "76°F" &&
+      coolTargetButton.getAttribute("aria-label") === "Cool target 76 °F" &&
+      rangeRoot.querySelector('.slider-handle[data-target="high"]')?.dataset.value === "76" &&
+      rangeRoot.querySelector('.slider-handle[data-target="high"]')?.style.left === "80%" &&
+      rangeRoot.querySelector(".slider-band")?.style.left === "40%" &&
+      rangeRoot.querySelector(".slider-band")?.style.width === "40%" &&
+      rangeRoot.querySelector(".range-wrap")?.getAttribute("aria-label") ===
+        "Heat target 68 °F, Cool target 76 °F. Scale 60 to 80 °F",
+    JSON.stringify(rangeCalls[0])
+  );
+  const rangeMinus = rangeRoot.querySelector(".step-btn.minus");
+  rangeMinus.click();
+  await tick();
+  check(
+    "thermostat minus button adjusts the selected cool target",
+    rangeCalls.length === 2 &&
+      rangeCalls[1].data.target_temp_low === 68 &&
+      rangeCalls[1].data.target_temp_high === 75 &&
+      rangeRoot.querySelector('.slider-handle[data-target="high"]')?.dataset.value === "75",
+    JSON.stringify(rangeCalls[1])
+  );
+  rangeEl.hass = makeThermostatHass({
+    attributes: { target_temp_low: 68, target_temp_high: 76 },
+    calls: rangeCalls,
+  });
+  check(
+    "thermostat keeps the selected target across hass updates",
+    rangeEl.shadowRoot.querySelector('.setpoint[data-select="high"]')?.classList.contains(
+      "selected"
+    ) &&
+      !rangeEl.shadowRoot
+        .querySelector('.setpoint[data-select="low"]')
+        ?.classList.contains("selected") &&
+      rangeEl.shadowRoot.querySelector(".range-wrap")?.dataset.adjust === "cool" &&
+      rangeEl.shadowRoot
+        .querySelector('.slider-handle[data-target="high"]')
+        ?.classList.contains("active-marker"),
+    rangeEl.shadowRoot.innerHTML.slice(0, 400)
+  );
+
+  const clampCalls = [];
+  const clampEl = makeThermostatCard(
+    { entity: "climate.living_room" },
+    makeThermostatHass({ calls: clampCalls })
+  );
+  await tick();
+  const clampRoot = clampEl.shadowRoot;
+  const clampPlus = clampRoot.querySelector(".step-btn.plus");
+  clampPlus.dispatchEvent(
     new window.KeyboardEvent("keydown", { key: "End", bubbles: true })
   );
   await tick();
   check(
-    "thermostat range handle stays below the upper target",
-    rangeLow.dataset.value === "75" &&
-      rangeCalls.length === 1 &&
-      rangeCalls[0].service === "set_temperature" &&
-      rangeCalls[0].data.target_temp_low === 75 &&
-      rangeCalls[0].data.target_temp_high === 75,
-    JSON.stringify(rangeCalls)
+    "thermostat keyboard step clamps the lower target to the upper target",
+    clampCalls.length === 1 &&
+      clampCalls[0].service === "set_temperature" &&
+      clampCalls[0].data.target_temp_low === 75 &&
+      clampCalls[0].data.target_temp_high === 75 &&
+      clampRoot.querySelector('.slider-handle[data-target="low"]')?.dataset.value === "75" &&
+      clampRoot.querySelector('.setpoint[data-select="low"] .setpoint-value')?.textContent ===
+        "75°F",
+    JSON.stringify(clampCalls[0])
   );
-
-  const cleanupEl = makeThermostatCard(
-    { entity: "climate.living_room" },
-    makeThermostatHass()
-  );
+  clampPlus.click();
   await tick();
-  const cleanupRoot = cleanupEl.shadowRoot;
-  const cleanupTrack = cleanupRoot.querySelector(".slider-track");
-  cleanupTrack.getBoundingClientRect = () => ({
-    left: 0,
-    top: 0,
-    width: 200,
-    height: 8,
-    right: 200,
-    bottom: 8,
-    x: 0,
-    y: 0,
-    toJSON() {},
-  });
-  const cleanupHandle = cleanupRoot.querySelector('.slider-handle[data-target="low"]');
-  cleanupHandle.dispatchEvent(
-    new window.MouseEvent("pointerdown", { bubbles: true, clientX: 80, button: 0 })
-  );
-  cleanupEl.remove();
-  window.dispatchEvent(new window.MouseEvent("pointermove", { bubbles: true, clientX: 120 }));
   check(
-    "thermostat removes active drag listeners when disconnected",
-    cleanupHandle.dataset.value === "68" &&
-      cleanupRoot.querySelectorAll(".dragging").length === 0 &&
-      cleanupRoot.querySelectorAll(".target-popup.visible").length === 0 &&
-      cleanupRoot.querySelector(".dot-stat .stat-value")?.textContent === "68°F",
-    cleanupHandle.outerHTML
+    "thermostat step button does not move the lower target past the upper target",
+    clampCalls.length === 1 &&
+      clampRoot.querySelector('.slider-handle[data-target="low"]')?.dataset.value === "75",
+    JSON.stringify(clampCalls)
+  );
+  clampRoot.querySelector(".step-btn.minus").click();
+  await tick();
+  check(
+    "thermostat minus button adjusts the selected heat target below the upper target",
+    clampCalls.length === 2 &&
+      clampCalls[1].data.target_temp_low === 74 &&
+      clampCalls[1].data.target_temp_high === 75 &&
+      clampRoot.querySelector('.setpoint[data-select="low"] .setpoint-value')?.textContent ===
+        "74°F",
+    JSON.stringify(clampCalls[1])
   );
 
   const offEl = makeThermostatCard(
@@ -4328,17 +4343,16 @@ function throws(fn) {
   check(
     "thermostat Celsius values and scale are formatted",
     celsiusRoot.querySelector(".hero-temp")?.textContent === "21.5°C" &&
-      celsiusRoot.querySelector(".dot-stat .stat-value")?.textContent === "22°C" &&
-      celsiusHandle?.getAttribute("aria-valuenow") === "22" &&
-      celsiusHandle?.getAttribute("aria-valuetext") === "22 °C" &&
+      celsiusRoot.querySelector(".setpoint-value")?.textContent === "22°C" &&
+      celsiusRoot.querySelector(".setpoint")?.getAttribute("aria-label") ===
+        "Heat target 22 °C" &&
+      celsiusHandle?.dataset.value === "22" &&
       [...celsiusRoot.querySelectorAll(".slider-scale span")]
         .map((el) => el.textContent)
         .join(",") === "10°,30°",
     celsiusRoot.innerHTML.slice(0, 400)
   );
-  celsiusHandle.dispatchEvent(
-    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
-  );
+  celsiusRoot.querySelector(".step-btn.plus").click();
   await tick();
   check(
     "thermostat target step uses target_temp_step and sends decimal value",
@@ -4346,8 +4360,9 @@ function throws(fn) {
       celsiusCalls[0].service === "set_temperature" &&
       celsiusCalls[0].data.temperature === 22.5 &&
       celsiusHandle.dataset.value === "22.5" &&
-      celsiusHandle.getAttribute("aria-valuetext") === "22.5 °C" &&
-      celsiusRoot.querySelector(".dot-stat .stat-value")?.textContent === "22.5°C",
+      celsiusRoot.querySelector(".setpoint-value")?.textContent === "22.5°C" &&
+      celsiusRoot.querySelector(".range-wrap")?.getAttribute("aria-label") ===
+        "Heat target 22.5 °C. Scale 10 to 30 °C",
     JSON.stringify(celsiusCalls)
   );
 
@@ -4374,9 +4389,7 @@ function throws(fn) {
   await tick();
   const celsiusDefaultRoot = celsiusDefaultEl.shadowRoot;
   const celsiusDefaultHandle = celsiusDefaultRoot.querySelector(".slider-handle");
-  celsiusDefaultHandle.dispatchEvent(
-    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
-  );
+  celsiusDefaultRoot.querySelector(".step-btn.plus").click();
   await tick();
   check(
     "thermostat defaults to 0.5°C steps when target_temp_step is absent",
@@ -4384,46 +4397,18 @@ function throws(fn) {
       celsiusDefaultCalls[0].service === "set_temperature" &&
       celsiusDefaultCalls[0].data.temperature === 22.5 &&
       celsiusDefaultHandle.dataset.value === "22.5" &&
-      celsiusDefaultHandle.getAttribute("aria-valuetext") === "22.5 °C" &&
-      celsiusDefaultRoot.querySelector(".dot-stat .stat-value")?.textContent ===
-        "22.5°C",
+      celsiusDefaultRoot.querySelector(".setpoint-value")?.textContent === "22.5°C",
     JSON.stringify(celsiusDefaultCalls)
   );
-  const celsiusDefaultTrack = celsiusDefaultRoot.querySelector(".slider-track");
-  celsiusDefaultTrack.getBoundingClientRect = () => ({
-    left: 0,
-    right: 200,
-    top: 0,
-    bottom: 8,
-    width: 200,
-    height: 8,
-    x: 0,
-    y: 0,
-    toJSON() {},
-  });
-  celsiusDefaultHandle.dispatchEvent(
-    new window.MouseEvent("pointerdown", { bubbles: true, clientX: 112, button: 0 })
-  );
-  window.dispatchEvent(
-    new window.MouseEvent("pointermove", { bubbles: true, clientX: 134 })
-  );
-  check(
-    "thermostat Celsius drag snaps to the nearest half degree",
-    celsiusDefaultHandle.dataset.value === "23.5" &&
-      celsiusDefaultRoot.querySelector(".dot-stat .stat-value")?.textContent ===
-        "23.5°C" &&
-      celsiusDefaultCalls.length === 1,
-    celsiusDefaultHandle.outerHTML
-  );
-  window.dispatchEvent(
-    new window.MouseEvent("pointerup", { bubbles: true, clientX: 134 })
-  );
+  celsiusDefaultRoot.querySelector(".step-btn.plus").click();
   await tick();
   check(
-    "thermostat Celsius drag sends the half-degree target",
+    "thermostat repeated Celsius steps add half a degree each time",
     celsiusDefaultCalls.length === 2 &&
-      celsiusDefaultCalls[1].data.temperature === 23.5 &&
-      celsiusDefaultCalls[1].data.target_temp_low === undefined,
+      celsiusDefaultCalls[1].data.temperature === 23 &&
+      celsiusDefaultCalls[1].data.target_temp_low === undefined &&
+      celsiusDefaultHandle.dataset.value === "23" &&
+      celsiusDefaultRoot.querySelector(".setpoint-value")?.textContent === "23°C",
     JSON.stringify(celsiusDefaultCalls)
   );
 
@@ -4448,7 +4433,7 @@ function throws(fn) {
   await tick();
   const fahrenheitDefaultHandle =
     fahrenheitDefaultEl.shadowRoot.querySelector(".slider-handle");
-  fahrenheitDefaultHandle.dispatchEvent(
+  fahrenheitDefaultEl.shadowRoot.querySelector(".step-btn.plus").dispatchEvent(
     new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
   );
   await tick();
@@ -4501,48 +4486,36 @@ function throws(fn) {
     fallbackNameEl.shadowRoot.querySelector(".title")?.outerHTML
   );
 
-  const popupTimerCalls = [];
-  const popupTimerEl = makeThermostatCard(
+  const modeChangeCalls = [];
+  const modeChangeEl = makeThermostatCard(
     { entity: "climate.living_room" },
-    makeThermostatHass({
-      state: "heat",
-      attributes: {
-        current_temperature: 66.4,
-        temperature: 70,
-        hvac_modes: ["off", "heat"],
-        hvac_action: "heating",
-      },
-      fanModes: [],
-      aux: "off",
-      calls: popupTimerCalls,
-    })
+    makeThermostatHass({ calls: modeChangeCalls })
   );
   await tick();
-  const popupTimerRoot = popupTimerEl.shadowRoot;
-  const popupTimerHandle = popupTimerRoot.querySelector(".slider-handle");
-  popupTimerHandle.focus();
-  popupTimerHandle.dispatchEvent(
-    new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })
-  );
-  await tick();
-  const popupTimer = popupTimerRoot.querySelector('.target-popup[data-popup="single"]');
+  modeChangeEl.shadowRoot.querySelector('.setpoint[data-select="high"]').click();
+  modeChangeEl.hass = makeThermostatHass({
+    state: "heat",
+    attributes: {
+      current_temperature: 66.4,
+      temperature: 70,
+      hvac_action: "heating",
+    },
+    aux: "off",
+    calls: modeChangeCalls,
+  });
   check(
-    "thermostat keyboard popup starts visible and auto-hides",
-    popupTimer?.classList.contains("visible") &&
-      popupTimer?.querySelector(".value")?.textContent === "71°F" &&
-      popupTimerCalls.length === 1 &&
-      popupTimerCalls[0].data.temperature === 71,
-    popupTimer?.outerHTML
-  );
-  await new Promise((resolve) => setTimeout(resolve, 1250));
-  check(
-    "thermostat keyboard popup hides after the delay",
-    !popupTimer?.classList.contains("visible") &&
-      !popupTimerHandle.classList.contains("adjusting") &&
-      !popupTimerRoot
-        .querySelector('.dot-stat[data-stat="single"]')
-        ?.classList.contains("popup-open"),
-    popupTimer?.outerHTML
+    "thermostat falls back to the single selected target after a mode change",
+    modeChangeEl.shadowRoot.querySelector(".setpoint")?.dataset.select === "single" &&
+      modeChangeEl.shadowRoot.querySelector(".setpoint")?.classList.contains("selected") &&
+      modeChangeEl.shadowRoot.querySelector(".setpoint")?.classList.contains("heat-side") &&
+      modeChangeEl.shadowRoot.querySelector(".range-wrap")?.dataset.adjust === "heat" &&
+      modeChangeEl.shadowRoot
+        .querySelector('.slider-handle[data-target="single"]')
+        ?.classList.contains("active-marker") &&
+      modeChangeEl.shadowRoot.querySelector(".step-btn.plus")?.getAttribute("aria-label") ===
+        "Increase heat target" &&
+      modeChangeCalls.length === 0,
+    modeChangeEl.shadowRoot.innerHTML.slice(0, 400)
   );
 
   check(

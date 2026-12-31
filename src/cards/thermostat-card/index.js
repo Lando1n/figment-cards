@@ -150,6 +150,8 @@ const ICONS = {
     <path d="M12 3.5C12 3.5 6.5 10 6.5 14.2a5.5 5.5 0 1 0 11 0C17.5 10 12 3.5 12 3.5Z"/>
     <path d="M9.2 14.6a2.9 2.9 0 0 0 2.8 2.4"/>
   `,
+  minus: `<path d="M5 12h14"/>`,
+  plus: `<path d="M12 5v14M5 12h14"/>`,
 };
 
 function icon(name, className = "icon") {
@@ -378,10 +380,10 @@ const CARD_STYLES = `
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
-    gap: 38px;
+    gap: clamp(48px, 16.1cqw, 76px);
     min-height: 0;
-    margin-top: 10px;
-    padding: 0 2px;
+    margin-top: 6px;
+    padding: clamp(10px, 3.8cqw, 18px) 2px 0;
     overflow: hidden;
   }
   ha-card[data-mode="off"] .stage {
@@ -400,7 +402,7 @@ const CARD_STYLES = `
   }
   .hero-temp {
     font-family: ${FONT_STACK};
-    font-size: clamp(3rem, 18cqw, 4.75rem);
+    font-size: clamp(3.4rem, 16.2cqw, 5.15rem);
     font-weight: 200;
     line-height: 0.78;
     letter-spacing: -0.02em;
@@ -418,6 +420,76 @@ const CARD_STYLES = `
     font-size: clamp(1.5rem, 9cqw, 2.4rem);
     color: var(--secondary-text-color, #727272);
   }
+  .setpoint-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(8px, 2.4cqw, 14px);
+    width: 100%;
+  }
+  .setpoint-row .hero {
+    min-width: 0;
+  }
+  .setpoint {
+    --tone: var(--warm);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: clamp(62px, 14cqw, 78px);
+    padding: 4px 7px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--tone);
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .setpoint.cool-target {
+    --tone: var(--cool);
+  }
+  .setpoint.heat-side {
+    justify-self: end;
+  }
+  .setpoint.cool-side {
+    justify-self: start;
+  }
+  .setpoint-label {
+    font-family: var(--ha-font-family-body, Roboto, "Noto Sans", sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    color: var(--secondary-text-color, #727272);
+  }
+  .setpoint.selected .setpoint-label {
+    color: var(--tone);
+  }
+  .setpoint-value {
+    font-family: ${FONT_STACK};
+    font-size: clamp(1.55rem, 6.2cqw, 2rem);
+    font-weight: 400;
+    line-height: 0.82;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--tone) 56%, var(--secondary-text-color, #727272));
+  }
+  .setpoint.selected .setpoint-value {
+    color: var(--tone);
+  }
+  .setpoint-value .unit {
+    margin-left: 1px;
+    font-size: 0.42em;
+    font-weight: 400;
+    color: var(--secondary-text-color, #727272);
+  }
+  .setpoint-spacer {
+    display: block;
+  }
   .range-wrap {
     position: relative;
     z-index: 1;
@@ -425,7 +497,48 @@ const CARD_STYLES = `
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 0 clamp(12px, 2.4cqw, 24px);
+    padding: 0;
+  }
+  .range-wrap[data-adjust="heat"] {
+    --adjust-color: var(--warm);
+  }
+  .range-wrap[data-adjust="cool"] {
+    --adjust-color: var(--cool);
+  }
+  .bar-control {
+    --step-size: clamp(42px, 9.4cqw, 48px);
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(10px, 2.5cqw, 14px);
+    width: 100%;
+  }
+  .bar-center {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .step-btn {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: var(--step-size);
+    height: var(--step-size);
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--adjust-color) 30%, var(--divider));
+    background: color-mix(in srgb, var(--adjust-color) 12%, transparent);
+    color: var(--adjust-color);
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--adjust-color) 8%, transparent);
+    transform: translateY(calc(4px - 50%));
+    font: inherit;
+  }
+  .step-btn .icon {
+    width: 21px;
+    height: 21px;
+    stroke-width: 2;
   }
   .slider-track {
     position: relative;
@@ -448,113 +561,35 @@ const CARD_STYLES = `
     --target-color: var(--warm);
     position: absolute;
     top: 50%;
-    width: 22px;
-    height: 22px;
+    width: 13px;
+    height: 13px;
     border-radius: 50%;
     transform: translate(-50%, -50%);
     background: var(--target-color);
     box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--target-color) 18%, transparent),
-      0 1px 4px rgba(0, 0, 0, 0.4);
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
+      0 0 0 2px color-mix(in srgb, var(--target-color) 15%, transparent),
+      0 1px 4px rgba(0, 0, 0, 0.35);
+    opacity: 0.72;
+    pointer-events: none;
     z-index: 2;
   }
   .slider-handle.cool-target {
     --target-color: var(--cool);
   }
-  .slider-handle:focus-visible {
-    outline: 2px solid var(--primary-color, #03a9f4);
-    outline-offset: 4px;
-  }
-  .slider-handle.dragging {
-    cursor: grabbing;
-  }
-  .slider-handle.dragging,
-  .slider-handle.adjusting {
+  .slider-handle.active-marker {
+    width: 18px;
+    height: 18px;
     z-index: 3;
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--target-color) 22%, transparent),
-      0 3px 9px rgba(0, 0, 0, 0.55);
-  }
-  .slider-handle::after {
-    content: "";
-    position: absolute;
-    inset: 7px;
-    border-radius: 50%;
-    background: var(--ha-card-background, var(--card-background-color, #fff));
-    opacity: 0.88;
-  }
-  .target-popup {
-    --target-color: var(--warm);
-    --popup-bg: color-mix(
-      in srgb,
-      var(--target-color) 22%,
-      var(--ha-card-background, var(--card-background-color, #fff))
-    );
-    --popup-border: color-mix(in srgb, var(--target-color) 55%, transparent);
-    position: absolute;
-    z-index: 5;
-    bottom: calc(100% + 14px);
-    transform: translateX(-50%);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    padding: 3px 9px 2px;
-    border-radius: 10px;
-    border: 1px solid var(--popup-border);
-    background: var(--popup-bg);
-    color: var(--target-color);
-    box-shadow:
-      0 6px 16px rgba(0, 0, 0, 0.38),
-      inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
-    font-family: ${FONT_STACK};
-    line-height: 0.85;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-  }
-  .target-popup.cool-target {
-    --target-color: var(--cool);
-  }
-  .target-popup.visible {
     opacity: 1;
-    visibility: visible;
-  }
-  .target-popup .value {
-    font-size: 1.6rem;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
-  }
-  .target-popup .unit {
-    margin-left: 2px;
-    font-size: 0.42em;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--secondary-text-color, #727272);
-  }
-  .target-popup::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -5px;
-    width: 9px;
-    height: 9px;
-    transform: translateX(-50%) rotate(45deg);
-    border-radius: 0 0 2px 0;
-    background: var(--popup-bg);
-    border-right: 1px solid var(--popup-border);
-    border-bottom: 1px solid var(--popup-border);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--target-color) 24%, transparent),
+      0 1px 5px rgba(0, 0, 0, 0.45);
   }
   .current-dot {
     position: absolute;
     top: 50%;
-    width: 11px;
-    height: 11px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     transform: translate(-50%, -50%);
     background: var(--primary-text-color, #212121);
@@ -562,50 +597,6 @@ const CARD_STYLES = `
       0 0 0 4px var(--ha-card-background, var(--card-background-color, #fff)),
       0 0 0 6px color-mix(in srgb, var(--primary-text-color, #212121) 22%, transparent);
     z-index: 1;
-  }
-  .dot-stats {
-    position: relative;
-    height: clamp(26px, 4cqw, 32px);
-    margin-top: 14px;
-  }
-  .dot-stat {
-    --stat-color: var(--warm);
-    position: absolute;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    transform: translateX(-50%);
-    white-space: nowrap;
-  }
-  .dot-stat.cool-target {
-    --stat-color: var(--cool);
-  }
-  .dot-stat.edge-low {
-    transform: translateX(-14px);
-  }
-  .dot-stat.edge-high {
-    transform: translateX(calc(-100% + 14px));
-  }
-  .dot-stat.popup-open {
-    opacity: 0;
-  }
-  .stat-value {
-    font-family: ${FONT_STACK};
-    font-size: clamp(1.9rem, 4cqw, 2.2rem);
-    font-weight: 300;
-    line-height: 0.82;
-    letter-spacing: -0.01em;
-    font-variant-numeric: tabular-nums;
-    color: var(--stat-color);
-    white-space: nowrap;
-  }
-  .stat-value .unit {
-    margin-left: 1px;
-    font-size: 0.42em;
-    font-weight: 400;
-    color: var(--secondary-text-color, #727272);
   }
   .slider-scale {
     display: flex;
@@ -758,6 +749,8 @@ const CARD_STYLES = `
     border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 26%, var(--divider));
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent);
   }
+  .setpoint:focus-visible,
+  .step-btn:focus-visible,
   .mode:focus-visible,
   .fan-btn:focus-visible {
     outline: 2px solid var(--primary-color, #03a9f4);
@@ -815,16 +808,9 @@ class ThermostatCard extends HTMLElement {
     this._config = null;
     this._view = null;
     this._live = null;
-    this._drag = null;
-    this._popupTimer = null;
-    this._activePopup = null;
-    this._onPointerMove = this._handlePointerMove.bind(this);
-    this._onPointerEnd = this._handlePointerEnd.bind(this);
-    this._onPointerCancel = this._handlePointerEnd.bind(this);
+    this._selectedTarget = null;
     this.shadowRoot.addEventListener("click", (event) => this._handleClick(event));
     this.shadowRoot.addEventListener("keydown", (event) => this._handleKeyDown(event));
-    this.shadowRoot.addEventListener("pointerdown", (event) => this._handlePointerDown(event));
-    this.shadowRoot.addEventListener("focusout", (event) => this._handleFocusOut(event));
     this._render();
   }
 
@@ -845,8 +831,7 @@ class ThermostatCard extends HTMLElement {
       }
       return value.trim();
     };
-    this._clearDrag();
-    this._hideActivePopup();
+    this._selectedTarget = null;
     this._config = {
       entity,
       name: config.name == null ? "" : String(config.name),
@@ -857,9 +842,7 @@ class ThermostatCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (!this._drag) {
-      this._render();
-    }
+    this._render();
   }
 
   get hass() {
@@ -868,11 +851,6 @@ class ThermostatCard extends HTMLElement {
 
   connectedCallback() {
     this._render();
-  }
-
-  disconnectedCallback() {
-    this._clearDrag();
-    this._hideActivePopup();
   }
 
   getCardSize() {
@@ -916,11 +894,12 @@ class ThermostatCard extends HTMLElement {
     return !!stateObj && String(stateObj.state ?? "").trim().toLowerCase() === "on";
   }
 
-  _target(key, label, tone, value, min, max) {
+  _target(key, label, shortLabel, tone, value, min, max) {
     const labelText = formatNumber(value);
     return {
       key,
       label,
+      shortLabel,
       tone,
       value,
       labelText,
@@ -1002,8 +981,8 @@ class ThermostatCard extends HTMLElement {
     if (!unavailable && activeMode !== "off") {
       if (activeMode === "heat_cool" && lowRaw !== null && highRaw !== null) {
         rangeMode = "range";
-        targets.push(this._target("low", "Heat target", "warm", lowRaw, min, max));
-        targets.push(this._target("high", "Cool target", "cool", highRaw, min, max));
+        targets.push(this._target("low", "Heat target", "Heat", "warm", lowRaw, min, max));
+        targets.push(this._target("high", "Cool target", "Cool", "cool", highRaw, min, max));
       } else {
         let targetRaw = singleRaw;
         if (targetRaw === null) {
@@ -1024,7 +1003,13 @@ class ThermostatCard extends HTMLElement {
               : activeMode === "cool"
                 ? "Cool target"
                 : "Target temperature";
-          targets.push(this._target("single", label, tone, targetRaw, min, max));
+          const shortLabel =
+            activeMode === "heat"
+              ? "Heat"
+              : activeMode === "cool" || activeMode === "dry"
+                ? "Cool"
+                : "Target";
+          targets.push(this._target("single", label, shortLabel, tone, targetRaw, min, max));
         }
       }
     }
@@ -1080,41 +1065,57 @@ class ThermostatCard extends HTMLElement {
     };
   }
 
-  _targetMarkup(target, view) {
-    const toneClass = target.tone === "cool" ? "cool-target" : "heat-target";
-    const edgeClass = target.pct < 10 ? " edge-low" : target.pct > 90 ? " edge-high" : "";
-    const pct = `${target.pct.toFixed(2)}%`;
-    const unit = view.unit ? `<span class="unit">${escapeHtml(view.unit)}</span>` : "";
-    const valueText = `${target.labelText}${view.unit ? ` ${view.unit}` : ""}`;
-    const handle = `
-      <div class="slider-handle ${toneClass}" style="left: ${pct}" role="slider" tabindex="0"
-        data-target="${escapeHtml(target.key)}" data-value="${escapeHtml(target.value)}"
-        aria-label="${escapeHtml(target.label)}" aria-orientation="horizontal"
-        aria-valuemin="${escapeHtml(view.min)}" aria-valuemax="${escapeHtml(view.max)}"
-        aria-valuenow="${escapeHtml(target.value)}" aria-valuetext="${escapeHtml(valueText)}"></div>
-    `;
-    const popup = `
-      <div class="target-popup ${toneClass}" data-popup="${escapeHtml(target.key)}" style="left: ${pct}" aria-hidden="true">
-        <span class="value">${escapeHtml(target.labelText)}${unit}</span>
-      </div>
-    `;
-    const stat = `
-      <div class="dot-stat ${toneClass}${edgeClass}" data-stat="${escapeHtml(target.key)}" style="left: ${pct}">
-        <span class="stat-value">${escapeHtml(target.labelText)}${unit}</span>
-      </div>
-    `;
-    return { handle, popup, stat };
+  _resolveSelectedTarget(view = this._view) {
+    if (!view?.targets?.length) {
+      return null;
+    }
+    const keys = view.targets.map((target) => target.key);
+    if (this._selectedTarget && keys.includes(this._selectedTarget)) {
+      return this._selectedTarget;
+    }
+    if (view.rangeMode === "range" && keys.includes("low")) {
+      return "low";
+    }
+    return keys[0];
   }
 
-  _rangeMarkup(view) {
+  _adjustTargetName(target) {
+    if (!target) {
+      return "target";
+    }
+    const short = String(target.shortLabel || "").toLowerCase();
+    return short && short !== "target" ? `${short} target` : "target";
+  }
+
+  _setpointMarkup(target, view, selected) {
+    const toneClass = target.tone === "cool" ? "cool-target" : "heat-target";
+    const sideClass = target.tone === "cool" ? "cool-side" : "heat-side";
+    const unit = view.unit ? `<span class="unit">${escapeHtml(view.unit)}</span>` : "";
+    const valueText = `${target.labelText}${view.unit ? ` ${view.unit}` : ""}`;
+    return `
+      <button type="button" class="setpoint ${toneClass} ${sideClass}${selected ? " selected" : ""}"
+        data-select="${escapeHtml(target.key)}" aria-pressed="${selected ? "true" : "false"}"
+        aria-label="${escapeHtml(target.label)} ${escapeHtml(valueText)}">
+        <span class="setpoint-label">${escapeHtml(target.shortLabel)}</span>
+        <span class="setpoint-value">${escapeHtml(target.labelText)}${unit}</span>
+      </button>
+    `;
+  }
+
+  _targetMarkup(target, view, selected) {
+    const toneClass = target.tone === "cool" ? "cool-target" : "heat-target";
+    const pct = `${target.pct.toFixed(2)}%`;
+    return `
+      <span class="slider-handle ${toneClass}${selected ? " active-marker" : ""}" style="left: ${pct}"
+        data-target="${escapeHtml(target.key)}" data-value="${escapeHtml(target.value)}"
+        aria-hidden="true"></span>
+    `;
+  }
+
+  _rangeMarkup(view, selectedKey) {
     const handles = [];
-    const popups = [];
-    const stats = [];
     for (const target of view.targets) {
-      const markup = this._targetMarkup(target, view);
-      handles.push(markup.handle);
-      popups.push(markup.popup);
-      stats.push(markup.stat);
+      handles.push(this._targetMarkup(target, view, target.key === selectedKey));
     }
     let band = "";
     if (view.rangeMode === "range" && view.targets.length === 2) {
@@ -1125,18 +1126,27 @@ class ThermostatCard extends HTMLElement {
     const currentDot = view.current
       ? `<span class="current-dot" style="left: ${view.current.pct.toFixed(2)}%" title="Current temperature ${escapeHtml(view.current.label)}${escapeHtml(view.unit)}" aria-hidden="true"></span>`
       : "";
+    const selected = view.targets.find((target) => target.key === selectedKey) || view.targets[0];
+    const adjust = selected?.tone === "cool" ? "cool" : "heat";
+    const adjustName = this._adjustTargetName(selected);
     return `
-      <div class="range-wrap" role="group" aria-label="${escapeHtml(view.rangeAriaLabel)}">
-        <div class="slider-track">
-          ${band}
-          ${currentDot}
-          ${handles.join("")}
-          ${popups.join("")}
-        </div>
-        <div class="dot-stats">${stats.join("")}</div>
-        <div class="slider-scale" aria-hidden="true">
-          <span>${escapeHtml(view.minLabel)}°</span>
-          <span>${escapeHtml(view.maxLabel)}°</span>
+      <div class="range-wrap" data-adjust="${adjust}" role="group" aria-label="${escapeHtml(view.rangeAriaLabel)}">
+        <div class="bar-control">
+          <button type="button" class="step-btn minus" data-step="-1"
+            aria-label="Decrease ${escapeHtml(adjustName)}">${icon("minus")}</button>
+          <div class="bar-center">
+            <div class="slider-track">
+              ${band}
+              ${currentDot}
+              ${handles.join("")}
+            </div>
+            <div class="slider-scale" aria-hidden="true">
+              <span>${escapeHtml(view.minLabel)}°</span>
+              <span>${escapeHtml(view.maxLabel)}°</span>
+            </div>
+          </div>
+          <button type="button" class="step-btn plus" data-step="1"
+            aria-label="Increase ${escapeHtml(adjustName)}">${icon("plus")}</button>
         </div>
       </div>
     `;
@@ -1168,10 +1178,33 @@ class ThermostatCard extends HTMLElement {
       ? `${escapeHtml(view.current.label)}${view.unit ? `<span class="unit">${escapeHtml(view.unit)}</span>` : ""}`
       : "—";
     const unavailableClass = view.current ? "" : " unavailable";
+    const heroMarkup = `
+      <div class="hero">
+        <div class="hero-temp${unavailableClass}" aria-label="${escapeHtml(heroLabel)}">${heroTemp}</div>
+      </div>
+    `;
     const hasRange = view.rangeMode !== "none";
     let stageBody;
     if (hasRange) {
-      stageBody = this._rangeMarkup(view);
+      const selectedKey = this._resolveSelectedTarget(view);
+      let leftMarkup = '<span class="setpoint-spacer" aria-hidden="true"></span>';
+      let rightMarkup = '<span class="setpoint-spacer" aria-hidden="true"></span>';
+      for (const target of view.targets) {
+        const markup = this._setpointMarkup(target, view, target.key === selectedKey);
+        if (target.tone === "cool") {
+          rightMarkup = markup;
+        } else {
+          leftMarkup = markup;
+        }
+      }
+      stageBody = `
+        <div class="setpoint-row">
+          ${leftMarkup}
+          ${heroMarkup}
+          ${rightMarkup}
+        </div>
+        ${this._rangeMarkup(view, selectedKey)}
+      `;
     } else {
       const noteText = view.unavailable
         ? view.statusLabel
@@ -1180,6 +1213,7 @@ class ThermostatCard extends HTMLElement {
           : "No setpoint";
       const noteIcon = view.unavailable || view.mode === "off" ? "power" : "thermostat";
       stageBody = `
+        ${heroMarkup}
         <div class="off-note">
           ${icon(noteIcon)}
           <span>${escapeHtml(noteText)}</span>
@@ -1219,9 +1253,6 @@ class ThermostatCard extends HTMLElement {
           </div>
         </header>
         <section class="stage" aria-label="Temperature">
-          <div class="hero">
-            <div class="hero-temp${unavailableClass}" aria-label="${escapeHtml(heroLabel)}">${heroTemp}</div>
-          </div>
           ${stageBody}
         </section>
         ${controlsMarkup}
@@ -1234,13 +1265,9 @@ class ThermostatCard extends HTMLElement {
       return;
     }
     if (!this._config) {
-      this._clearPopupTimer();
-      this._activePopup = null;
       this.shadowRoot.innerHTML = "";
       return;
     }
-    this._clearPopupTimer();
-    this._activePopup = null;
     const view = this._buildView();
     this._view = view;
     this._live = {
@@ -1261,6 +1288,19 @@ class ThermostatCard extends HTMLElement {
   }
 
   _handleClick(event) {
+    const setpointButton = event.target?.closest?.("button.setpoint");
+    if (setpointButton) {
+      this._selectTarget(setpointButton.dataset.select);
+      return;
+    }
+    const stepButton = event.target?.closest?.(".step-btn");
+    if (stepButton) {
+      const direction = Number(stepButton.dataset.step);
+      if (Number.isFinite(direction)) {
+        this._stepSelected(direction);
+      }
+      return;
+    }
     const modeButton = event.target?.closest?.("button.mode");
     if (modeButton) {
       this._setMode(modeButton.dataset.mode);
@@ -1310,55 +1350,50 @@ class ThermostatCard extends HTMLElement {
     return this.shadowRoot.querySelector(`.slider-handle[data-target="${target}"]`);
   }
 
-  _popupFor(target) {
-    return this.shadowRoot.querySelector(`.target-popup[data-popup="${target}"]`);
+  _setpointFor(target) {
+    return this.shadowRoot.querySelector(`.setpoint[data-select="${target}"]`);
   }
 
-  _statFor(target) {
-    return this.shadowRoot.querySelector(`.dot-stat[data-stat="${target}"]`);
+  _targetFor(target) {
+    return this._view?.targets?.find((item) => item.key === target) || null;
   }
 
-  _clearPopupTimer() {
-    if (this._popupTimer !== null) {
-      clearTimeout(this._popupTimer);
-      this._popupTimer = null;
-    }
-  }
-
-  _showPopup(target) {
-    if (!target) {
+  _selectTarget(target) {
+    if (!target || !this._view || this._view.unavailable) {
       return;
     }
-    this._clearPopupTimer();
-    if (this._activePopup && this._activePopup !== target) {
-      this._hidePopup(this._activePopup);
-    }
-    const popup = this._popupFor(target);
-    if (!popup) {
+    if (!this._view.targets.some((item) => item.key === target)) {
       return;
     }
-    popup.classList.add("visible");
-    this._statFor(target)?.classList.add("popup-open");
-    this._activePopup = target;
-  }
-
-  _hidePopup(target = this._activePopup) {
-    if (!target) {
+    if (this._selectedTarget === target) {
       return;
     }
-    this._popupFor(target)?.classList.remove("visible");
-    this._statFor(target)?.classList.remove("popup-open");
-    this._handleFor(target)?.classList.remove("adjusting");
-    if (this._activePopup === target) {
-      this._activePopup = null;
-    }
+    this._selectedTarget = target;
+    this._applySelection();
   }
 
-  _hideActivePopup() {
-    this._clearPopupTimer();
-    if (this._activePopup) {
-      this._hidePopup(this._activePopup);
+  _applySelection() {
+    if (!this._view) {
+      return;
     }
+    const selectedKey = this._resolveSelectedTarget();
+    for (const button of this.shadowRoot.querySelectorAll(".setpoint")) {
+      const active = button.dataset.select === selectedKey;
+      button.classList.toggle("selected", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    for (const handle of this.shadowRoot.querySelectorAll(".slider-handle")) {
+      handle.classList.toggle("active-marker", handle.dataset.target === selectedKey);
+    }
+    const selected = this._targetFor(selectedKey);
+    const rangeWrap = this.shadowRoot.querySelector(".range-wrap");
+    if (!selected || !rangeWrap) {
+      return;
+    }
+    rangeWrap.dataset.adjust = selected.tone === "cool" ? "cool" : "heat";
+    const adjustName = this._adjustTargetName(selected);
+    rangeWrap.querySelector(".step-btn.minus")?.setAttribute("aria-label", `Decrease ${adjustName}`);
+    rangeWrap.querySelector(".step-btn.plus")?.setAttribute("aria-label", `Increase ${adjustName}`);
   }
 
   _currentTargetValues() {
@@ -1386,14 +1421,6 @@ class ThermostatCard extends HTMLElement {
     return value;
   }
 
-  _setEdgeClass(el, pct) {
-    if (!el) {
-      return;
-    }
-    el.classList.toggle("edge-low", pct < 10);
-    el.classList.toggle("edge-high", pct > 90);
-  }
-
   _updateLiveTarget(target, rawValue) {
     const live = this._live;
     if (!live) {
@@ -1406,26 +1433,19 @@ class ThermostatCard extends HTMLElement {
     }
     const pct = clamp(((value - live.min) / (live.max - live.min)) * 100, 0, 100);
     const label = formatNumber(value);
+    const valueText = `${label}${live.unit ? ` ${live.unit}` : ""}`;
+    const valueMarkup = `${escapeHtml(label)}${live.unit ? `<span class="unit">${escapeHtml(live.unit)}</span>` : ""}`;
     handle.style.left = `${pct}%`;
     handle.dataset.value = String(value);
-    handle.setAttribute("aria-valuenow", String(value));
-    handle.setAttribute("aria-valuetext", `${label}${live.unit ? ` ${live.unit}` : ""}`);
-    const valueMarkup = `${escapeHtml(label)}${live.unit ? `<span class="unit">${escapeHtml(live.unit)}</span>` : ""}`;
-    const popup = this._popupFor(target);
-    if (popup) {
-      popup.style.left = `${pct}%`;
-      const popupValue = popup.querySelector(".value");
-      if (popupValue) {
-        popupValue.innerHTML = valueMarkup;
-      }
-    }
-    const stat = this._statFor(target);
-    if (stat) {
-      stat.style.left = `${pct}%`;
-      this._setEdgeClass(stat, pct);
-      const valueEl = stat.querySelector(".stat-value");
+    const targetDef = this._targetFor(target);
+    const button = this._setpointFor(target);
+    if (button) {
+      const valueEl = button.querySelector(".setpoint-value");
       if (valueEl) {
         valueEl.innerHTML = valueMarkup;
+      }
+      if (targetDef) {
+        button.setAttribute("aria-label", `${targetDef.label} ${valueText}`);
       }
     }
     this._updateBandAndLabel();
@@ -1438,6 +1458,9 @@ class ThermostatCard extends HTMLElement {
       return;
     }
     const values = this._currentTargetValues();
+    const unitText = live.unit ? ` ${live.unit}` : "";
+    const minLabel = formatNumber(live.min);
+    const maxLabel = formatNumber(live.max);
     if (live.rangeMode === "range" && Number.isFinite(values.low) && Number.isFinite(values.high)) {
       const band = this.shadowRoot.querySelector(".slider-band");
       if (band) {
@@ -1448,15 +1471,19 @@ class ThermostatCard extends HTMLElement {
       }
       const lowLabel = formatNumber(values.low);
       const highLabel = formatNumber(values.high);
-      const unitText = live.unit ? ` ${live.unit}` : "";
+      const heatLabel = this._targetFor("low")?.label || "Heat target";
+      const coolLabel = this._targetFor("high")?.label || "Cool target";
       rangeWrap.setAttribute(
         "aria-label",
-        `Heat target ${lowLabel}${unitText}, cool target ${highLabel}${unitText}`
+        `${heatLabel} ${lowLabel}${unitText}, ${coolLabel} ${highLabel}${unitText}. Scale ${minLabel} to ${maxLabel}${unitText}`
       );
     } else if (live.rangeMode === "single" && Number.isFinite(values.single)) {
       const label = formatNumber(values.single);
-      const unitText = live.unit ? ` ${live.unit}` : "";
-      rangeWrap.setAttribute("aria-label", `Target temperature ${label}${unitText}`);
+      const targetLabel = this._targetFor("single")?.label || "Target temperature";
+      rangeWrap.setAttribute(
+        "aria-label",
+        `${targetLabel} ${label}${unitText}. Scale ${minLabel} to ${maxLabel}${unitText}`
+      );
     }
   }
 
@@ -1485,116 +1512,32 @@ class ThermostatCard extends HTMLElement {
     }
   }
 
-  _eventWindow() {
-    return this.ownerDocument?.defaultView || (typeof window !== "undefined" ? window : null);
+  _commitTarget(target, rawValue) {
+    const current = this._currentTargetValues()[target];
+    const next = this._boundedValue(target, rawValue);
+    if (!Number.isFinite(next) || next === current) {
+      return false;
+    }
+    this._updateLiveTarget(target, next);
+    this._sendTargets();
+    return true;
   }
 
-  _handlePointerDown(event) {
-    const handle = event.target?.closest?.(".slider-handle");
-    if (!handle || !this._live || this._drag) {
+  _stepSelected(direction) {
+    if (!this._view || this._view.unavailable || !this._live) {
       return;
     }
-    if (event.button !== undefined && event.button !== 0) {
+    const target = this._resolveSelectedTarget();
+    const current = this._currentTargetValues()[target];
+    if (!target || !Number.isFinite(current)) {
       return;
     }
-    const win = this._eventWindow();
-    if (!win) {
-      return;
-    }
-    this._drag = {
-      key: handle.dataset.target,
-      pointerId: event.pointerId,
-      initial: this._currentTargetValues(),
-    };
-    handle.classList.add("dragging");
-    this._showPopup(handle.dataset.target);
-    handle.focus?.();
-    try {
-      handle.setPointerCapture?.(event.pointerId);
-    } catch {
-      /* Pointer capture is optional. */
-    }
-    win.addEventListener("pointermove", this._onPointerMove);
-    win.addEventListener("pointerup", this._onPointerEnd);
-    win.addEventListener("pointercancel", this._onPointerCancel);
-    event.preventDefault?.();
-  }
-
-  _handlePointerMove(event) {
-    if (!this._drag || !this._live) {
-      return;
-    }
-    if (
-      this._drag.pointerId !== undefined &&
-      event.pointerId !== undefined &&
-      event.pointerId !== this._drag.pointerId
-    ) {
-      return;
-    }
-    const track = this.shadowRoot.querySelector(".slider-track");
-    const rect = track?.getBoundingClientRect?.();
-    if (!rect || !rect.width) {
-      return;
-    }
-    const ratio = clamp((event.clientX - rect.left) / rect.width, 0, 1);
-    const raw = this._live.min + ratio * (this._live.max - this._live.min);
-    this._updateLiveTarget(this._drag.key, raw);
-    event.preventDefault?.();
-  }
-
-  _handlePointerEnd(event) {
-    if (!this._drag) {
-      return;
-    }
-    if (
-      this._drag.pointerId !== undefined &&
-      event?.pointerId !== undefined &&
-      event.pointerId !== this._drag.pointerId
-    ) {
-      return;
-    }
-    const { key, initial } = this._drag;
-    const handle = this._handleFor(key);
-    try {
-      handle?.releasePointerCapture?.(this._drag.pointerId);
-    } catch {
-      /* Pointer capture is optional. */
-    }
-    this._clearDrag();
-    const current = this._currentTargetValues();
-    if (JSON.stringify(current) !== JSON.stringify(initial)) {
-      this._sendTargets();
-    }
-  }
-
-  _clearDrag() {
-    const win = this._eventWindow();
-    win?.removeEventListener("pointermove", this._onPointerMove);
-    win?.removeEventListener("pointerup", this._onPointerEnd);
-    win?.removeEventListener("pointercancel", this._onPointerCancel);
-    if (this._drag) {
-      const key = this._drag.key;
-      this._drag = null;
-      this._handleFor(key)?.classList.remove("dragging");
-      this._hidePopup(key);
-    }
-  }
-
-  _handleFocusOut(event) {
-    const handle = event.target?.closest?.(".slider-handle");
-    if (!handle || this._drag) {
-      return;
-    }
-    const target = handle.dataset.target;
-    if (target && target === this._activePopup) {
-      this._clearPopupTimer();
-      this._hidePopup(target);
-    }
+    this._commitTarget(target, current + direction * this._live.step);
   }
 
   _handleKeyDown(event) {
-    const handle = event.target?.closest?.(".slider-handle");
-    if (!handle || !this._live) {
+    const button = event.target?.closest?.(".step-btn");
+    if (!button || !this._live || !this._view || this._view.unavailable) {
       return;
     }
     const keyName = event.key;
@@ -1605,14 +1548,13 @@ class ThermostatCard extends HTMLElement {
     ) {
       return;
     }
-    event.preventDefault();
-    const target = handle.dataset.target;
-    const current = Number(handle.dataset.value);
-    if (!Number.isFinite(current)) {
+    const target = this._resolveSelectedTarget();
+    const current = this._currentTargetValues()[target];
+    if (!target || !Number.isFinite(current)) {
       return;
     }
-    const live = this._live;
-    const step = live.step;
+    event.preventDefault();
+    const step = this._live.step;
     let raw = current;
     if (keyName === "ArrowLeft" || keyName === "ArrowDown") {
       raw = current - step;
@@ -1623,22 +1565,11 @@ class ThermostatCard extends HTMLElement {
     } else if (keyName === "PageUp") {
       raw = current + step * 10;
     } else if (keyName === "Home") {
-      raw = live.min;
+      raw = this._live.min;
     } else if (keyName === "End") {
-      raw = live.max;
+      raw = this._live.max;
     }
-    const next = this._boundedValue(target, raw);
-    if (next === current) {
-      return;
-    }
-    this._updateLiveTarget(target, next);
-    handle.classList.add("adjusting");
-    this._showPopup(target);
-    this._popupTimer = setTimeout(() => {
-      this._popupTimer = null;
-      this._hidePopup(target);
-    }, 1200);
-    this._sendTargets();
+    this._commitTarget(target, raw);
   }
 }
 
