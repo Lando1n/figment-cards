@@ -13,5 +13,6 @@ import "./cards/teamtracker-card/index.js";
 import "./cards/thermostat-card/index.js";
 import "./cards/uptime-timeline-card/index.js";
 import "./cards/weather-card/index.js";
+import "./cards/task-list-card/index.js";
 
 window.customCards = window.customCards || [];
