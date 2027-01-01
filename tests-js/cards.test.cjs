@@ -4646,6 +4646,444 @@ function throws(fn) {
     document.querySelectorAll("#figment-thermostat-card-fonts").length === 1
   );
 
+  // ---- Task list card ----
+  const TaskListCard = window.customElements.get("task-list-card");
+  check("task list element registered", !!TaskListCard);
+  check(
+    "task list customCards entry",
+    (window.customCards || []).some(
+      (card) =>
+        card.type === "task-list-card" &&
+        card.name === "Task List" &&
+        card.preview === true
+    )
+  );
+  const taskStub = TaskListCard.getStubConfig();
+  check(
+    "task list stub config",
+    taskStub.entity === "todo.tasks" && taskStub.name === "Tasks",
+    JSON.stringify(taskStub)
+  );
+  const taskForm = TaskListCard.getConfigForm();
+  const taskFormFields = taskForm.schema.map((field) => field.name);
+  const taskEntityField = taskForm.schema.find((field) => field.name === "entity");
+  const taskNameField = taskForm.schema.find((field) => field.name === "name");
+  check(
+    "task list config form fields",
+    ["entity", "name"].every((name) => taskFormFields.includes(name)) &&
+      taskEntityField.required === true &&
+      taskEntityField.selector?.entity?.domain === "todo" &&
+      taskNameField.selector?.text !== undefined &&
+      taskForm.schema.every((field) => field.selector !== undefined),
+    JSON.stringify(taskForm.schema)
+  );
+  check(
+    "task list config requires a todo entity",
+    throws(() => document.createElement("task-list-card").setConfig({})) &&
+      throws(() => document.createElement("task-list-card").setConfig(null)) &&
+      throws(() =>
+        document.createElement("task-list-card").setConfig({ entity: "sensor.tasks" })
+      )
+  );
+
+  const taskDateOffset = (days) => {
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+  };
+  const taskItems = [
+    { uid: "uid-1", summary: "Pay water bill", status: "needs_action", due: taskDateOffset(-3) },
+    { uid: "uid-2", summary: "Book dentist appointment", status: "needs_action", due: taskDateOffset(0) },
+    { uid: "uid-3", summary: "Buy birthday gift for Maya", status: "needs_action", due: taskDateOffset(1) },
+    { uid: "uid-4", summary: "Renew car registration", status: "needs_action", due: taskDateOffset(3), is_recurring: true },
+    { uid: "uid-5", summary: "Clean out garage", status: "needs_action" },
+    { uid: "uid-6", summary: "Schedule furnace service", status: "needs_action", due: taskDateOffset(7) },
+    { uid: "uid-7", summary: "Pick up dry cleaning", status: "needs_action", due: taskDateOffset(9) },
+    { uid: "uid-8", summary: "Return library books", status: "needs_action", due: taskDateOffset(10) },
+    { uid: "uid-done", summary: "Already finished", status: "completed", due: taskDateOffset(-1) },
+  ];
+  const taskCalls = [];
+  const taskSubs = [];
+  const makeTaskListHass = ({ items = taskItems, state = "8", attributes = {} } = {}) => ({
+    locale: { language: "en" },
+    states: {
+      "todo.tasks": {
+        state,
+        attributes: {
+          friendly_name: "Tasks",
+          supported_features: 4,
+          all_todos: [{ todo_id: "uid-1", subject: "Pay water bill", is_recurring: true }],
+          ...attributes,
+        },
+      },
+    },
+    connection: {
+      subscribeMessage: (callback, msg) => {
+        const sub = { callback, msg, items, unsubbed: false };
+        taskSubs.push(sub);
+        return Promise.resolve(() => {
+          sub.unsubbed = true;
+        });
+      },
+    },
+    callService: async (domain, service, data, target) => {
+      taskCalls.push({ domain, service, data, target });
+    },
+  });
+  function makeTaskListCard(config, hass) {
+    const el = document.createElement("task-list-card");
+    el.setConfig(config);
+    document.body.appendChild(el);
+    if (hass) {
+      el.hass = hass;
+    }
+    return el;
+  }
+
+  const taskEl = makeTaskListCard({ entity: "todo.tasks" }, makeTaskListHass());
+  await tick();
+  await tick();
+  check(
+    "task list subscribes to todo items",
+    taskSubs.some(
+      (sub) => sub.msg.type === "todo/item/subscribe" && sub.msg.entity_id === "todo.tasks"
+    ),
+    JSON.stringify(taskSubs.map((sub) => sub.msg))
+  );
+  const taskSub = taskSubs[taskSubs.length - 1];
+  taskSub.callback({ items: taskItems });
+  await tick();
+  let taskRoot = taskEl.shadowRoot;
+  check(
+    "task list grid options support two-row layouts",
+    JSON.stringify(taskEl.getGridOptions()) ===
+      JSON.stringify({ columns: 12, rows: 4, min_rows: 2 }) &&
+      taskEl.getCardSize() === 4,
+    JSON.stringify(taskEl.getGridOptions())
+  );
+  check(
+    "task list renders title divider and open count without a panel",
+    taskRoot.querySelector(".name").textContent === "Tasks" &&
+      !!taskRoot.querySelector(".divider") &&
+      taskRoot.querySelector(".pill").textContent.includes("8 open") &&
+      !taskRoot.querySelector(".panel") &&
+      !taskRoot.querySelector(".badge"),
+    taskRoot.innerHTML.slice(0, 400)
+  );
+  check(
+    "task list filters completed items and shows first tasks",
+    taskRoot.querySelectorAll(".task").length === 3 &&
+      !taskRoot.textContent.includes("Already finished") &&
+      taskRoot.querySelectorAll(".task")[0].querySelector(".summary").textContent ===
+        "Pay water bill",
+    taskRoot.innerHTML.slice(0, 600)
+  );
+  const firstDue = taskRoot.querySelectorAll(".task")[0].querySelector(".due");
+  const secondDue = taskRoot.querySelectorAll(".task")[1].querySelector(".due");
+  const thirdDue = taskRoot.querySelectorAll(".task")[2].querySelector(".due");
+  check(
+    "task list formats overdue today and tomorrow due dates",
+    firstDue.classList.contains("overdue") &&
+      firstDue.textContent.includes("Overdue") &&
+      secondDue.classList.contains("today") &&
+      secondDue.textContent.includes("Today") &&
+      thirdDue.classList.contains("upcoming") &&
+      thirdDue.textContent.includes("Tomorrow"),
+    `${firstDue.textContent} | ${secondDue.textContent} | ${thirdDue.textContent}`
+  );
+  check(
+    "task list shows recurring badges from item and attributes",
+    taskRoot.querySelectorAll(".repeat").length === 1 &&
+      taskRoot.querySelector(".repeat").getAttribute("aria-label") === "Recurring task",
+    taskRoot.innerHTML.slice(0, 600)
+  );
+  check(
+    "task list complete button is labelled with the task",
+    taskRoot.querySelector("[data-complete-uid='uid-1']").getAttribute("aria-label") ===
+      "Complete Pay water bill"
+  );
+
+  taskRoot.querySelector("[data-complete-uid='uid-1']").click();
+  await tick();
+  check(
+    "task list completes a task through todo.update_item",
+    taskCalls.length === 1 &&
+      taskCalls[0].domain === "todo" &&
+      taskCalls[0].service === "update_item" &&
+      taskCalls[0].data.item === "uid-1" &&
+      taskCalls[0].data.status === "completed" &&
+      taskCalls[0].target.entity_id === "todo.tasks",
+    JSON.stringify(taskCalls)
+  );
+  taskRoot = taskEl.shadowRoot;
+  const undoBar = taskRoot.querySelector(".undo-bar");
+  check(
+    "task list replaces a completed row with an undo bar in place",
+    !!undoBar &&
+      taskRoot.querySelectorAll(".row")[0].contains(undoBar) &&
+      undoBar.getAttribute("aria-label") === "Undo completing Pay water bill" &&
+      undoBar.textContent.includes("Pay water bill") &&
+      undoBar.textContent.includes("Undo") &&
+      taskRoot.querySelector(".pill").textContent.includes("7 open"),
+    taskRoot.innerHTML.slice(0, 700)
+  );
+  taskSub.callback({
+    items: taskItems.map((item) =>
+      item.uid === "uid-1" ? { ...item, status: "completed" } : item
+    ),
+  });
+  await tick();
+  check(
+    "task list keeps the undo bar after the server confirms completion",
+    !!taskEl.shadowRoot.querySelector(".undo-bar")
+  );
+  taskEl.shadowRoot.querySelector(".undo-bar").click();
+  await tick();
+  check(
+    "task list undo restores the task through todo.update_item",
+    taskCalls.length === 2 &&
+      taskCalls[1].data.item === "uid-1" &&
+      taskCalls[1].data.status === "needs_action" &&
+      !taskEl.shadowRoot.querySelector(".undo-bar") &&
+      taskEl.shadowRoot.querySelector("[data-complete-uid='uid-1']") !== null &&
+      taskEl.shadowRoot.querySelector(".pill").textContent.includes("8 open"),
+    JSON.stringify(taskCalls)
+  );
+
+  taskEl.shadowRoot.querySelector("[data-complete-uid='uid-1']").click();
+  await tick();
+  check("task list second completion shows undo again", !!taskEl.shadowRoot.querySelector(".undo-bar"));
+  taskEl._expirePendingUndo("uid-1");
+  await tick();
+  check(
+    "task list expired undo removes the bar and closes the list up",
+    !taskEl.shadowRoot.querySelector(".undo-bar") &&
+      taskEl.shadowRoot.querySelector("[data-complete-uid='uid-1']") === null &&
+      taskEl.shadowRoot.querySelectorAll(".task")[0].querySelector(".summary").textContent ===
+        "Book dentist appointment" &&
+      taskEl.shadowRoot.querySelector(".pill").textContent.includes("7 open"),
+    taskEl.shadowRoot.innerHTML.slice(0, 600)
+  );
+
+  taskEl.shadowRoot.querySelector("[data-complete-uid='uid-2']").click();
+  await tick();
+  const taskDisconnectedSub = taskSubs[taskSubs.length - 1];
+  taskEl.remove();
+  await tick();
+  check(
+    "task list cleans up timers and subscription on disconnect",
+    taskEl._pendingUndos.length === 0 && taskDisconnectedSub.unsubbed === true
+  );
+
+  const originalTaskResizeObserver = window.ResizeObserver;
+  let taskResizeCallback = null;
+  let taskResizeDisconnected = false;
+  window.ResizeObserver = class {
+    constructor(callback) {
+      taskResizeCallback = callback;
+    }
+    observe() {}
+    disconnect() {
+      taskResizeDisconnected = true;
+    }
+  };
+  const responsiveTaskCalls = [];
+  const responsiveTaskSubs = [];
+  const responsiveTaskEl = makeTaskListCard(
+    { entity: "todo.tasks" },
+    {
+      locale: { language: "en" },
+      states: {
+        "todo.tasks": {
+          state: "8",
+          attributes: { friendly_name: "Tasks", supported_features: 4 },
+        },
+      },
+      connection: {
+        subscribeMessage: (callback, msg) => {
+          responsiveTaskSubs.push({ callback, msg });
+          return Promise.resolve(() => {});
+        },
+      },
+      callService: async (domain, service, data, target) => {
+        responsiveTaskCalls.push({ domain, service, data, target });
+      },
+    }
+  );
+  await tick();
+  responsiveTaskSubs[responsiveTaskSubs.length - 1].callback({ items: taskItems });
+  await tick();
+  check(
+    "task list observes its rendered height",
+    typeof taskResizeCallback === "function"
+  );
+  taskResizeCallback([{ contentRect: { height: 376 } }]);
+  await tick();
+  check(
+    "task list shows six tasks at full height",
+    responsiveTaskEl.dataset.height === "tall" &&
+      responsiveTaskEl.shadowRoot.querySelectorAll(".task").length === 6 &&
+      responsiveTaskEl.shadowRoot.querySelector(".more").textContent.includes("+2 more"),
+    responsiveTaskEl.shadowRoot.innerHTML.slice(0, 700)
+  );
+  taskResizeCallback([{ contentRect: { height: 248 } }]);
+  await tick();
+  check(
+    "task list shows three tasks at medium height",
+    responsiveTaskEl.shadowRoot.querySelectorAll(".task").length === 3 &&
+      responsiveTaskEl.shadowRoot.querySelector(".more").textContent.includes("+5 more")
+  );
+  taskResizeCallback([{ contentRect: { height: 120 } }]);
+  await tick();
+  check(
+    "task list shows one task at short height",
+    responsiveTaskEl.dataset.height === "medium" &&
+      responsiveTaskEl.shadowRoot.querySelectorAll(".task").length === 1 &&
+      responsiveTaskEl.shadowRoot.querySelector(".more").textContent.includes("+7 more")
+  );
+  responsiveTaskEl.remove();
+  check("task list disconnects its height observer", taskResizeDisconnected === true);
+  window.ResizeObserver = originalTaskResizeObserver;
+
+  const wsCalls = [];
+  const wsEl = makeTaskListCard(
+    { entity: "todo.tasks", name: "Groceries" },
+    {
+      locale: { language: "en" },
+      states: {
+        "todo.tasks": {
+          state: "1",
+          attributes: { friendly_name: "Tasks", supported_features: 4 },
+        },
+      },
+      callWS: async (message) => {
+        wsCalls.push(message);
+        return { items: taskItems.slice(0, 2) };
+      },
+      callService: async () => {},
+    }
+  );
+  await tick();
+  await tick();
+  check(
+    "task list falls back to todo/item/list and uses the configured name",
+    wsCalls.length === 1 &&
+      wsCalls[0].type === "todo/item/list" &&
+      wsCalls[0].entity_id === "todo.tasks" &&
+      wsEl.shadowRoot.querySelector(".name").textContent === "Groceries" &&
+      wsEl.shadowRoot.querySelectorAll(".task").length === 2,
+    JSON.stringify(wsCalls)
+  );
+  wsEl.remove();
+
+  const doneSubs = [];
+  const doneEl = makeTaskListCard(
+    { entity: "todo.tasks" },
+    {
+      locale: { language: "en" },
+      states: {
+        "todo.tasks": {
+          state: "0",
+          attributes: { friendly_name: "Tasks", supported_features: 4 },
+        },
+      },
+      connection: {
+        subscribeMessage: (callback, msg) => {
+          doneSubs.push({ callback, msg });
+          return Promise.resolve(() => {});
+        },
+      },
+      callService: async () => {},
+    }
+  );
+  await tick();
+  doneSubs[doneSubs.length - 1].callback({
+    items: [{ uid: "uid-done", summary: "Already finished", status: "completed" }],
+  });
+  await tick();
+  check(
+    "task list shows the all-done state",
+    doneEl.shadowRoot.querySelector("ha-card").dataset.tone === "success" &&
+      doneEl.shadowRoot.querySelector(".pill").textContent.includes("All done") &&
+      doneEl.shadowRoot.querySelector(".empty-title").textContent === "All caught up" &&
+      doneEl.shadowRoot.querySelectorAll(".task").length === 0
+  );
+  doneEl.remove();
+
+  const taskUnavailableEl = makeTaskListCard(
+    { entity: "todo.tasks" },
+    {
+      states: {},
+      connection: {
+        subscribeMessage: () => Promise.resolve(() => {}),
+      },
+      callService: async () => {},
+    }
+  );
+  await tick();
+  check(
+    "task list shows the unavailable state for a missing entity",
+    taskUnavailableEl.shadowRoot.querySelector("ha-card").dataset.tone === "neutral" &&
+      taskUnavailableEl.shadowRoot.querySelector(".pill").textContent.includes("Unavailable") &&
+      taskUnavailableEl.shadowRoot.querySelector(".empty-title").textContent ===
+        "Task list unavailable" &&
+      taskUnavailableEl.shadowRoot.querySelectorAll(".task").length === 0
+  );
+  taskUnavailableEl.remove();
+
+  const taskPreviewEl = makeTaskListCard({ entity: "todo.tasks", name: "Tasks" }, null);
+  taskPreviewEl.preview = true;
+  await tick();
+  check(
+    "task list preview shows demo tasks with disabled controls",
+    taskPreviewEl.shadowRoot.querySelector(".pill").textContent.includes("8 open") &&
+      taskPreviewEl.shadowRoot.querySelector(".summary").textContent === "Pay water bill" &&
+      taskPreviewEl.shadowRoot.querySelector("[data-complete-uid='demo-1']").disabled === true
+  );
+  taskPreviewEl.remove();
+
+  const evilSubs = [];
+  const taskEvilEl = makeTaskListCard(
+    { entity: "todo.tasks" },
+    {
+      states: {
+        "todo.tasks": {
+          state: "1",
+          attributes: { friendly_name: "Tasks", supported_features: 4 },
+        },
+      },
+      connection: {
+        subscribeMessage: (callback, msg) => {
+          evilSubs.push({ callback, msg });
+          return Promise.resolve(() => {});
+        },
+      },
+      callService: async () => {},
+    }
+  );
+  await tick();
+  evilSubs[evilSubs.length - 1].callback({
+    items: [
+      {
+        uid: "uid-evil",
+        summary: "<img src=x onerror=alert(1)>",
+        status: "needs_action",
+      },
+    ],
+  });
+  await tick();
+  check(
+    "task list escapes task summaries",
+    taskEvilEl.shadowRoot.querySelector(".summary").textContent ===
+      "<img src=x onerror=alert(1)>" &&
+      !taskEvilEl.shadowRoot.querySelector(".summary img") &&
+      !taskEvilEl.shadowRoot.querySelector("img"),
+    taskEvilEl.shadowRoot.querySelector(".summary")?.outerHTML
+  );
+  taskEvilEl.remove();
+
 console.log(failures === 0 ? "\\nALL PASS" : `\\n${failures} FAILURE(S)`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch((err) => {

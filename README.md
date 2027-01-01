@@ -21,6 +21,7 @@ A collection of Home Assistant dashboard cards, distributed as one dashboard plu
 | [Thermostat](docs/thermostat-card.md) | Controls a climate entity with current temperature, heat/cool setpoints, modes, optional fan, and auxiliary heat status. |
 | [Weather](docs/weather-card.md) | Shows current weather, a temperature graph, and a daily forecast for a `weather` entity. |
 | [Uptime Timeline](docs/uptime-timeline-card.md) | Shows a binary sensor's recent on/off history as a minimal timeline bar. |
+| [Task List](docs/task-list-card.md) | Shows open tasks from a to-do list with due dates, quick completion, and a five-second undo. |
 
 The bundle installs as one Dashboard plugin. Cards appear in the picker and work without a backing integration when you point them at entities from your own sensors or helpers.
 
